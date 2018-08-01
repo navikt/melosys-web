@@ -14,7 +14,7 @@ const Postadresse = ({ postadresse }) => {
   return postadresse ? (
     <address className="postadresse">
       {gatenavn || '-'}<br />
-      {postnr || '-'} {poststed || '-'}<br />
+      {postnr || '-'} {poststed || ''}<br />
       {land || '-'}
     </address>
   ) : null;
