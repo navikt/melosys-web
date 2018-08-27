@@ -1,31 +1,22 @@
 import React from 'react';
 import * as MPT from '../../proptypes';
+import GeneriskAdresse from './generiskAdresse';
+
 
 /** Forretningsadresse formatterer adressen korrekt med sjekk på
  * varierende keys i objektet.
  *
  */
-const Postadresse = ({ postadresse }) => {
-  const {
-    gateadresse, land, postnr, poststed,
-  } = postadresse;
-  const gatenavn = gateadresse ? gateadresse.gatenavn : '';
+const PostAdresse = ({ postadresse }) => (
+  <GeneriskAdresse adresse={postadresse} />
+);
 
-  return Object.keys(postadresse).length > 0 ? (
-    <address className="postadresse">
-      {gatenavn || '-'}<br />
-      {postnr || '-'} {poststed || ''}<br />
-      {land || '-'}
-    </address>
-  ) : '(ingen tilgjengelig)';
+PostAdresse.propTypes = {
+  postadresse: MPT.PostAdresse,
 };
 
-Postadresse.propTypes = {
-  postadresse: MPT.BostedsAdresse,
-};
-
-Postadresse.defaultProps = {
+PostAdresse.defaultProps = {
   postadresse: {},
 };
 
-export default Postadresse;
+export default PostAdresse;
