@@ -2,31 +2,17 @@ import React, { Component } from 'react';
 import PT from 'prop-types';
 import { connect } from 'react-redux';
 import { withRouter } from 'react-router';
-import { reduxForm } from 'redux-form';
 
-import * as Validering from '../felles-komponenter/skjema/validering';
 import * as Nav from '../utils/navFrontend';
 import * as MPT from '../proptypes/';
 import DialogboksOppfriskSak from '../felles-komponenter/dialogboks/dialogboksOppfrisk';
 import DialogboksVenter from '../felles-komponenter/dialogboks/dialogboksVenter';
+import { Saksopplysninger } from './saksopplysninger';
 
-import ArbeidsgivereNorge from '../felles-komponenter/arbeidsgivereNorge';
-import ArbeidUtland from '../felles-komponenter/arbeidUtland';
-import Bekreftelser from '../felles-komponenter/bekreftelser';
-import Bosted from '../felles-komponenter/bosted';
-import Inntekt from '../felles-komponenter/inntektUtland';
-import Medlemskap from '../felles-komponenter/medlemskap';
-import OppholdPeriode from '../felles-komponenter/oppholdPeriode';
-import Personopplysninger from '../felles-komponenter/personopplysninger';
-import ForetakUtland from '../felles-komponenter/foretakUtland';
-import MaritimtArbeid from '../felles-komponenter/maritimtArbeid';
-import SelvstendigArbeid from '../felles-komponenter/selvstendigArbeid';
 import SideDialog from '../felles-komponenter/sideDialog/sideDialog';
 import SideOppsummering from '../felles-komponenter/sideOppsummering';
 import SideKommentarer from '../felles-komponenter/sideKommentarer';
-import UtsendendeArbeidsgiver from '../felles-komponenter/utsendendeArbeidsgiver';
-import Vilkarsveileder from '../felles-komponenter/vilkarsveileder/vilkarsveileder';
-import VirksomhetNorge from '../felles-komponenter/virksomhetNorge';
+
 import {
   fagsakOperations,
   fagsakSelectors,
@@ -63,7 +49,6 @@ class Saksbehandling extends Component {
     arbeidsgivereNorge: MPT.ArbeidsgivereNorge,
     avklartefakta: PT.object,
     bekreftelser: MPT.Bekreftelser,
-    handleSubmit: PT.func.isRequired,
     hentFagsaker: PT.func.isRequired,
     hentSoknad: PT.func.isRequired,
     hentAvklartefakta: PT.func.isRequired,
@@ -82,8 +67,6 @@ class Saksbehandling extends Component {
     sendAvklartefakta: PT.func.isRequired,
     soknad: PT.object,
     soknadArbeidsinntekt: PT.object,
-    soknadForm: PT.object.isRequired,
-    valid: PT.bool.isRequired,
     vurdering: PT.object,
   };
 
@@ -101,25 +84,12 @@ class Saksbehandling extends Component {
   };
 
   state = {
-    gyldigePaneler: {},
     visOppfriskDialog: false,
     oppfriskningBlokkererInnhold: false,
   };
 
   async componentDidMount() {
-    this.lastInnSaksopplysninger();
-  }
-
-  componentDidUpdate(prevProps) {
-    const { syncErrors } = this.props.soknadForm;
-
-    // Oppdaterer alle paneler og setter grønn hake dersom ingen felter
-    // i panelet lenger er ugyldig (ikke validerer).
-    if (JSON.toString(syncErrors) !== JSON.toString(prevProps.syncErrors)) {
-      this.onUpdate(function callback() {
-        this.setState({ gyldigePaneler: Validering.Felles.gyldigePaneler(syncErrors) });
-      });
-    }
+    await this.lastInnSaksopplysninger();
   }
 
   lastInnSaksopplysninger = async () => {
@@ -130,6 +100,7 @@ class Saksbehandling extends Component {
     const { snr } = this.props.match.params;
     const response = await hentFagsaker(snr);
     const { behandlinger } = response.data;
+
     if (!behandlinger) return false;
     const { oppsummering: { behandlingID } } = behandlinger[0];
 
@@ -149,55 +120,6 @@ class Saksbehandling extends Component {
 
   blokkerInnholdMedOppfriskSpinner = () => {
     this.setState({ oppfriskningBlokkererInnhold: true });
-  };
-
-  fattVedtakHandler = async () => {
-    const bid = this.props.oppsummering.behandlingID;
-    const soknad = { soeknadDokument: { ...this.props.soknad.soeknadDokument } };
-    const avklaring = { avklaring: { ...this.props.avklartefakta } };
-    const { valid, sendSoknad, sendAvklartefakta } = this.props;
-    if (valid) {
-      await sendSoknad(bid, soknad);
-      await sendAvklartefakta(bid, avklaring);
-    }
-  };
-
-  lagreVurderingHandler = async () => {};
-
-  lagreVedtakHandler = async () => {
-    /* eslint-disable */
-    alert('Ikke implementert');
-    /* eslint-enable */
-  };
-
-  lagreAvklartefaktaHandler = async () => {
-    const bid = this.props.oppsummering.behandlingID;
-    const avklaring = { behandlingID: bid, avklaring: { ...this.props.avklartefakta } };
-    const { valid, sendAvklartefakta } = this.props;
-    if (valid) {
-      await sendAvklartefakta(bid, avklaring);
-    }
-  };
-
-  overstyrSubmit = async event => {
-    event.preventDefault();
-
-    const { oppdaterSoknad, oppdaterAvklartefakta, soknadForm } = this.props;
-    await oppdaterSoknad(soknadForm.values);
-    await oppdaterAvklartefakta(soknadForm.values);
-  };
-
-  hentBehandlingStatus = async () => {
-    const { sjekkSaksflytStatus } = this.props;
-    const { behandlingID } = this.props.oppsummering;
-    const saksflyt = await sjekkSaksflytStatus(behandlingID);
-
-    if (saksflyt && saksflyt.response) {
-      this.skjulOppfriskBekreftelse();
-    } else if (saksflyt.data === 'DONE') {
-      this.skjulOppfriskBekreftelse();
-      this.lastInnSaksopplysninger();
-    }
   };
 
   lagreSoknadOgOppfriskSaksopplysninger = async () => {
@@ -228,25 +150,7 @@ class Saksbehandling extends Component {
   /* eslint-enable */
 
   render() {
-    const {
-      person,
-      medlemskap,
-      arbeidsgivereNorge,
-      inntekt,
-      bekreftelser,
-      oppsummering,
-      soknadArbeidsinntekt,
-      soknadForm,
-    } = this.props;
-
-    const { values: soknadVerdier } = soknadForm;
-
-
-    if (!soknadVerdier) return null;
-
-    if (!person || !person.fnr) {
-      return null;
-    }
+    const { oppsummering } = this.props;
 
     const oppfriskVenterDialog = this.state.oppfriskningBlokkererInnhold && (
       <div>
@@ -265,26 +169,7 @@ class Saksbehandling extends Component {
         <Nav.Container fluid>
           <Nav.Row>
             <Nav.Column xs="7">
-              <form name="soknad" id="soknad" onSubmit={this.overstyrSubmit}>
-                <Vilkarsveileder
-                  lagreVedtakHandler={this.lagreVedtakHandler}
-                  lagreVurderingHandler={this.lagreVurderingHandler}
-                  lagreAvklartefaktaHandler={this.lagreAvklartefaktaHandler}
-                />
-                {person && <Personopplysninger person={person} />}
-                <OppholdPeriode lagreSoknadOgOppfriskSaksopplysninger={this.lagreSoknadOgOppfriskSaksopplysninger} />
-                <Bosted erValidert={this.state.gyldigePaneler.bosted} />
-                {arbeidsgivereNorge && <ArbeidsgivereNorge arbeidsgivereNorge={arbeidsgivereNorge} />}
-                <SelvstendigArbeid soknadVerdier={soknadVerdier} />
-                <UtsendendeArbeidsgiver soknadVerdier={soknadVerdier} />
-                <ArbeidUtland />
-                <ForetakUtland />
-                <VirksomhetNorge />
-                <MaritimtArbeid soknadVerdier={soknadVerdier} />
-                {medlemskap && <Medlemskap medlemskap={medlemskap} />}
-                {inntekt && <Inntekt soknadArbeidsinntekt={soknadArbeidsinntekt} />}
-                {bekreftelser && <Bekreftelser bekreftelser={bekreftelser} erValidert={this.state.gyldigePaneler.bekreftelser} />}
-              </form>
+              <Saksopplysninger />
             </Nav.Column>
             <Nav.Column xs="5">
               <SideOppsummering
@@ -435,13 +320,4 @@ const mapDispatchToProps = dispatch => ({
   oppdaterAvklartefakta: values => { dispatch(avklartefaktaActions.oppdaterAvklartefaktaState(values)); },
 });
 
-const SaksbehandlingForm = reduxForm({
-  form: 'soknad',
-  enableReinitialize: true,
-  destroyOnUnmount: false,
-  keepDirtyOnReinitialize: true,
-  updateUnregisteredFields: true,
-  validate: (values, props) => Validering.Felles.byggValidering(values, props),
-})(Saksbehandling);
-
-export default withRouter(connect(mapStateToProps, mapDispatchToProps)(SaksbehandlingForm));
+export default withRouter(connect(mapStateToProps, mapDispatchToProps)(Saksbehandling));
