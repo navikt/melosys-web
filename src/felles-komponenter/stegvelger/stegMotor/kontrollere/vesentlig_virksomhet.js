@@ -4,7 +4,6 @@ import VurderingVesentligVirksomhet from '../../stegKomponenter/vurderingVesentl
 import { erVilkarOppfylt } from '../../../../regler/vilkar';
 
 import * as Koder from '../../../../koder';
-import { VurderingYrkesaktivitetTyper } from '../../stegKomponenter/vurderingYrkesaktivitet';
 
 class VesentligVirksomhet extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -12,21 +11,8 @@ class VesentligVirksomhet extends Steg {
     this._kriterier = [
       {
         beskrivelse: 'ORDINAER_ARBEIDSTAKER og VESENTLIG_VIRKSOMHET',
-        exec: (avklartefakta, alleVilkar) => {
-          const erOrdinaerArbeidstaker = VesentligVirksomhet.finnAvklaring(avklartefakta, VurderingYrkesaktivitetTyper.ORDINAER_ARBEIDSTAKER);
-          const erVesentligVirksomhet = erVilkarOppfylt(Koder.VESENTLIG_VIRKSOMHET, alleVilkar);
-          return erOrdinaerArbeidstaker && erVesentligVirksomhet;
-        },
+        exec: (avklartefakta, alleVilkar) => erVilkarOppfylt(Koder.VESENTLIG_VIRKSOMHET, alleVilkar),
         nesteSteg: STEG.ARTIKKEL_12_1,
-      },
-      {
-        beskrivelse: 'SELVSTENDIG_NAERINGSDRIVENDE og VESENTLIG_VIRKSOMHET',
-        exec: (avklartefakta, alleVilkar) => {
-          const erSelvstendigNaeringsdrivende = VesentligVirksomhet.finnAvklaring(avklartefakta, VurderingYrkesaktivitetTyper.SELVSTENDIG_NAERINGSDRIVENDE);
-          const erVesentligVirksomhet = erVilkarOppfylt(Koder.VESENTLIG_VIRKSOMHET, alleVilkar);
-          return erSelvstendigNaeringsdrivende && erVesentligVirksomhet;
-        },
-        nesteSteg: STEG.ARTIKKEL_12_2,
       },
       {
         beskrivelse: '',
@@ -38,25 +24,10 @@ class VesentligVirksomhet extends Steg {
     this._id = STEG.VESENTLIG_VIRKSOMHET;
     this._tittel = 'Vesentlig virksomhet';
     this._komponent = VurderingVesentligVirksomhet;
-    this._samleRelevanteData = _propsLight => {
-      const { avklartefakta } = _propsLight;
-      const erOrdinaerArbeidstaker = VesentligVirksomhet.finnAvklaring(avklartefakta, VurderingYrkesaktivitetTyper.ORDINAER_ARBEIDSTAKER);
-      const erSelvstendigNaeringsdrivende = VesentligVirksomhet.finnAvklaring(avklartefakta, VurderingYrkesaktivitetTyper.SELVSTENDIG_NAERINGSDRIVENDE);
-
-      let begrunnelser;
-      if (erOrdinaerArbeidstaker) {
-        begrunnelser = _propsLight.begrunnelser.vesentligVirksomhet12_1;
-      }
-
-      if (erSelvstendigNaeringsdrivende) {
-        begrunnelser = _propsLight.begrunnelser.vesentligVirksomhet12_2;
-      }
-
-      return {
-        valgteArbeidsgivere: _propsLight.valgteArbeidsgivere,
-        begrunnelser: begrunnelser || [],
-      };
-    };
+    this._samleRelevanteData = _propsLight => ({
+      valgteArbeidsgivere: _propsLight.valgteArbeidsgivere,
+      begrunnelser: _propsLight.begrunnelser.vesentligVirksomhet,
+    });
     this._beregnRelevantUI = _propsLight => ({
       visBegrunnelser: !_propsLight.skjema.vilkar.vesentligVirksomhet,
     });
