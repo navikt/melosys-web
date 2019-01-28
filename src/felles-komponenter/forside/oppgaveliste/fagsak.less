@@ -1,38 +1,32 @@
 @import '../../../utils/mixins';
-@import '../../../constants';
 
-.behandlingOppgave {
+.fagsak {
   margin-bottom: 1em;
   flex: 1;
+
+  .panelheader {
+    margin-bottom: 0.5em;
+  }
 }
 
-.behandlingOppgave__stengt {
-  background-color: @gray-dark;
-}
-
-.behandlingOppgave__link:link,
-.behandlingOppgave__link:visited,
-.behandlingOppgave__link:hover {
-  color: @black;
-  text-decoration: none;
-  flex-grow:1;
-  display: flex;
-}
-
-.behandlingOppgave__meta {
+.fagsak__meta {
   display: block;
   margin: 0.5em 0;
+
+  dt {
+    float: left;
+    clear: left;
+    font-weight: bold;
+    margin-right: 0.4em;
+  }
+
+  dd {
+    float: left;
+    clear: right;
+    margin: 0;
+  }
 }
 
-.behandlingOppgave__meta__term {
-  float: left;
-  clear: left;
-  font-weight: bold;
-  margin-right: 0.4em;
-}
-
-.behandlingOppgave__meta__detalj {
-  float:left;
-  clear: right;
-  margin: 0;
+.fagsak__behandlinger {
+  margin-top: 2em;
 }
