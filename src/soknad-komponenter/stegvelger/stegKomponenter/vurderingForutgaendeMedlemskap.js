@@ -5,19 +5,34 @@ import * as MPT from '../../../proptypes';
 import * as Skjema from '../../skjema';
 
 import { BOOLSK } from '../../../constants';
+import { lagBegrunnelse, lagRessurs } from '../../../regler/vilkar';
 
 class VurderingForutgaendeMedlemskap extends Component {
-  componentWillUnmount() {
-    const { settSkjemaVerdi } = this.props;
-    settSkjemaVerdi('vilkar.forutgaendeMedlemskap', null);
-    settSkjemaVerdi('vilkar.forutgaendeMedlemskapBegrunnelser', []);
+  componentDidMount() {
+    const { oppdaterRessurs, tilstand } = this.props;
+    oppdaterRessurs(lagRessurs('forutgaendeMedlemskap', tilstand.forutgaendeMedlemskap.oppfylt));
   }
+
+  componentWillUnmount() {
+    const { slettAllStegdata } = this.props;
+    slettAllStegdata();
+  }
+
+  radioEndringHandler = event => {
+    const { oppdaterRessurs } = this.props;
+    oppdaterRessurs(lagRessurs('forutgaendeMedlemskap', event.target.value));
+  };
+
+  listevalgEndringHandler = event => {
+    const { oppdaterRessurs } = this.props;
+    oppdaterRessurs(lagBegrunnelse('forutgaendeMedlemskapBegrunnelser', event.value));
+  };
 
   render() {
     const {
       bekreftOgFortsett, begrunnelser, tilstand, redigerbart,
     } = this.props;
-    const { visBegrunnelser, harAvklaring } = tilstand;
+    const { visBegrunnelser, harAvklaring, forutgaendeMedlemskap } = tilstand;
 
     return (
       <div>
@@ -26,8 +41,18 @@ class VurderingForutgaendeMedlemskap extends Component {
           <Nav.Row>
             <Nav.Column xs="12">
               <Nav.Fieldset legend="Søkeren har:">
-                <Skjema.Radio disabled={!redigerbart} feltNavn="vilkar.forutgaendeMedlemskap" value={BOOLSK.SANN} label="Har forutgående medlemskap" />
-                <Skjema.Radio disabled={!redigerbart} feltNavn="vilkar.forutgaendeMedlemskap" value={BOOLSK.USANN} label="Har ikke forutgående medlemskap" />
+                <Nav.Radio
+                  disabled={!redigerbart}
+                  onChange={this.radioEndringHandler}
+                  checked={forutgaendeMedlemskap.oppfylt === true}
+                  value={BOOLSK.SANN}
+                  label="Har forutgående medlemskap" />
+                <Nav.Radio
+                  disabled={!redigerbart}
+                  onChange={this.radioEndringHandler}
+                  checked={forutgaendeMedlemskap.oppfylt === false}
+                  value={BOOLSK.USANN}
+                  label="Har ikke forutgående medlemskap" />
               </Nav.Fieldset>
             </Nav.Column>
           </Nav.Row>
@@ -42,6 +67,7 @@ class VurderingForutgaendeMedlemskap extends Component {
                     gruppe
                     tillatFritekst={false}
                     disabled={!redigerbart}
+                    onChange={this.listevalgEndringHandler}
                   />
                 </Nav.Fieldset>
               </Nav.Column>
@@ -63,7 +89,10 @@ VurderingForutgaendeMedlemskap.propTypes = {
   tilstand: PT.object,
   begrunnelser: PT.arrayOf(MPT.Kodeverk),
   settSkjemaVerdi: PT.func.isRequired,
+  oppdaterRessurs: PT.func.isRequired,
+  slettAllStegdata: PT.func.isRequired,
   redigerbart: PT.bool.isRequired,
+  lagreVilkaar: PT.func.isRequired,
 };
 
 VurderingForutgaendeMedlemskap.defaultProps = {
