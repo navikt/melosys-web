@@ -14,7 +14,7 @@ const uuid = require('uuid/v4');
  * slik at brukeren kan redigere innholdet i feltet også ETTER at det er lagt til.
  */
 const ListevelgerValgtElement = ({
-  label, slettElement, oppdaterElement, tillatFritekst,
+  label, slettElement, oppdaterElement, tillatFritekst, disabled,
 }) => {
   const element = tillatFritekst ?
     <Nav.Input value={label} label="" className="listevelger__linje__input" onChange={oppdaterElement} onKeyDown={event => (event.key === 'Enter') && event.preventDefault()} />
@@ -26,7 +26,7 @@ const ListevelgerValgtElement = ({
       <div className="listevelger__innhold">
         { element }
       </div>
-      <Nav.Knapp mini className="listevelger__linje__knapp" onClick={slettElement}>
+      <Nav.Knapp mini disabled={disabled} className="listevelger__linje__knapp" onClick={slettElement}>
         <div className="knapp__ikon"><Ikon kind="minus" size="24" /></div>
         <div className="knapp__tittel">Fjern</div>
       </Nav.Knapp>
@@ -35,6 +35,7 @@ const ListevelgerValgtElement = ({
 };
 
 ListevelgerValgtElement.propTypes = {
+  disabled: PT.bool,
   label: PT.string.isRequired,
   slettElement: PT.func.isRequired,
   tillatFritekst: PT.bool,
@@ -44,13 +45,14 @@ ListevelgerValgtElement.propTypes = {
 ListevelgerValgtElement.defaultProps = {
   oppdaterElement: () => {},
   tillatFritekst: false,
+  disabled: false,
 };
 
 /** Komponenten lar brukeren legge til flere valg.
  * For hvert nye valg legges dette til som en FieldArray i Redux Form.
  */
 class ListevelgerFlervalg extends Component {
-  state = { inputVerdi: '', feilmelding: '' };
+  state = { valgteElementer: [], inputVerdi: '', feilmelding: '' };
 
   vedEndring = event => {
     this.setState({ inputVerdi: event.target.value, feilmelding: '' });
@@ -80,9 +82,9 @@ class ListevelgerFlervalg extends Component {
 
   leggValgTilListe = e => {
     e.preventDefault();
-    const { inputVerdi } = this.state;
+    const { inputVerdi, valgteElementer } = this.state;
     const { verdiTilKode, erAlleredeLagtTil } = this;
-    const { fields, tillatFritekst } = this.props;
+    const { fields, tillatFritekst, onChange } = this.props;
 
     const valg = tillatFritekst ? inputVerdi : verdiTilKode(inputVerdi);
 
@@ -93,16 +95,27 @@ class ListevelgerFlervalg extends Component {
 
     if (valg) {
       fields.push(valg);
-      this.setState({ inputVerdi: '', feilmelding: null });
+      valgteElementer.push(valg);
+
+      this.setState({ inputVerdi: '', valgteElementer, feilmelding: null });
     } else {
       this.setState({ feilmelding: 'I dette feltet må du velge fra alternativene i nedtrekkslisten.' });
+    }
+
+    if (onChange) {
+      onChange({ value: valgteElementer });
     }
 
     return true;
   };
 
   slettValgFraListe = index => {
-    const { fields } = this.props;
+    const { fields, onChange } = this.props;
+
+    if (onChange) {
+      onChange({ value: this.state.valgteElementer });
+    }
+
     fields.remove(index);
   };
 
@@ -119,6 +132,7 @@ class ListevelgerFlervalg extends Component {
       slettElement={() => this.slettValgFraListe(index)}
       oppdaterElement={event => this.oppdaterEksisterendeValg(event.target.value, index)}
       tillatFritekst
+      disabled={this.props.disabled}
     />);
 
   byggValgtElement = (verdi, index) => (
@@ -126,6 +140,7 @@ class ListevelgerFlervalg extends Component {
       key={index}
       label={verdi}
       slettElement={() => this.slettValgFraListe(index)}
+      disabled={this.props.disabled}
     />);
 
   byggValgtListe = eksisterendeValg => {
@@ -205,11 +220,17 @@ ListevelgerFlervalg.propTypes = {
   muligeValg: PT.array.isRequired,
   tillatFritekst: PT.bool.isRequired,
   placeholder: PT.string,
+  onAdd: PT.func,
+  onChange: PT.func,
+  onDelete: PT.func,
   disabled: PT.bool.isRequired,
 };
 
 ListevelgerFlervalg.defaultProps = {
   placeholder: '',
+  onAdd: undefined,
+  onDelete: undefined,
+  onChange: undefined,
 };
 
 export default ListevelgerFlervalg;
