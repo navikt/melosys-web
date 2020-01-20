@@ -19,7 +19,7 @@ class Artikkel13_1_a_vedtak extends Steg {
       redigerbart: _propsLight.redigerbart,
     });
     this.beregnRelevantUI = _propsLight => ({
-      overskrift: 'Omfattet av norsk lovgivning, etter artikkel 13, nr 1, a',
+      overskrift: 'Omfattet av norsk lovgivning etter artikkel 13 nr. 1 bokstav a',
     });
     this.handlers = {
       lagreOgFatteVedtak: this._propsLight.tilgjengeligeHandlers.lagreOgFatteVedtak,
