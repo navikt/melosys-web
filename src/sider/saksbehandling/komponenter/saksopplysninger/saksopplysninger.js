@@ -10,26 +10,15 @@ import * as KV from '../../../../kodeverk';
 import * as Validering from '../../../../felleskomponenter/skjema/validering';
 import * as MPT from '../../../../proptypes';
 
-import ArbeidsgivereNorge from '../../../../felleskomponenter/paneler/arbeidsgivereNorge';
-import ArbeidUtland from '../../../../felleskomponenter/paneler/arbeidutland';
-import ForetakUtland from '../../../../felleskomponenter/paneler/foretakutland';
-import Inntekt from '../../../../felleskomponenter/paneler/inntektUtland';
-import MaritimtArbeid from '../../../../felleskomponenter/paneler/maritimtArbeid';
-import Medlemskap from '../../../../felleskomponenter/paneler/medlemskap';
-import Soknadsperiode from '../../../../felleskomponenter/paneler/soknadsperiode';
-import Personopplysninger from '../../../../felleskomponenter/paneler/personopplysninger';
-import SelvstendigArbeid from '../../../../felleskomponenter/paneler/selvstendigarbeid';
 import Stegvelger from '../../../../felleskomponenter/stegvelger';
 import { HenlagtSak, AvslaattSoknad } from '../stegErstatter';
-import VirksomhetNorge from '../../../../felleskomponenter/paneler/virksomhetNorge';
-import FullmektigPanel from '../../../../felleskomponenter/paneler/fullmektig';
-import Kontantytelser from '../../../../felleskomponenter/paneler/kontantytelser';
+import Soknadpaneler from '../../../../felleskomponenter/soknadpaneler';
 
 import { fagsakSelectors } from '../../../../ducks/fagsaker';
 import { behandlingerSelectors } from '../../../../ducks/behandlinger';
 import { behandlingsperioderSelectors } from '../../../../ducks/behandlingsperioder';
 import { redigerbartSelectors } from '../../../../ducks/redigerbart';
-import { saksopplysningerOperations, saksopplysningerSelectors } from '../../../../ducks/saksopplysninger';
+import { saksopplysningerSelectors } from '../../../../ducks/saksopplysninger';
 import {
   soknadOperations,
   soknadSelectors,
@@ -43,42 +32,25 @@ import { formatterDatoTilNorsk } from '../../../../utils/dato';
 
 import { stegMap } from '../../stegMap';
 
-const Saksopplysninger = props => {
-  const overstyrSubmit = event => {
-    event.preventDefault();
-  };
-
-  const oppdaterLokalSoknadHandler = () => {
-    props.oppdaterSoknad();
-  };
-
-  const lagreSoknadOgOppfriskSaksopplysninger = async () => {
-    const {
-      behandlingID, oppfriskSaksopplysninger, sendSoknad, soknad,
-    } = props;
-    await sendSoknad(behandlingID, soknad);
-    await oppfriskSaksopplysninger(behandlingID);
-    props.blokkerInnholdMedOppfriskSpinner();
-  };
-
-  const {
-    redigerbart,
-    behandlingID,
-    medlemskap,
-    soknadArbeidsinntekt,
-    soknadForm,
-    soknad,
-    behandlingsresultat,
-    fagsakStatusKode,
-    fagsaker,
-    tilForsiden,
-    visValideringModalDialogHandle,
-  } = props;
-
-
+const Saksopplysninger = ({
+  redigerbart,
+  behandlingID,
+  soknadForm,
+  soknad,
+  behandlingsresultat,
+  fagsakStatusKode,
+  tilForsiden,
+  lagreVilkarHandler,
+  lagreAvklartefaktaHandler,
+  lagreLovvalgsperioderHandler,
+  lagreAnmodningsperioderHandler,
+  oppdaterOgLagreBehandlingerHandler,
+  lagreAllData,
+  oppdaterSoknad,
+  blokkerInnholdMedOppfriskSpinner,
+}) => {
   if (Utils._isNil(redigerbart)) return null;
   if (Object.keys(soknadForm).length === 0 || Object.keys(soknad).length === 0) { return null; }
-  const { values: soknadVerdier } = soknadForm;
 
   if (!behandlingID) {
     return null;
@@ -88,6 +60,7 @@ const Saksopplysninger = props => {
   const erAvslaattSoknad = behandlingsresultat.behandlingsresultatTypeKode === MKV.Koder.behandlinger.behandlingsresultattyper.AVSLAG_MANGLENDE_OPPL;
   const visAvslaattSoknad = erAvslaattSoknad && !erHenlagtSak;
   const visStegVelger = !erHenlagtSak && !erAvslaattSoknad;
+
   return (
     <Fragment>
       { erHenlagtSak &&
@@ -100,34 +73,23 @@ const Saksopplysninger = props => {
       { visStegVelger &&
       <Stegvelger
         behandlingID={behandlingID}
-        lagreVilkarHandler={props.lagreVilkarHandler}
-        lagreAvklartefaktaHandler={props.lagreAvklartefaktaHandler}
-        lagreLovvalgsperioderHandler={props.lagreLovvalgsperioderHandler}
-        lagreAnmodningsperioderHandler={props.lagreAnmodningsperioderHandler}
-        oppdaterOgLagreBehandlingerHandler={props.oppdaterOgLagreBehandlingerHandler}
-        lagreAllData={props.lagreAllData}
-        oppdaterLokalSoknadHandler={oppdaterLokalSoknadHandler}
+        lagreVilkarHandler={lagreVilkarHandler}
+        lagreAvklartefaktaHandler={lagreAvklartefaktaHandler}
+        lagreLovvalgsperioderHandler={lagreLovvalgsperioderHandler}
+        lagreAnmodningsperioderHandler={lagreAnmodningsperioderHandler}
+        oppdaterOgLagreBehandlingerHandler={oppdaterOgLagreBehandlingerHandler}
+        lagreAllData={lagreAllData}
+        oppdaterLokalSoknadHandler={oppdaterSoknad}
         begrunnelser={MKV.KTObjects.begrunnelser}
         landkoder={MKV.KTObjects.landkoder}
         tilForsiden={tilForsiden}
-        visValideringModalDialogHandle={visValideringModalDialogHandle}
         stegMap={stegMap}
       />
       }
-      <form name="soknad" id="soknad" onSubmit={overstyrSubmit}>
-        <Personopplysninger />
-        <Soknadsperiode lagreSoknadOgOppfriskSaksopplysninger={lagreSoknadOgOppfriskSaksopplysninger} />
-        <ArbeidsgivereNorge />
-        <ForetakUtland />
-        <SelvstendigArbeid soknadVerdier={soknadVerdier} />
-        {fagsaker && fagsaker.saksnummer && <FullmektigPanel />}
-        <ArbeidUtland />
-        <VirksomhetNorge />
-        <MaritimtArbeid />
-        {medlemskap && <Medlemskap medlemskap={medlemskap} />}
-        <Inntekt soknadArbeidsinntekt={soknadArbeidsinntekt} />
-        <Kontantytelser />
-      </form>
+      <Soknadpaneler
+        blokkerInnholdMedOppfriskSpinner={blokkerInnholdMedOppfriskSpinner}
+        behandlingID={behandlingID}
+      />
     </Fragment>
   );
 };
@@ -140,17 +102,11 @@ Saksopplysninger.propTypes = {
   behandlingsresultat: MPT.Behandlingsresultat.isRequired,
   blokkerInnholdMedOppfriskSpinner: PT.func.isRequired,
   fagsakStatusKode: PT.string.isRequired,
-  fagsaker: MPT.Fagsak.isRequired,
   handleSubmit: PT.func.isRequired,
   match: PT.object.isRequired,
-  medlemskap: MPT.Medlemskap,
   oppdaterSoknad: PT.func.isRequired,
-  oppfriskSaksopplysninger: PT.func.isRequired,
-  sjekkOppfriskningStatus: PT.func.isRequired,
   person: MPT.Behandlinger.Saksopplysninger.Person,
-  sendSoknad: PT.func.isRequired,
   soknad: MPT.Soknad,
-  soknadArbeidsinntekt: PT.object,
   soknadForm: PT.object.isRequired,
   inngangForm: PT.object,
   valid: PT.bool.isRequired,
@@ -163,16 +119,13 @@ Saksopplysninger.propTypes = {
   oppdaterOgLagreBehandlingerHandler: PT.func.isRequired,
   lagreAllData: PT.func.isRequired,
   tilForsiden: PT.func.isRequired,
-  visValideringModalDialogHandle: PT.func.isRequired,
 };
 
 Saksopplysninger.defaultProps = {
   redigerbart: null,
   alleRelevantePersoner: [],
-  medlemskap: {},
   person: {},
   soknad: {},
-  soknadArbeidsinntekt: {},
   vurdering: {},
   syncErrors: {},
   inngangForm: {},
@@ -183,15 +136,12 @@ const mapStateToProps = state => ({
   avklartefakta: avklartefaktaSelectors.AvklartefaktaSelector(state),
   oppfriskning: saksopplysningerSelectors.SaksopplysningerSelector(state),
   fagsakStatusKode: fagsakSelectors.FagsakStatusSelector(state),
-  fagsaker: fagsakSelectors.FagsakSelector(state),
-  medlemskap: behandlingerSelectors.MedlemskapSelector(state),
   bekreftelser: behandlingerSelectors.BekreftelserSelector(state),
   behandlingsresultat: behandlingsresultatSelectors.BehandlingsresultatSelector(state),
   soknad: soknadSelectors.SoknadSelector(state),
   forretningsValidering: formSelectors.ForretningsValideringSelector(state),
   soknadForm: formSelectors.SoknadenFormSelector(state),
   inngangForm: formSelectors.InngangFormSelector(state),
-  soknadArbeidsinntekt: soknadSelectors.ArbeidsinntektSelector(state),
   oppgittAdresseHarVerdier: formSelectors.OppgittAdresseHarVerdierSelector(state),
   initialValues: {
     utenlandskIdent: soknadSelectors.PersonOpplysningerSelector(state).utenlandskIdent,
@@ -279,9 +229,6 @@ const mapStateToProps = state => ({
 });
 
 const mapDispatchToProps = dispatch => ({
-  sjekkOppfriskningStatus: behandlingID => dispatch(saksopplysningerOperations.sjekkStatus(behandlingID)),
-  oppfriskSaksopplysninger: saksnummer => saksopplysningerOperations.oppfrisk(saksnummer),
-  sendSoknad: (bid, dokument) => dispatch(soknadOperations.send(bid, dokument)),
   oppdaterSoknad: () => dispatch(soknadOperations.oppdaterSoknadState()),
 });
 
