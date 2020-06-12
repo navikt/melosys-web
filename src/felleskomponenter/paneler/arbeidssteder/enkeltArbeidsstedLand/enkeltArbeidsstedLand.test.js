@@ -4,7 +4,7 @@ import * as Skjema from '../../../skjema';
 
 import EnkeltArbeidsstedLand from './enkeltArbeidsstedLand';
 
-describe('EnkeltArbeidssted', () => {
+describe('EnkeltArbeidsstedLand', () => {
   let props = null;
 
   beforeEach(() => {
