@@ -24,6 +24,7 @@ import { formSelectors } from '../ducks/form';
 import { formatterDatoTilNorsk } from '../utils/dato';
 import { lagYupToReduxformErrorMapper, Skjemaer as YupSkjemaer } from '../yup';
 
+// TODO: Slett denne komponenten når ny meny er klar
 const Soknadpaneler = ({
   lagreSoknad,
   fagsaker,
