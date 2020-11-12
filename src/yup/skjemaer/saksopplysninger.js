@@ -20,13 +20,13 @@ const erIkkeBeslutningLovvalgAnnetLand = behandlingstema => behandlingstema !== 
 
 const utenlandskIdent = object().shape({
   ident: string().nullable().required(lagMelding(
-    KV.Menypunkter.Person.tittel,
-    KV.Menypunkter.Person.undertitler.utenlandskID,
+    KV.Panel.informasjonOmBruker.tittel,
+    KV.Panel.informasjonOmBruker.undertitler.utenlandskID,
     'Utenlandsk ID kreves'
   )),
   landkode: string().nullable().required(lagMelding(
-    KV.Menypunkter.Person.tittel,
-    KV.Menypunkter.Person.undertitler.utenlandskID,
+    KV.Panel.informasjonOmBruker.tittel,
+    KV.Panel.informasjonOmBruker.undertitler.utenlandskID,
     'Land for utenlandsk ID kreves'
   )),
 });
@@ -36,15 +36,15 @@ const saksopplysninger = object().when('$behandlingstema', {
   then: object().shape({
     arbeidsforholdUtland: array().of(object().shape({
       navn: string().nullable().required(lagMelding(
-        KV.Menypunkter.ArbeidsgiverOgVirksomhet.tittel,
-        KV.Menypunkter.ArbeidsgiverOgVirksomhet.undertitler.arbeidsforholdIUtlandet,
+        KV.Panel.andreArbeidsforholdUtland.tittel,
+        KV.Panel.andreArbeidsforholdUtland.undertitler.arbeidsforholdIUtlandet,
         'Navn kreves'
       )),
     })),
     selvstendigNaeringsvirksomhetUtland: array().of(object().shape({
       navn: string().nullable().required(lagMelding(
-        KV.Menypunkter.ArbeidsgiverOgVirksomhet.tittel,
-        KV.Menypunkter.ArbeidsgiverOgVirksomhet.undertitler.selvstendigNaeringsdrivendeIUtlandet,
+        KV.Panel.andreArbeidsforholdUtland.tittel,
+        KV.Panel.andreArbeidsforholdUtland.undertitler.selvstendigNaeringsdrivendeIUtlandet,
         'Navn kreves'
       )),
     })),
@@ -73,32 +73,32 @@ const saksopplysninger = object().when('$behandlingstema', {
     oppgittAdresseGatenavn: string().nullable().when('$skalOppgittAdresseValideres', {
       is: true,
       then: string().nullable().required(lagMelding(
-        KV.Menypunkter.Person.tittel,
-        KV.Menypunkter.Person.undertitler.annenAdresse,
+        KV.Panel.informasjonOmBruker.tittel,
+        KV.Panel.informasjonOmBruker.undertitler.annenOppgittAdresse,
         'Gatenavn kreves'
       )),
     }),
     oppgittAdressePostnummer: string().nullable().when('$skalOppgittAdresseValideres', {
       is: true,
       then: string().nullable().required(lagMelding(
-        KV.Menypunkter.Person.tittel,
-        KV.Menypunkter.Person.undertitler.annenAdresse,
+        KV.Panel.informasjonOmBruker.tittel,
+        KV.Panel.informasjonOmBruker.undertitler.annenOppgittAdresse,
         'Postnummer kreves'
       )),
     }),
     oppgittAdressePoststed: string().nullable().when('$skalOppgittAdresseValideres', {
       is: true,
       then: string().nullable().required(lagMelding(
-        KV.Menypunkter.Person.tittel,
-        KV.Menypunkter.Person.undertitler.annenAdresse,
+        KV.Panel.informasjonOmBruker.tittel,
+        KV.Panel.informasjonOmBruker.undertitler.annenOppgittAdresse,
         'Poststed kreves'
       )),
     }),
     oppgittAdresseLand: string().nullable().when('$skalOppgittAdresseValideres', {
       is: true,
       then: string().nullable().required(lagMelding(
-        KV.Menypunkter.Person.tittel,
-        KV.Menypunkter.Person.undertitler.annenAdresse,
+        KV.Panel.informasjonOmBruker.tittel,
+        KV.Panel.informasjonOmBruker.undertitler.annenOppgittAdresse,
         'Land kreves'
       )),
     }),
