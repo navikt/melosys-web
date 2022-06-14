@@ -8,7 +8,7 @@ describe("Journalforing endepunkt", () => {
     const oppgave = {
       brukerID: "30898010097",
       avsenderID: null,
-      erBrukerAvsender: true,
+      erHovedpartAvsender: true,
       dokument: {
         ID: "Dok_ID",
         tittel: "Søknad om medlemskap",
@@ -32,7 +32,7 @@ describe("Journalforing endepunkt", () => {
     const oppgave = {
       brukerID: "30898010097",
       avsenderID: "30898010097",
-      erBrukerAvsender: true,
+      erHovedpartAvsender: true,
       dokument: {
         ID: "Dok_ID",
         tittel: "Søknad om medlemskap",
