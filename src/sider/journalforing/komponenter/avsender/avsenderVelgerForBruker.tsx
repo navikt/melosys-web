@@ -7,15 +7,12 @@ import MKV from "../../../../melosyskodeverk";
 import * as Skjema from "../../../../felleskomponenter/skjema";
 import * as KV from "../../../../kodeverk";
 
-import { journalforingSelectors } from "../../../../ducks/journalforing";
-import { AvsenderArbeidsgiver, AvsenderUtenlandskTrygdemyndighet, AvsenderFullmektig } from "./index";
+import { AvsenderUtenlandskTrygdemyndighet, AvsenderAnnenPersonOrganisasjon } from "./index";
 
 import "./avsender.css";
 
 const mapStateToProps = (state: RootState) => ({
   formValues: getFormValues(KV.Form.JOURNALFORING)(state),
-  journalforingAvsenderID: journalforingSelectors.AvsenderIDSelector(state),
-  journalforingAvsenderNavn: journalforingSelectors.AvsenderNavnSelector(state),
 });
 
 const connector = connect(mapStateToProps);
@@ -28,39 +25,33 @@ type FormValuesProps = {
 };
 
 type AvsenderVelgerForBrukerProps = PropsFromRedux & {
-  className: string;
   kopierBrukerTilAvsender: () => void;
   tomAvsender: () => void;
   formValues: FormValuesProps;
-  settFeltInnhold: (felt: string, innhold: string | null) => void;
-  hentOgVisRepresentant: (ident: string) => void;
-  journalforingAvsenderID: string;
-  journalforingAvsenderNavn: string;
+  settFeltInnhold: (felt: string, innhold: any) => void;
+  hentOgVisAvsender: (ident: string) => void;
 };
 
 const AvsenderVelgerForBruker = ({
-  className,
   kopierBrukerTilAvsender,
   tomAvsender,
   formValues,
   settFeltInnhold,
-  hentOgVisRepresentant,
+  hentOgVisAvsender,
 }: AvsenderVelgerForBrukerProps) => {
   const avsenderTypeEndret = (avsenderType: string) => {
     if (avsenderType !== MKV.Koder.avsendertyper.UTENLANDSK_TRYGDEMYNDIGHET) {
       settFeltInnhold("sakstype", null);
       settFeltInnhold("utenlandskTrygdemyndighetLandkode", null);
     }
-
     switch (avsenderType) {
       case MKV.Koder.avsendertyper.PERSON: {
         kopierBrukerTilAvsender();
         break;
       }
-      case KV.AvsenderTyper.FULLMEKTIG:
-      case KV.AvsenderTyper.ARBEIDSGIVER:
+      case KV.AvsenderTyper.ANNEN_PERSON_ORG:
       case MKV.Koder.avsendertyper.ORGANISASJON:
-      case KV.AvsenderTyper.ANNEN:
+      case KV.AvsenderTyper.FRITEKST:
       case MKV.Koder.avsendertyper.UTENLANDSK_TRYGDEMYNDIGHET: {
         tomAvsender();
         break;
@@ -96,7 +87,7 @@ const AvsenderVelgerForBruker = ({
   };
 
   return (
-    <div className={className}>
+    <div>
       <Skjema.RadioGruppe feltNavn="avsenderType" label="Hvem er avsender?">
         <Skjema.Radio
           feltNavn="avsenderType"
@@ -106,25 +97,12 @@ const AvsenderVelgerForBruker = ({
         />
         <Skjema.Radio
           feltNavn="avsenderType"
-          label="Fullmektig"
-          value={KV.AvsenderTyper.FULLMEKTIG}
+          label="Annen person/organisasjon"
+          value={KV.AvsenderTyper.ANNEN_PERSON_ORG}
           className="avsendervelger__radio"
         />
-        {formValues.avsenderType === KV.AvsenderTyper.FULLMEKTIG && (
-          <AvsenderFullmektig
-            avsenderID={formValues.avsenderID}
-            settFeltInnhold={settFeltInnhold}
-            hentOgVisRepresentant={hentOgVisRepresentant}
-          />
-        )}
-        <Skjema.Radio
-          feltNavn="avsenderType"
-          label="Arbeidsgiver"
-          value={KV.AvsenderTyper.ARBEIDSGIVER}
-          className="avsendervelger__radio"
-        />
-        {formValues.avsenderType === KV.AvsenderTyper.ARBEIDSGIVER && (
-          <AvsenderArbeidsgiver settFeltInnhold={settFeltInnhold} hentOgVisRepresentant={hentOgVisRepresentant} />
+        {formValues.avsenderType === KV.AvsenderTyper.ANNEN_PERSON_ORG && (
+          <AvsenderAnnenPersonOrganisasjon settFeltInnhold={settFeltInnhold} hentOgVisAvsender={hentOgVisAvsender} />
         )}
         <Skjema.Radio
           feltNavn="avsenderType"
@@ -138,14 +116,13 @@ const AvsenderVelgerForBruker = ({
             fullmektigLandEndret={fullmektigLandEndret}
           />
         )}
-
         <Skjema.Radio
           feltNavn="avsenderType"
-          label="Annen"
-          value={KV.AvsenderTyper.ANNEN}
+          label="Fritekst"
+          value={KV.AvsenderTyper.FRITEKST}
           className="avsendervelger__radio"
         />
-        {formValues.avsenderType === KV.AvsenderTyper.ANNEN && (
+        {formValues.avsenderType === KV.AvsenderTyper.FRITEKST && (
           <Skjema.Input label="" feltNavn="avsenderNavn" bredde="fullbredde" />
         )}
       </Skjema.RadioGruppe>
