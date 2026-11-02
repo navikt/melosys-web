@@ -59,13 +59,24 @@ function VurderingUnntakMedlemskap({ oppdaterStatus, tilbake, aktivtSteg }: Vurd
   const feilmeldinger = useSelector(feiletResponsSelectors.FeilmeldingerSelector);
   const kontrollFeil = useSelector(kontrollSelectors.KontrollFeilSelector);
 
+  // Ved «Godkjenn» skal perioden alltid være perioden fra attesten, også om den er endret i Inngang etter at
+  // lovvalgsperioden ble lagret.
+  const brukAttestperiode = utfallRegistreringUnntak === GODKJENT;
   const { control, watch, formState, setValue } = useForm({
     resolver: yupResolver<FieldValues, unknown, FieldValues>(vurdering_unntak_medlemskap),
     mode: "all",
     defaultValues: {
       utfallRegistreringUnntak,
-      fom: Utils.dato.formatterDatoTilNorsk(lovvalgsperiode.fomDato || mottatteOpplysningerPeriode.fom),
-      tom: Utils.dato.formatterDatoTilNorsk(lovvalgsperiode.tomDato || mottatteOpplysningerPeriode.tom),
+      fom: Utils.dato.formatterDatoTilNorsk(
+        brukAttestperiode
+          ? mottatteOpplysningerPeriode.fom
+          : lovvalgsperiode.fomDato || mottatteOpplysningerPeriode.fom,
+      ),
+      tom: Utils.dato.formatterDatoTilNorsk(
+        brukAttestperiode
+          ? mottatteOpplysningerPeriode.tom
+          : lovvalgsperiode.tomDato || mottatteOpplysningerPeriode.tom,
+      ),
       bestemmelse: lovvalgsperiode.lovvalgsbestemmelse || "",
       trygdedekning: lovvalgsperiode.trygdeDekning,
     } as FieldValues,
@@ -152,6 +163,16 @@ function VurderingUnntakMedlemskap({ oppdaterStatus, tilbake, aktivtSteg }: Vurd
 
   const handleEndring = (values: FieldValues) =>
     debouncedLagreLovvalgsperiodeOgKontroller(values, formState?.isValid, []);
+
+  useEffect(() => {
+    if (formValues.utfallRegistreringUnntak !== GODKJENT) return;
+    const fom = Utils.dato.formatterDatoTilNorsk(mottatteOpplysningerPeriode.fom);
+    const tom = Utils.dato.formatterDatoTilNorsk(mottatteOpplysningerPeriode.tom);
+    if (formValues.fom === fom && formValues.tom === tom) return;
+    setValue("fom", fom, { shouldValidate: true });
+    setValue("tom", tom, { shouldValidate: true });
+    if (redigerbart) handleEndring({ ...formValues, fom, tom });
+  }, [mottatteOpplysningerPeriode.fom, mottatteOpplysningerPeriode.tom]);
 
   const lagreFom = (fom: string) => handleEndring({ ...formValues, fom });
 

@@ -98,6 +98,53 @@ describe("VurderingUnntakMedlemskap – konvensjonen med Storbritannia", () => {
   });
 });
 
+describe("VurderingUnntakMedlemskap – endret periode i Inngang", () => {
+  const { GODKJENT, DELVIS_GODKJENT } = MKV.Koder.utfallregistreringunntak;
+  const lagretPeriode = {
+    fomDato: "2023-01-01",
+    tomDato: "2025-06-01",
+    lovvalgsbestemmelse: KONV_EFTA_STORBRITANNIA_ART16_1,
+  };
+  const konvensjonsfeil = /gjelder fra 1. januar 2024/;
+
+  const steg = () => <VurderingUnntakMedlemskap oppdaterStatus={vi.fn()} tilbake={vi.fn()} aktivtSteg />;
+
+  beforeEach(() => selectorVerdier.clear());
+
+  it("bruker perioden fra attesten ved «Godkjenn» selv om lagret lovvalgsperiode har gammel startdato", async () => {
+    settOppState({ fom: "2025-01-01", tom: "2025-06-01" }, GODKJENT);
+    selectorVerdier.set(lovvalgsperioderSelectors.LovvalgsperiodeSelector, lagretPeriode);
+
+    render(steg());
+
+    await screen.findByRole("combobox", { name: "Bestemmelse" });
+    expect(screen.queryByText(konvensjonsfeil)).toBeNull();
+  });
+
+  it("fjerner feilen ved «Godkjenn» når startdato i attesten endres til etter 2024", async () => {
+    settOppState({ fom: "2023-01-01", tom: "2025-06-01" }, GODKJENT);
+    selectorVerdier.set(lovvalgsperioderSelectors.LovvalgsperiodeSelector, lagretPeriode);
+
+    const { rerender } = render(steg());
+    expect(await screen.findByText(konvensjonsfeil)).toBeDefined();
+
+    selectorVerdier.set(mottatteOpplysningerSelectors.PeriodeSelector, { fom: "2025-01-01", tom: "2025-06-01" });
+    rerender(steg());
+
+    await waitFor(() => expect(screen.queryByText(konvensjonsfeil)).toBeNull());
+  });
+
+  it("beholder justert periode ved «Godkjenn, men endre periode» når attestperioden endres", async () => {
+    settOppState({ fom: "2025-01-01", tom: "2025-06-01" }, DELVIS_GODKJENT);
+    selectorVerdier.set(lovvalgsperioderSelectors.LovvalgsperiodeSelector, lagretPeriode);
+
+    render(steg());
+
+    expect(await screen.findByText(konvensjonsfeil)).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Fra og med" })).toHaveProperty("value", "01.01.2023");
+  });
+});
+
 describe("VurderingUnntakMedlemskap – åpen sluttdato", () => {
   const { GODKJENT, DELVIS_GODKJENT, IKKE_GODKJENT } = MKV.Koder.utfallregistreringunntak;
   const advarsel = "En unntaksperiode kan ikke ha åpen sluttdato.";
