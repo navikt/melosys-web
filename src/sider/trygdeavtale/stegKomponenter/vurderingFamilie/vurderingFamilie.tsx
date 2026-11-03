@@ -1,31 +1,31 @@
 import { useEffect } from "react";
-import { RootState } from "AppTypes";
-import { getFormValues, reduxForm } from "redux-form";
-import { connect, ConnectedProps } from "react-redux";
+import { FieldValues, useForm, useWatch } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 import { KTObject } from "@navikt/melosys-kodeverk";
 
 import * as Api from "../../../../services/api";
-import * as KV from "../../../../kodeverk";
 import * as Mui from "../../../../felleskomponenter/ui";
 import * as Nav from "../../../../navFrontend";
-import * as Skjema from "../../../../felleskomponenter/skjema";
+import * as Forms from "../../../../felleskomponenter/forms";
 import * as Utils from "../../../../utils";
 
 import LabelMedHjelpetekst from "../../../../felleskomponenter/labelMedHjelpetekst";
-import { formSelectors } from "../../../../ducks/form";
 import { BOOLSK_STRING } from "../../../../constants";
 import { StegStatus } from "../../stegvelger";
 
-import { lagYupToReduxformErrorMapper } from "../../../../yup";
 import vurdering_familie from "./vurderingFamilieSchema";
 
 import "./vurderingFamilie.less";
 import { HJELPETEKST, OBS_TEKST } from "./tekster";
 import { Stack } from "@navikt/ds-react";
 
-const initializeFamilieFormValues = (data: Api.Trygdeavtale.StegData, resultat: Api.Trygdeavtale.Resultat) => ({
+// Friteksten om barn er felles, men backend nullstiller den for barn som er omfattet
+export const finnBarnFritekst = (resultat: Api.Trygdeavtale.Resultat) =>
+  resultat.barn?.find((barn) => barn.begrunnelseFritekst)?.begrunnelseFritekst || null;
+
+const lagDefaultValues = (data: Api.Trygdeavtale.StegData, resultat: Api.Trygdeavtale.Resultat) => ({
   barn: {
-    fritekst: (resultat.barn && resultat.barn[0]?.begrunnelseFritekst) || "",
+    fritekst: finnBarnFritekst(resultat) || "",
     ...Object.fromEntries(
       data.barnValg
         ? data.barnValg.map((barn) => [
@@ -50,16 +50,6 @@ const initializeFamilieFormValues = (data: Api.Trygdeavtale.StegData, resultat: 
     : {},
 });
 
-const mapStateToProps = (state: RootState, ownProps: Props) => ({
-  formIsValid: formSelectors.TrygdeavtaleFamilieFormValidSelector(state),
-  formValues: getFormValues(KV.Form.Trygdeavtale.FAMILIE)(state),
-  initialValues: initializeFamilieFormValues(ownProps.data, ownProps.resultat),
-});
-
-const connector = connect(mapStateToProps);
-
-type PropsFromRedux = ConnectedProps<typeof connector>;
-
 interface FamilieProps {
   innvilget: string | null;
   begrunnelse: string | null;
@@ -80,7 +70,6 @@ interface FormValuesProps {
 
 interface Props {
   data: Api.Trygdeavtale.StegData;
-  formValues: FormValuesProps;
   fortsett: () => void;
   tilbake: () => void;
   redigerbart: boolean;
@@ -90,23 +79,23 @@ interface Props {
   aktivtSteg: boolean;
 }
 
-function VurderingFamilie({
-  data: {
+function VurderingFamilie({ data, fortsett, tilbake, redigerbart, resultat, steg, oppdaterFlyt, aktivtSteg }: Props) {
+  const {
     barnValg: tilknyttedeBarn,
     barnBegrunnelseValg,
     ektefelleValg: tilknyttetEktefelle,
     ektefelleBegrunnelseValg,
-  },
-  formIsValid,
-  formValues,
-  fortsett,
-  tilbake,
-  redigerbart,
-  resultat,
-  steg,
-  oppdaterFlyt,
-  aktivtSteg,
-}: PropsFromRedux & Props) {
+  } = data;
+  const {
+    control,
+    formState: { isValid: formIsValid },
+  } = useForm({
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(vurdering_familie),
+    mode: "onChange",
+    defaultValues: lagDefaultValues(data, resultat),
+  });
+  const formValues = useWatch({ control }) as FormValuesProps;
+
   const erIkkeInnvilget = (innvilget?: string | null): boolean => innvilget === BOOLSK_STRING.USANN;
   const finnBarn = (uuid: string, barn?: BarnProps): undefined | FamilieProps => barn && barn[uuid];
 
@@ -138,15 +127,13 @@ function VurderingFamilie({
 
   useEffect(() => {
     oppdaterFlytMedFamilie();
-  }, [formValues?.barn, formValues?.ektefelle, tilknyttedeBarn, tilknyttetEktefelle]);
+  }, [formValues?.barn, formValues?.ektefelle]);
 
   useEffect(() => {
     if (steg.status !== StegStatus.FERDIG && aktivtSteg) {
       oppdaterFlytMedFamilie();
     }
   }, [aktivtSteg, steg.status]);
-
-  if (!formValues || !formValues.barn || !formValues.ektefelle) return null;
 
   return (
     <div className="vurderingFamilie">
@@ -173,31 +160,31 @@ function VurderingFamilie({
                   finnBarn(barn?.uuid, formValues.barn) && (
                     <Nav.Row key={barn.uuid}>
                       <Nav.Column lg="6">
-                        <Skjema.RadioGroup
+                        <Forms.RadioGroup
                           legend={`${Utils.streng.storeForbokstaver(barn.navn)} (F.dato-/f.nr./d-nr.: ${barn.fnr})`}
                           readOnly={!redigerbart}
-                          id={Utils._uuid()}
                           name={`barn.${barn.uuid}.innvilget`}
+                          control={control}
                         >
                           <Stack gap="space-24" direction={{ xs: "column", sm: "row" }} wrap={false}>
                             <Nav.Radio value={BOOLSK_STRING.SANN}>Ja</Nav.Radio>
                             <Nav.Radio value={BOOLSK_STRING.USANN}>Nei</Nav.Radio>
                           </Stack>
-                        </Skjema.RadioGroup>
+                        </Forms.RadioGroup>
                         {erIkkeInnvilget(finnBarn(barn?.uuid, formValues.barn)?.innvilget) && (
-                          <Skjema.Select
+                          <Forms.Select
                             label="Begrunnelse"
-                            feltNavn={`barn.${barn.uuid}.begrunnelse`}
+                            name={`barn.${barn.uuid}.begrunnelse`}
+                            control={control}
                             emptyFieldDisabled={!redigerbart || !!finnBarn(barn?.uuid, formValues.barn)?.begrunnelse}
-                            name={barn.uuid}
-                            readonly={!redigerbart}
+                            readOnly={!redigerbart}
                           >
                             {barnBegrunnelseValg?.map((begrunnelse: KTObject) => (
                               <option key={begrunnelse.kode} value={begrunnelse.kode}>
                                 {begrunnelse.term}
                               </option>
                             ))}
-                          </Skjema.Select>
+                          </Forms.Select>
                         )}
                       </Nav.Column>
                     </Nav.Row>
@@ -212,7 +199,12 @@ function VurderingFamilie({
                     hjelpetekst={HJELPETEKST}
                     bold
                   />
-                  <Skjema.HTMLEditor feltNavn="barn.fritekst" className="fritekst" disabled={!redigerbart} />
+                  <Forms.HtmlEditor
+                    name="barn.fritekst"
+                    control={control}
+                    className="fritekst"
+                    disabled={!redigerbart}
+                  />
                 </div>
               )}
             </Nav.Fieldset>
@@ -222,32 +214,33 @@ function VurderingFamilie({
             <Nav.Fieldset legend="Ektefelle/partner/samboer">
               <Nav.Row>
                 <Nav.Column lg="6">
-                  <Skjema.RadioGroup
+                  <Forms.RadioGroup
                     legend={`${Utils.streng.storeForbokstaver(tilknyttetEktefelle.navn)} (F.dato-/f.nr./d-nr.: ${
                       tilknyttetEktefelle.fnr
                     })`}
                     readOnly={!redigerbart}
-                    id={Utils._uuid()}
                     name="ektefelle.innvilget"
+                    control={control}
                   >
                     <Stack gap="space-24" direction={{ xs: "column", sm: "row" }} wrap={false}>
                       <Nav.Radio value={BOOLSK_STRING.SANN}>Ja</Nav.Radio>
                       <Nav.Radio value={BOOLSK_STRING.USANN}>Nei</Nav.Radio>
                     </Stack>
-                  </Skjema.RadioGroup>
+                  </Forms.RadioGroup>
                   {erIkkeInnvilget(formValues.ektefelle?.innvilget) && (
-                    <Skjema.Select
+                    <Forms.Select
                       label="Begrunnelse"
-                      feltNavn="ektefelle.begrunnelse"
-                      emptyFieldDisabled={!redigerbart || !!formValues.ektefelle.begrunnelse}
-                      readonly={!redigerbart}
+                      name="ektefelle.begrunnelse"
+                      control={control}
+                      emptyFieldDisabled={!redigerbart || !!formValues.ektefelle?.begrunnelse}
+                      readOnly={!redigerbart}
                     >
                       {ektefelleBegrunnelseValg?.map((begrunnelse: KTObject) => (
                         <option key={begrunnelse.kode} value={begrunnelse.kode}>
                           {begrunnelse.term}
                         </option>
                       ))}
-                    </Skjema.Select>
+                    </Forms.Select>
                   )}
                 </Nav.Column>
               </Nav.Row>
@@ -257,7 +250,12 @@ function VurderingFamilie({
                     label="Fritekst til avsnitt om ektefelle/samboer i vedtaksbrev"
                     hjelpetekst={HJELPETEKST}
                   />
-                  <Skjema.HTMLEditor feltNavn="ektefelle.fritekst" className="fritekst" disabled={!redigerbart} />
+                  <Forms.HtmlEditor
+                    name="ektefelle.fritekst"
+                    control={control}
+                    className="fritekst"
+                    disabled={!redigerbart}
+                  />
                 </div>
               )}
             </Nav.Fieldset>
@@ -276,12 +274,4 @@ function VurderingFamilie({
   );
 }
 
-const VurderingFamilieForm = reduxForm<object, PropsFromRedux & Props>({
-  form: KV.Form.Trygdeavtale.FAMILIE,
-  destroyOnUnmount: true,
-  enableReinitialize: true,
-  updateUnregisteredFields: true,
-  validate: lagYupToReduxformErrorMapper(vurdering_familie),
-})(VurderingFamilie);
-
-export default connector(VurderingFamilieForm);
+export default VurderingFamilie;

@@ -8,7 +8,6 @@ import {
   SOKNAD,
   OPPRETT_NY_SAK,
   OpprettNySakValues,
-  Trygdeavtale,
 } from "./form";
 
 describe("form konstanter", () => {
@@ -29,10 +28,5 @@ describe("form konstanter", () => {
   it("OpprettNySakValues har forventede felt", () => {
     expect(OpprettNySakValues.sakstype).toBe("sakstype");
     expect(OpprettNySakValues.formNavn).toBe("opprett_ny_sak");
-  });
-
-  it("Trygdeavtale har alle steg", () => {
-    expect(Trygdeavtale.FAMILIE).toContain("trygdeavtale");
-    expect(Trygdeavtale.VEDTAK).toContain("trygdeavtale");
   });
 });

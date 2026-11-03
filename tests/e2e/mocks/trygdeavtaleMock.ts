@@ -4,22 +4,36 @@ import { mockGraphql, svarJson } from "./mockUtils";
 
 /**
  * Mocker alle API-, GraphQL- og flyt-kall for en trygdeavtale-behandling (Avtaleland, Yrkesaktiv)
- * fra Inngang til og med Bestemmelse.
+ * fra Inngang til og med Vedtak.
  *
  * Flyt-tjenesten (`/trygdeavtale-flyt/`) etterlignes med en forenklet versjon av logikken i melosys-trygdeavtale:
  * - Inngang er ferdig når periode og et land med støtte er lagret i mottatte opplysninger
  * - Virksomheter vises først etter at registeropplysninger er hentet
  * - Bestemmelser vises når vedtak er «Jeg vil innvilge søknaden», og steget er ferdig når bestemmelse er valgt
  * - Tilleggsbestemmelse vises for Canada når bestemmelsen er artikkel 6 nr. 2 eller artikkel 7
- *
- * Familie og Vedtak er ikke med i flyten.
+ * - Familie er ferdig når hvert familiemedlem er omfattet, eller ikke omfattet med begrunnelse.
+ *   Begrunnelse og fritekst nullstilles for den som er omfattet.
+ * - Vedtak er ferdig når lovvalgsperioden har en til-dato. Til-datoen følger søknadsperioden til Vedtak-steget finnes.
  */
+
+export interface Familiemedlem {
+  uuid: string;
+  omfattet?: boolean | null;
+  begrunnelseKode: string | null;
+  begrunnelseFritekst: string | null;
+}
 
 export interface Resultat {
   virksomhet?: string | null;
   vedtak?: string | null;
   bestemmelse?: string | null;
   tilleggsbestemmelse?: string | null;
+  barn?: Familiemedlem[];
+  ektefelle?: Familiemedlem | null;
+  lovvalgsperiodeFom?: string | null;
+  lovvalgsperiodeTom?: string | null;
+  innledningFritekst?: string | null;
+  begrunnelseFritekst?: string | null;
   [felt: string]: unknown;
 }
 
@@ -40,6 +54,8 @@ export interface TrygdeavtaleMock {
   mottatteOpplysningerLagringer: MottatteOpplysningerRequest[];
   /** Antall ganger registeropplysninger er hentet på nytt */
   antallOppfriskninger: () => number;
+  /** Body sendt ved «Fatt vedtak», eller undefined */
+  fattetVedtak: () => Record<string, unknown> | undefined;
   /** Kall som ikke har en mock (method + path). Bør være tom etter testen. */
   ikkeMockedeKall: string[];
 }
@@ -49,15 +65,29 @@ interface Options {
   utfylt?: boolean;
   /** Lagret resultat i flyten ved oppstart */
   resultat?: Partial<Resultat>;
+  /** To barn og en ektefelle i søknaden */
+  familie?: boolean;
 }
 
 const TILLEGGSBESTEMMELSE_FOR = ["CAN_ART6_2", "CAN_ART7"];
 
+const erFamiliemedlemGyldig = (valg: { uuid: string } | null, medlem: Familiemedlem | null | undefined) => {
+  if (!valg && !medlem) return true;
+  if (!valg || !medlem || valg.uuid !== medlem.uuid) return false;
+  if (medlem.omfattet === true) {
+    medlem.begrunnelseKode = null;
+    medlem.begrunnelseFritekst = null;
+    return true;
+  }
+  return medlem.omfattet === false && Boolean(medlem.begrunnelseKode);
+};
+
 export async function mockTrygdeavtale(
   page: Page,
-  { utfylt = false, resultat = {} }: Options = {},
+  { utfylt = false, resultat = {}, familie = false }: Options = {},
 ): Promise<TrygdeavtaleMock> {
-  const { saksnummer, behandlingID, graphql, behandling, flyt } = fixture;
+  const { saksnummer, behandlingID, graphql, behandling, flyt, muligeMottakere } = fixture;
+  const { barnValg, ektefelleValg } = familie ? flyt.familie : { barnValg: [], ektefelleValg: null };
   const getResponser: Record<string, unknown> = structuredClone(fixture.get);
   const mottatteOpplysningerPath = `/api/mottatteopplysninger/${behandlingID}`;
   const mottatteOpplysninger = getResponser[mottatteOpplysningerPath] as MottatteOpplysningerRequest;
@@ -69,11 +99,12 @@ export async function mockTrygdeavtale(
     mottatteOpplysninger.data.periode = { fom: "2026-01-01", tom: "2026-12-31" };
     mottatteOpplysninger.data.soeknadsland = { landkoder: ["CA"], flereLandUkjentHvilke: false };
   }
-  let lagretResultat: Resultat = { ...flyt.resultat, ...resultat };
+  let lagretResultat: Resultat = structuredClone({ ...flyt.resultat, ...resultat });
 
   const flytLagringer: Resultat[] = [];
   const mottatteOpplysningerLagringer: MottatteOpplysningerRequest[] = [];
   const ikkeMockedeKall: string[] = [];
+  let fattetVedtak: Record<string, unknown> | undefined;
 
   const lagFlyt = () => {
     const { periode, soeknadsland } = mottatteOpplysninger.data;
@@ -83,15 +114,27 @@ export async function mockTrygdeavtale(
     const virksomhetFerdig = inngangFerdig && Boolean(lagretResultat.virksomhet);
     const erInnvilgelse = lagretResultat.vedtak === "JA_FATTE_VEDTAK";
     const bestemmelseFerdig = virksomhetFerdig && erInnvilgelse && Boolean(lagretResultat.bestemmelse);
+    const familieFerdig =
+      bestemmelseFerdig &&
+      erFamiliemedlemGyldig(ektefelleValg, lagretResultat.ektefelle) &&
+      barnValg.every((valg) =>
+        erFamiliemedlemGyldig(
+          valg,
+          lagretResultat.barn?.find(({ uuid }) => uuid === valg.uuid),
+        ),
+      );
+    const lovvalgsperiodeTom = familieFerdig ? (lagretResultat.lovvalgsperiodeTom ?? periode.tom) : periode.tom;
     const status = (ferdig: boolean) => (ferdig ? "FERDIG" : "IKKE_FERDIG");
 
     const steg = [{ navn: "INNGANG", status: status(inngangFerdig), nummer: 0 }];
     if (inngangFerdig) steg.push({ navn: "AVKLAR_VIRKSOMHET", status: status(virksomhetFerdig), nummer: 1 });
     if (virksomhetFerdig) steg.push({ navn: "BESTEMMELSE", status: status(bestemmelseFerdig), nummer: 2 });
+    if (bestemmelseFerdig) steg.push({ navn: "FAMILIE", status: status(familieFerdig), nummer: 3 });
+    if (familieFerdig) steg.push({ navn: "VEDTAK", status: status(Boolean(lovvalgsperiodeTom)), nummer: 4 });
 
     return {
       steg,
-      resultat: { ...lagretResultat, lovvalgsperiodeFom: periode.fom, lovvalgsperiodeTom: periode.tom },
+      resultat: { ...lagretResultat, lovvalgsperiodeFom: periode.fom, lovvalgsperiodeTom },
       data: {
         ...flyt.data,
         periodeFom: periode.fom,
@@ -103,6 +146,8 @@ export async function mockTrygdeavtale(
           landkode === "CA" && TILLEGGSBESTEMMELSE_FOR.includes(lagretResultat.bestemmelse ?? "")
             ? flyt.tilleggsbestemmelseValg
             : null,
+        barnValg,
+        ektefelleValg,
       },
     };
   };
@@ -119,8 +164,9 @@ export async function mockTrygdeavtale(
       }
 
       if (pathname === flytPath && method === "PUT") {
-        lagretResultat = (request.postDataJSON() as { resultat: Resultat }).resultat;
-        flytLagringer.push(lagretResultat);
+        const { resultat: lagring } = request.postDataJSON() as { resultat: Resultat };
+        flytLagringer.push(lagring);
+        lagretResultat = structuredClone(lagring);
         return svarJson(route, lagFlyt());
       }
 
@@ -149,6 +195,19 @@ export async function mockTrygdeavtale(
         return svarJson(route, mottatteOpplysninger);
       }
 
+      if (method === "POST" && pathname === "/api/kontroll/ferdigbehandling") {
+        return svarJson(route, { kontrollfeilList: [] });
+      }
+
+      if (method === "POST" && pathname === `/api/dokumenter/v2/mulige-mottakere/${behandlingID}`) {
+        return svarJson(route, muligeMottakere);
+      }
+
+      if (method === "POST" && pathname === `/api/saksflyt/vedtak/${behandlingID}/fatt`) {
+        fattetVedtak = request.postDataJSON();
+        return route.fulfill({ status: 204 });
+      }
+
       ikkeMockedeKall.push(`${method} ${pathname}`);
       return route.fulfill({ status: 404, body: `Ingen mock for ${method} ${pathname}` });
     },
@@ -161,6 +220,7 @@ export async function mockTrygdeavtale(
     flytLagringer,
     mottatteOpplysningerLagringer,
     antallOppfriskninger: () => antallOppfriskninger,
+    fattetVedtak: () => fattetVedtak,
     ikkeMockedeKall,
   };
 }

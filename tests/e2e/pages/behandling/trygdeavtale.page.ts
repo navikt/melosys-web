@@ -3,10 +3,12 @@ import { expect, Locator, Page } from "@playwright/test";
 const INNGANG = "Oppgi opplysninger fra søknaden";
 const VIRKSOMHET = "Virksomhet";
 const BESTEMMELSE = "Bestemmelse og vurdering";
+const FAMILIE = "Familie";
+const VEDTAK = "Omfattet av norsk trygdelovgivning - trygdeavtale";
 const INGEN_FLYT_MELDING = "Du kan ikke gå videre, men:";
 
 /**
- * Page Object for stegene Inngang, Virksomhet og Bestemmelse i en trygdeavtale-behandling (Avtaleland)
+ * Page Object for stegene i en trygdeavtale-behandling (Avtaleland)
  */
 export class TrygdeavtalePage {
   constructor(readonly page: Page) {}
@@ -41,6 +43,30 @@ export class TrygdeavtalePage {
 
   private get innhentRegisteropplysningerKnapp(): Locator {
     return this.aktivtSteg.getByRole("button", { name: "Innhent registeropplysninger", exact: true });
+  }
+
+  private get fattVedtakKnapp(): Locator {
+    return this.aktivtSteg.getByRole("button", { name: "Fatt vedtak", exact: true });
+  }
+
+  private get kopiTilArbeidsgiver(): Locator {
+    return this.aktivtSteg.getByRole("checkbox", { name: "Send kopi til arbeidsgiver/virksomhet" });
+  }
+
+  // Editorene har ikke label-kobling, så vi finner første editor etter feltets label.
+  private editor(label: string): Locator {
+    return this.aktivtSteg
+      .getByText(label, { exact: true })
+      .locator("xpath=following::div[contains(@class,'ql-editor')][1]");
+  }
+
+  private familiemedlem(navn: string): Locator {
+    return this.aktivtSteg.getByRole("radiogroup", { name: new RegExp(`^${navn} `) });
+  }
+
+  // Begrunnelsen står rett etter familiemedlemmets Ja/Nei, og vises bare ved «Nei»
+  private begrunnelse(navn: string): Locator {
+    return this.familiemedlem(navn).locator("xpath=following::select[1]");
   }
 
   private async verifiserSteg(tittel: string): Promise<void> {
@@ -140,6 +166,102 @@ export class TrygdeavtalePage {
     } else {
       await expect(this.tilleggsbestemmelse).not.toBeChecked();
     }
+  }
+
+  async bekreftBestemmelse(): Promise<void> {
+    await this.bekreftOgFortsettKnapp.click();
+    await this.verifiserSteg(FAMILIE);
+  }
+
+  async gåTilFamilie(): Promise<void> {
+    await this.bekreftInngang();
+    await this.bekreftVirksomhet();
+    await this.bekreftBestemmelse();
+  }
+
+  // === Familie ===
+
+  async velgOmfattet(navn: string, omfattet: boolean): Promise<void> {
+    await this.familiemedlem(navn)
+      .getByRole("radio", { name: omfattet ? "Ja" : "Nei" })
+      .check();
+  }
+
+  async velgBegrunnelse(navn: string, begrunnelse: string): Promise<void> {
+    await this.begrunnelse(navn).selectOption({ label: begrunnelse });
+  }
+
+  async skrivFritekst(label: string, tekst: string): Promise<void> {
+    await this.editor(label).fill(tekst);
+  }
+
+  async verifiserFamiliemedlem(
+    navn: string,
+    { omfattet, begrunnelse }: { omfattet: boolean | null; begrunnelse?: string },
+  ): Promise<void> {
+    const ja = this.familiemedlem(navn).getByRole("radio", { name: "Ja" });
+    const nei = this.familiemedlem(navn).getByRole("radio", { name: "Nei" });
+    await expect(ja).toBeChecked({ checked: omfattet === true });
+    await expect(nei).toBeChecked({ checked: omfattet === false });
+    if (begrunnelse !== undefined) {
+      await expect(this.begrunnelse(navn).locator("option:checked")).toHaveText(begrunnelse);
+    }
+  }
+
+  async verifiserFritekst(label: string, tekst: string): Promise<void> {
+    await expect(this.editor(label)).toHaveText(tekst);
+  }
+
+  async verifiserFritekstSkjult(label: string): Promise<void> {
+    await expect(this.aktivtSteg.getByText(label, { exact: true })).toHaveCount(0);
+  }
+
+  async verifiserIngenFamilie(): Promise<void> {
+    await expect(this.aktivtSteg.getByText("Ingen medfølgende familiemedlemmer.")).toBeVisible();
+  }
+
+  async bekreftFamilie(): Promise<void> {
+    await this.bekreftOgFortsettKnapp.click();
+    await this.verifiserSteg(VEDTAK);
+  }
+
+  // === Vedtak ===
+
+  async endreTilDato(dato: string): Promise<void> {
+    await this.aktivtSteg.getByRole("button", { name: "Endre", exact: true }).click();
+    const felt = this.aktivtSteg.locator(".vurderingVedtak__datofelt").getByRole("textbox");
+    await felt.fill(dato);
+    await felt.press("Tab");
+    await this.aktivtSteg.getByRole("button", { name: "Lagre", exact: true }).click();
+  }
+
+  async verifiserPeriode(fom: string, tom: string): Promise<void> {
+    await expect(this.aktivtSteg.locator(".vurderingVedtak__datofelt_wrapper")).toContainText(`${fom} - ${tom}`);
+  }
+
+  async velgKopiTilArbeidsgiver(kopi: boolean): Promise<void> {
+    await this.kopiTilArbeidsgiver.setChecked(kopi);
+  }
+
+  async verifiserKopiTilArbeidsgiver(kopi: boolean | null): Promise<void> {
+    if (kopi === null) {
+      await expect(this.kopiTilArbeidsgiver).toHaveCount(0);
+    } else {
+      await expect(this.kopiTilArbeidsgiver).toBeChecked({ checked: kopi });
+    }
+  }
+
+  async verifiserKanFatteVedtak(): Promise<void> {
+    await expect(this.fattVedtakKnapp).toBeEnabled();
+  }
+
+  async verifiserKanIkkeFatteVedtak(): Promise<void> {
+    await expect(this.fattVedtakKnapp).toBeDisabled();
+  }
+
+  async fattVedtak(): Promise<void> {
+    await this.fattVedtakKnapp.click();
+    await expect(this.page).toHaveURL(/\/melosys\/?$/);
   }
 
   async verifiserIngenFlytMelding(synlig: boolean): Promise<void> {

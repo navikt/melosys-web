@@ -1210,6 +1210,17 @@
     "/api/brev/utkast/9008": [],
     "/api/behandlinger/9008/aarsak/mottaksdato": {
       "mottaksdato": "2026-01-15"
+    },
+    "/api/dokumenter/v2/standardvedlegg/TRYGDEAVTALE_CAN": [
+      {
+        "type": "VIKTIG_INFORMASJON_RETTIGHETER_PLIKTER_INNVILGELSE",
+        "frontendTittel": "Innvilgelse: Viktig informasjon om rettigheter og plikter",
+        "dokumentTittel": "Viktig informasjon om rettigheter og plikter"
+      }
+    ],
+    "/api/oppgaver/oversikt": {
+      "journalforing": [],
+      "saksbehandling": []
     }
   },
   "behandling": {
@@ -2398,6 +2409,54 @@
     "tilleggsbestemmelseValg": {
       "kode": "CAN_ART8",
       "term": "Arbeid på sokkel - artikkel 8"
+    },
+    "familie": {
+      "barnValg": [
+        {
+          "uuid": "b1a7c0de-0000-4000-8000-000000000001",
+          "fnr": "01011512345",
+          "navn": "LITEN KARAFFEL"
+        },
+        {
+          "uuid": "b1a7c0de-0000-4000-8000-000000000002",
+          "fnr": "01011812345",
+          "navn": "MINSTE KARAFFEL"
+        }
+      ],
+      "ektefelleValg": {
+        "uuid": "e7e7e7e7-0000-4000-8000-000000000003",
+        "fnr": "01017012345",
+        "navn": "STOR KARAFFEL"
+      }
     }
+  },
+  "muligeMottakere": {
+    "hovedMottaker": {
+      "mottakerNavn": "TRIVIELL KARAFFEL",
+      "dokumentNavn": "Vedtak om medlemskap, Attest for medlemskap i folketrygden",
+      "rolle": "BRUKER",
+      "orgnr": null,
+      "aktørId": null,
+      "institusjonID": null
+    },
+    "kopiMottakere": [
+      {
+        "mottakerNavn": "Utenlandsk trygdemyndighet",
+        "dokumentNavn": "Attest for medlemskap i folketrygden",
+        "rolle": "UTENLANDSK_TRYGDEMYNDIGHET",
+        "orgnr": null,
+        "aktørId": null,
+        "institusjonID": "CA"
+      },
+      {
+        "mottakerNavn": "Ståles Stål AS",
+        "dokumentNavn": "Kopi av vedtak om medlemskap",
+        "rolle": "ARBEIDSGIVER",
+        "orgnr": "999999999",
+        "aktørId": null,
+        "institusjonID": null
+      }
+    ],
+    "fasteMottakere": []
   }
 }

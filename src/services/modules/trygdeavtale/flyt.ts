@@ -26,7 +26,7 @@ export interface Resultat {
   lovvalgsperiodeTom?: string | null;
   innledningFritekst?: string;
   begrunnelseFritekst?: string;
-  nyVurderingBakgrunn?: string;
+  nyVurderingBakgrunn?: string | null;
 }
 
 export interface Steg {

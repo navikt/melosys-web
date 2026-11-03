@@ -167,30 +167,3 @@ const finnPanelFeil = (errors) => {
 };
 
 export const PanelFeilSelector = createSelector(SoknadErrorsSelector, (soknadErrors) => finnPanelFeil(soknadErrors));
-
-/* Trygdeavtale-selectors start */
-export const TrygdeavtaleFamileFormSelector = createSelector(
-  (state) => getFormState(state, KV.Form.Trygdeavtale.FAMILIE, {}),
-  (familie) => familie,
-);
-
-export const TrygdeavtaleFamilieFormValidSelector = createSelector(
-  (state) => TrygdeavtaleFamileFormSelector(state).syncErrors || {},
-  (errors) => Utils._isEmpty(errors),
-);
-
-export const TrygdeavtaleVedtakFormSelector = createSelector(
-  (state) => getFormState(state, KV.Form.Trygdeavtale.VEDTAK, {}),
-  (vedtak) => vedtak,
-);
-
-export const TrygdeavtaleVedtakFormValidSelector = createSelector(
-  (state) => TrygdeavtaleVedtakFormSelector(state).syncErrors || {},
-  (errors) => Utils._isEmpty(errors),
-);
-
-export const TrygdeavtaleVedtakFormPeriodeValidSelector = createSelector(
-  (state) => TrygdeavtaleVedtakFormSelector(state).syncErrors || {},
-  (errors) => Utils._isEmpty(errors.lovvalgsperiodeFom) && Utils._isEmpty(errors.lovvalgsperiodeTom),
-);
-/* Trygdeavtale-selectors slutt */
