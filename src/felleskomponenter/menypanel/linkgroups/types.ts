@@ -31,6 +31,7 @@ export interface LinkGroup {
 export interface ContentProps {
   visArbeidsforholdRolleEtiketter: boolean;
   redigerbart: boolean;
+  fullmektigRedigerbart: boolean;
   visMottatteOpplysningerData: boolean;
   lagreSoknadOgOppfriskSaksopplysninger: () => void;
   behandlingstema: string;

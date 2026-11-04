@@ -131,7 +131,7 @@ class LinksBuilder implements ILinksBuilder {
       content: (
         <Fullmektig
           visArbeidsforholdRolleEtiketter={this.contentProps.visArbeidsforholdRolleEtiketter}
-          redigerbart={this.contentProps.redigerbart}
+          redigerbart={this.contentProps.fullmektigRedigerbart}
         />
       ),
     });

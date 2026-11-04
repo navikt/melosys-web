@@ -31,6 +31,8 @@ const mapStateToProps = (state: RootState) => ({
   mottatteOpplysningerType: mottatteOpplysningerSelectors.MottatteOpplysningerTypeSelector(state),
   menypanel: menypanelSelectors.MenypanelSelector(state),
   redigerbart: redigerbartSelectors.PanelerRedigerbartSelector(state),
+  // Fullmektig er en aktør på fagsaken, ikke en del av søknaden som A001 bygger på, og låses derfor ikke av panel-reglene.
+  fullmektigRedigerbart: redigerbartSelectors.RedigerbartSelector(state),
 });
 
 const connector = connect(mapStateToProps);
@@ -50,6 +52,7 @@ export function Menypanel({
   behandlingstype,
   menypanel,
   redigerbart,
+  fullmektigRedigerbart,
   lagreSoknadOgOppfriskSaksopplysninger,
   visOppdaterRegisteropplysninger = true,
 }: MenypanelProps) {
@@ -68,6 +71,7 @@ export function Menypanel({
     visMottatteOpplysningerData,
     behandlingstema,
     redigerbart,
+    fullmektigRedigerbart,
     lagreSoknadOgOppfriskSaksopplysninger,
     endreFokus,
   };

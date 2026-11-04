@@ -51,6 +51,7 @@ const { SØKNAD_A1_UTSENDTE_ARBEIDSTAKERE_EØS } = MKV.Koder.mottatteopplysninge
 const createContentProps = (behandlingstema = UTSENDT_ARBEIDSTAKER): ContentProps => ({
   visArbeidsforholdRolleEtiketter: false,
   redigerbart: true,
+  fullmektigRedigerbart: true,
   visMottatteOpplysningerData: true,
   lagreSoknadOgOppfriskSaksopplysninger: vi.fn(),
   behandlingstema,
@@ -292,6 +293,22 @@ describe("LinkGroupsFactory", () => {
       const allLabels = getAllLabels(linkGroups);
 
       expect(allLabels).toContain("Periode og land");
+    });
+  });
+
+  describe("redigerbarhet for Fullmektig", () => {
+    it("skal la Fullmektig være redigerbar selv om panelene er låst, f.eks. etter sendt A001", () => {
+      const config = createConfig({
+        contentProps: { ...createContentProps(), redigerbart: false, fullmektigRedigerbart: true },
+      });
+
+      const links = LinkGroupsFactory.createLinkGroups(config).flatMap((g) => g.links);
+      const redigerbartFor = (label: string) =>
+        (links.find((l) => l.label === label)!.content as React.ReactElement<{ redigerbart: boolean }>).props
+          .redigerbart;
+
+      expect(redigerbartFor("Fullmektig")).toBe(true);
+      expect(redigerbartFor("Arbeidsgiver/virksomhet")).toBe(false);
     });
   });
 });

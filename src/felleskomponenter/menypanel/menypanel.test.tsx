@@ -63,6 +63,7 @@ describe("Menypanel", () => {
     behandlingstype: MKV.Koder.behandlinger.behandlingstyper.UTSENDING_ARTIKKEL_17,
     menypanel: { synlig: false },
     redigerbart: true,
+    fullmektigRedigerbart: true,
     lagreSoknadOgOppfriskSaksopplysninger: mockLagreSoknadOgOppfriskSaksopplysninger,
     visOppdaterRegisteropplysninger: true,
     dispatch: vi.fn(),
