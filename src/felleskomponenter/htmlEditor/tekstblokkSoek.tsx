@@ -253,6 +253,7 @@ function TekstblokkSoekIntern({
               {/* key remounter Combobox ved gjenåpning så uncommittet input-tekst ikke
                   henger igjen (Popover skjuler med CSS, unmounter ikke innholdet). */}
               <Combobox
+                shouldAutocomplete
                 key={`tags-${aapen}`}
                 label="Filtrer på tags"
                 size="small"

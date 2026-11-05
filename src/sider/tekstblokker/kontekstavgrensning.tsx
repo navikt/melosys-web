@@ -160,6 +160,7 @@ function Kontekstavgrensning({
         </Alert>
       )}
       <Combobox
+        shouldAutocomplete
         label="Gjelder sakstype"
         description="Tomt betyr at den gjelder alle sakstyper"
         size="small"
@@ -172,6 +173,7 @@ function Kontekstavgrensning({
         placeholder="Velg sakstype…"
       />
       <Combobox
+        shouldAutocomplete
         label="Gjelder sakstema"
         description="Tomt betyr at den gjelder alle sakstemaer"
         size="small"
@@ -184,6 +186,7 @@ function Kontekstavgrensning({
         placeholder="Velg sakstema…"
       />
       <Combobox
+        shouldAutocomplete
         label="Gjelder behandlingstema"
         description="Tomt betyr at den gjelder alle behandlingstemaer"
         size="small"

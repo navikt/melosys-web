@@ -36,6 +36,7 @@ function MultiSelect<T extends OptionBase>(props: MultiSelectProps<T>) {
   return (
     <div className={className}>
       <Combobox
+        shouldAutocomplete
         label={harSynligLabel ? label : ariaLabel}
         hideLabel={!harSynligLabel}
         size="small"
