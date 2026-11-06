@@ -217,7 +217,7 @@ export class OpprettNySakPage {
   /**
    * Velg behandlingsårsak
    */
-  async velgBehandlingsaarsak(value: "Søknad" | "SED" | "Henvendelse"): Promise<void> {
+  async velgBehandlingsaarsak(value: "Søknad" | "SED" | "Henvendelse" | "Fritekst (Maks 25 tegn)"): Promise<void> {
     await this.velgDropdownVerdi("behandlingsaarsakType", value, "Behandlingsårsak");
     // Etter behandlingsårsak vises enten land-felt eller "Opprett ny behandling" knapp
     // Vent på at ett av disse er synlig
@@ -231,6 +231,34 @@ export class OpprettNySakPage {
         .toBeVisible()
         .catch(() => {}),
     ]);
+  }
+
+  async skrivAarsakFritekst(tekst: string): Promise<void> {
+    await this.page.locator("input[name='behandlingsaarsakFritekst']").fill(tekst);
+  }
+
+  async setMottaksdato(dato: string): Promise<void> {
+    return setDatoFelt("Mottaksdato", dato, this.page);
+  }
+
+  async leggIMineOppgaver(): Promise<void> {
+    await this.page.getByRole("checkbox", { name: "Legg behandlingen i mine oppgaver" }).check();
+  }
+
+  /**
+   * Velg en eksisterende sak etter at «Eksisterende sak» er valgt
+   */
+  async velgEksisterendeSak(saksnummer: string): Promise<void> {
+    await this.finnSakBySaksnummer(saksnummer).getByRole("radio").check();
+  }
+
+  /**
+   * Velg behandlingstype for ny behandling på eksisterende sak (radioknapper)
+   */
+  async velgBehandlingstypeForEksisterendeSak(
+    value: "Ny vurdering" | "Klage" | "Henvendelse" | "Årsavregning",
+  ): Promise<void> {
+    await this.page.getByRole("radio", { name: value, exact: true }).check();
   }
 
   /**

@@ -17,7 +17,7 @@ vi.mock("../../../utils", () => ({
   _isEmpty: (val: any) => !val || val.length === 0,
 }));
 
-vi.mock("../../../felleskomponenter/skjema", () => ({
+vi.mock("../../../felleskomponenter/forms", () => ({
   FellesInputFnrDnrOrgnrSaksnr: ({ label }: any) => <input aria-label={label} />,
 }));
 

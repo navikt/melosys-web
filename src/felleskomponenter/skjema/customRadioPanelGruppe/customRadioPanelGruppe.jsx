@@ -66,21 +66,17 @@ CustomRadioPanel.defaultProps = {
   footer: null,
 };
 
-function CustomRadioPanelGruppe(props) {
-  const {
-    radios,
-    feltNavn,
-    legend = "",
-    input: { onChange, value: currentCheckedValue },
-    meta,
-    notify,
-    begrensVisteRadios = false,
-    className = "",
-  } = props;
-
-  const { touched, active } = meta;
-  const feil = touched && !active ? SkjemaUtils.mapReduxFormFeilTilNavFeil(meta) : undefined;
-
+export function CustomRadioPanelGruppe({
+  radios,
+  feltNavn,
+  legend = "",
+  value: currentCheckedValue,
+  onChange,
+  feil,
+  notify = undefined,
+  begrensVisteRadios = false,
+  className = "",
+}) {
   const [visAlle, setVisAlle] = useState(!begrensVisteRadios);
   const radiosSomVises = visAlle ? radios : radios.slice(0, 4);
   const alleRadiosVisesPåEnSide = radios?.length <= 4;
@@ -128,17 +124,30 @@ function CustomRadioPanelGruppe(props) {
 CustomRadioPanelGruppe.propTypes = {
   radios: PT.array.isRequired,
   feltNavn: PT.string.isRequired,
-  input: PT.object.isRequired,
-  meta: PT.object.isRequired,
+  value: PT.oneOfType([PT.string, PT.number]),
+  onChange: PT.func.isRequired,
+  feil: PT.node,
   legend: PT.string,
   notify: PT.func,
   begrensVisteRadios: PT.bool,
   className: PT.string,
 };
 
+function CustomRadioPanelGruppeField({ input, meta, ...rest }) {
+  const { touched, active } = meta;
+  const feil = touched && !active ? SkjemaUtils.mapReduxFormFeilTilNavFeil(meta) : undefined;
+  return <CustomRadioPanelGruppe {...rest} value={input.value} onChange={input.onChange} feil={feil} />;
+}
+CustomRadioPanelGruppeField.propTypes = { input: PT.object.isRequired, meta: PT.object.isRequired };
+
 function CustomRadioPanelGruppeReduxForm({ feltNavn, ...rest }) {
   return (
-    <Field name={feltNavn} component={CustomRadioPanelGruppe} props={{ feltNavn, ...rest }} onChange={rest?.onChange} />
+    <Field
+      name={feltNavn}
+      component={CustomRadioPanelGruppeField}
+      props={{ feltNavn, ...rest }}
+      onChange={rest?.onChange}
+    />
   );
 }
 CustomRadioPanelGruppeReduxForm.propTypes = { feltNavn: PT.string.isRequired };

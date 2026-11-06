@@ -22,7 +22,8 @@ test.describe("'Opprett ny sak for virksomhet", () => {
     await opprettNySakPage.fyllInnOrganisasjonsnummer("123456789");
     await opprettNySakPage.klikkOpprettNyBehandling();
 
-    await assertFieldError(page, "Fant ingen navn på dette organisasjonsnummeret");
+    // 123456789 har feil kontrollsiffer, så første feil på feltet er ugyldig orgnr
+    await assertFieldError(page, "Skriv inn gyldig org.nr.");
   });
 
   test('Opprett sak for sakstype "EU/EØS-land" og verifiser at det ikke oppstår noen feil', async ({

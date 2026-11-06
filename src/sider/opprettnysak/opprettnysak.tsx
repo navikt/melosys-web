@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { connect, ConnectedProps, useDispatch } from "react-redux";
-import { getFormSyncErrors, getFormValues, InjectedFormProps, reduxForm } from "redux-form";
+import { FieldValues, FormProvider, useForm, useWatch } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 import { RootState } from "AppTypes";
 import { ThunkDispatch } from "redux-thunk";
 import { AnyAction } from "redux";
 
 import MKV from "../../melosyskodeverk";
 import * as Nav from "../../navFrontend";
-import * as Skjema from "../../felleskomponenter/skjema";
+import * as Forms from "../../felleskomponenter/forms";
 import * as Mui from "../../felleskomponenter/ui";
 import * as Ikoner from "../../resources/images";
-import * as KV from "../../kodeverk";
 import * as Api from "../../services/api";
 import * as Utils from "../../utils";
 
@@ -22,12 +22,11 @@ import { fagsakOperations } from "../../ducks/fagsaker";
 import Knapperad from "../../felleskomponenter/knapperad";
 import { Feilmeldinger } from "../../felleskomponenter/feilmeldinger";
 import { hentSammensattNavn } from "../../graphql/navn";
-import { FagsakVelger } from "../../felleskomponenter/fagsakVelger";
+import FagsakVelger from "../../felleskomponenter/fagsakVelger/rhf/fagsakVelger";
 import { skalViseSoknadsperiodeOgLand } from "../../felleskomponenter/fagsakVelger/opprettSak";
 
 import IdentOgNavn from "./komponenter/identOgNavn";
 
-import { lagYupToReduxformErrorMapper } from "../../yup";
 import opprettNySakSchema from "./opprettnysakSchema";
 import "./opprettnysak.less";
 import { Spinner } from "../../felleskomponenter/spinner";
@@ -60,16 +59,19 @@ export interface OpprettNySakFormData {
   behandlingsaarsakFritekst?: string;
 }
 
+const lagDefaultValues = () => ({
+  skalTilordnes: false,
+  hovedpart: BRUKER,
+  brukerID: null,
+  brukerNavn: null,
+  virksomhetOrgnr: null,
+  virksomhetNavn: null,
+  opprettBehandling: true,
+  mottaksdato: Utils.dato.dateTilNorskString(new Date()),
+});
+
 const mapStateToProps = (state: RootState) => ({
-  formValues: getFormValues(KV.Form.OPPRETT_NY_SAK)(state) as OpprettNySakFormData,
-  errors: getFormSyncErrors(KV.Form.OPPRETT_NY_SAK)(state),
   fagsakListe: sokSelectors.FagsakSokSelector(state),
-  initialValues: {
-    skalTilordnes: false,
-    hovedpart: BRUKER,
-    opprettBehandling: true,
-    mottaksdato: Utils.dato.dateTilNorskString(new Date()),
-  },
   landkoderListe: landkoderSelectors.LandkoderSelector(state),
 });
 
@@ -91,11 +93,7 @@ type OpprettNySakProps = {
 } & PropsFromRedux;
 
 function OpprettNySak({
-  formValues,
   tilForsiden,
-  change,
-  touch,
-  errors,
   lagNySak,
   lagNyBehandlingForSak,
   hentFagsakListe,
@@ -103,33 +101,31 @@ function OpprettNySak({
   sokOrgnr,
   hentLandkoder,
   landkoderListe,
-}: InjectedFormProps<OpprettNySakFormData, OpprettNySakProps> & OpprettNySakProps) {
-  const [bekreftPending, setBekreftPending] = useState(false);
+}: OpprettNySakProps) {
   const [visFeilmeldinger, setVisFeilmeldinger] = useState(false);
   const [fagsakerOgOppgaverHentes, setFagsakerOgOppgaverHentes] = useState(false);
   const dispatch = useDispatch();
+  const metoder = useForm({
+    defaultValues: lagDefaultValues(),
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(opprettNySakSchema),
+  });
   const {
-    behandlingstema,
-    behandlingstype,
-    sakstype,
-    sakstema,
-    hovedpart,
-    brukerID,
-    brukerNavn,
-    saksnummer,
-    virksomhetOrgnr,
-    virksomhetNavn,
-    periodeFraOgMed,
-    periodeTilOgMed,
-    soknadslandFlereLandUkjentHvilke,
-    soknadsland,
-    skalTilordnes,
-    mottaksdato,
-    behandlingsaarsakType,
-    behandlingsaarsakFritekst,
-  } = formValues || {};
+    control,
+    setValue,
+    trigger,
+    handleSubmit,
+    formState: { errors, isSubmitted, isSubmitting },
+  } = metoder;
+  const verdier = useWatch({ control });
+  const { hovedpart, brukerID, brukerNavn, virksomhetOrgnr, virksomhetNavn } = verdier;
 
-  const nullstillFelt = (felt: string, verdi: any = null) => change(felt, verdi);
+  // Som i redux-form: etter første innsending valideres hele skjemaet ved hver endring,
+  // slik at feil som avhenger av andre felt forsvinner når de rettes.
+  useEffect(() => {
+    if (isSubmitted) trigger();
+  }, [verdier, isSubmitted]);
+
+  const nullstillFelt = (felt: string, verdi: unknown = null) => setValue(felt, verdi);
   useEffect(() => {
     hentLandkoder();
     return () => {
@@ -140,7 +136,7 @@ function OpprettNySak({
   const hentBruker = async (personIdent: string) => {
     if (Utils.person.erGyldigFnrEllerDnr(personIdent)) {
       const navn = await hentSammensattNavn(personIdent);
-      change("brukerNavn", navn);
+      setValue("brukerNavn", navn);
       setFagsakerOgOppgaverHentes(true);
       await hentFagsakListe(personIdent);
       setFagsakerOgOppgaverHentes(false);
@@ -153,7 +149,7 @@ function OpprettNySak({
     if (Utils.organisasjon.erOrgnrGyldig(orgnr)) {
       const response = await sokOrgnr(orgnr);
       const navn = response?.data.navn;
-      change("virksomhetNavn", navn);
+      setValue("virksomhetNavn", navn);
       setFagsakerOgOppgaverHentes(true);
       await hentFagsakListe(virksomhetOrgnr);
       setFagsakerOgOppgaverHentes(false);
@@ -170,19 +166,30 @@ function OpprettNySak({
     hentVirksomhet(virksomhetOrgnr);
   }, [virksomhetOrgnr]);
 
-  useEffect(() => {
-    if (hovedpart === BRUKER) {
+  const byttHovedpart = (nyHovedpart: string) => {
+    if (nyHovedpart === BRUKER) {
       nullstillFelt("virksomhetOrgnr");
       nullstillFelt("virksomhetNavn");
     }
-    if (hovedpart === VIRKSOMHET) {
+    if (nyHovedpart === VIRKSOMHET) {
       nullstillFelt("brukerID");
       nullstillFelt("brukerNavn");
     }
-    nullstillFelt("journalpostID");
-  }, [hovedpart]);
+  };
 
-  const dataForOpprettSak = (fellesData: Api.Fagsaker.fagsak.OpprettReqDto) => {
+  const dataForOpprettSak = (
+    {
+      sakstype,
+      sakstema,
+      behandlingstema,
+      behandlingstype,
+      periodeFraOgMed,
+      periodeTilOgMed,
+      soknadsland,
+      soknadslandFlereLandUkjentHvilke,
+    }: OpprettNySakFormData,
+    fellesData: Api.Fagsaker.fagsak.OpprettReqDto,
+  ) => {
     const skalSendePeriodeOgLand = skalViseSoknadsperiodeOgLand(sakstype, sakstema, behandlingstema, behandlingstype);
 
     const fom = skalSendePeriodeOgLand && periodeFraOgMed ? Utils.dato.formatterDatoTilISO(periodeFraOgMed) : null;
@@ -198,26 +205,25 @@ function OpprettNySak({
 
     return {
       ...fellesData,
-      hovedpart,
-      brukerID,
-      virksomhetOrgnr,
+      hovedpart: verdier.hovedpart,
+      brukerID: verdier.brukerID,
+      virksomhetOrgnr: verdier.virksomhetOrgnr,
       sakstype,
       sakstema,
       soknadDto,
     };
   };
 
-  const handleSubmit = async () => {
-    setBekreftPending(true);
-    setVisFeilmeldinger(true);
-
-    touch(...Object.keys(errors));
-
-    if (!Utils._isEmpty(errors)) {
-      setBekreftPending(false);
-      return;
-    }
-
+  const opprett = async (skjema: FieldValues) => {
+    const {
+      behandlingstema,
+      behandlingstype,
+      saksnummer,
+      skalTilordnes,
+      mottaksdato,
+      behandlingsaarsakType,
+      behandlingsaarsakFritekst,
+    } = skjema as OpprettNySakFormData;
     const fellesData = {
       behandlingstema,
       behandlingstype,
@@ -233,10 +239,9 @@ function OpprettNySak({
     if (saksnummer !== "-1") {
       await lagNyBehandlingForSak(saksnummer, fellesData);
     } else {
-      await lagNySak(dataForOpprettSak(fellesData));
+      await lagNySak(dataForOpprettSak(skjema as OpprettNySakFormData, fellesData));
     }
 
-    setBekreftPending(false);
     const refreshOversiktDelayMillis = 2500;
     setTimeout(() => dispatch(oppgaverOperations.oversikt()), refreshOversiktDelayMillis * 3);
   };
@@ -253,131 +258,130 @@ function OpprettNySak({
     setVisFeilmeldinger(false);
   };
 
+  const bekreft = () => {
+    setVisFeilmeldinger(true);
+    return handleSubmit(opprett)();
+  };
+
   const hovedpartErBruker = hovedpart === BRUKER;
   const visFagsakOgOppgaveVelger = brukerNavn || virksomhetNavn;
+  const feilmeldinger = Object.fromEntries(
+    Object.entries(errors).map(([felt, feil]) => [felt, feil?.message as { melding?: string }]),
+  );
 
-  if (!formValues) return null;
   return (
-    <Nav.Container fluid className="opprettnysak">
-      <Nav.Row>
-        <Nav.Column xs="8">
+    <FormProvider {...metoder}>
+      <Nav.Container fluid className="opprettnysak">
+        <Nav.Row>
           <Nav.Column xs="8">
-            <div className="seksjon">
-              <Mui.Undertittel
-                tekst="Hvem skal saken opprettes på?"
-                ikon={Ikoner.FindAccount}
-                className="undertittel"
-                understrek
-              />
-              <div className="innrykk">
-                <Nav.RadioGroup
-                  defaultValue={BRUKER}
-                  onChange={(value) => change("hovedpart", value)}
-                  legend=""
-                  hideLegend
-                  size="medium"
-                  className="horisontal_radiogruppe"
-                >
-                  <HStack gap="space-12" justify="space-between">
-                    <EnkelNavBox focused={hovedpartErBruker}>
-                      <Nav.Radio value={BRUKER}>Bruker</Nav.Radio>
-                    </EnkelNavBox>
-                    <EnkelNavBox focused={!hovedpartErBruker}>
-                      <Nav.Radio value={VIRKSOMHET}>Virksomhet</Nav.Radio>
-                    </EnkelNavBox>
-                  </HStack>
-                </Nav.RadioGroup>
+            <Nav.Column xs="8">
+              <div className="seksjon">
+                <Mui.Undertittel
+                  tekst="Hvem skal saken opprettes på?"
+                  ikon={Ikoner.FindAccount}
+                  className="undertittel"
+                  understrek
+                />
+                <div className="innrykk">
+                  <Forms.RadioGroup
+                    name="hovedpart"
+                    onChange={byttHovedpart}
+                    legend=""
+                    hideLegend
+                    size="medium"
+                    className="horisontal_radiogruppe"
+                  >
+                    <HStack gap="space-12" justify="space-between">
+                      <EnkelNavBox focused={hovedpartErBruker}>
+                        <Nav.Radio value={BRUKER}>Bruker</Nav.Radio>
+                      </EnkelNavBox>
+                      <EnkelNavBox focused={!hovedpartErBruker}>
+                        <Nav.Radio value={VIRKSOMHET}>Virksomhet</Nav.Radio>
+                      </EnkelNavBox>
+                    </HStack>
+                  </Forms.RadioGroup>
+                </div>
               </div>
-            </div>
-            <div className="seksjon">
-              {hovedpartErBruker ? (
-                <IdentOgNavn
-                  tittel="Informasjon om bruker"
-                  feltNavn="brukerID"
-                  label="Brukers f.nr. eller d-nr.:"
-                  navn={brukerNavn}
-                />
-              ) : (
-                <IdentOgNavn
-                  tittel="Informasjon om virksomhet"
-                  feltNavn="virksomhetOrgnr"
-                  label="Organisasjonsnummer:"
-                  navn={virksomhetNavn}
-                />
+              <div className="seksjon">
+                {hovedpartErBruker ? (
+                  <IdentOgNavn
+                    tittel="Informasjon om bruker"
+                    feltNavn="brukerID"
+                    label="Brukers f.nr. eller d-nr.:"
+                    navn={brukerNavn}
+                  />
+                ) : (
+                  <IdentOgNavn
+                    tittel="Informasjon om virksomhet"
+                    feltNavn="virksomhetOrgnr"
+                    label="Organisasjonsnummer:"
+                    navn={virksomhetNavn}
+                  />
+                )}
+              </div>
+              {visFagsakOgOppgaveVelger && (
+                <>
+                  <div className="seksjon">
+                    <Mui.Undertittel
+                      tekst="Knytt til eksisterende sak eller opprett ny"
+                      ikon={Ikoner.Links}
+                      className="undertittel"
+                      understrek
+                    />
+                    {fagsakerOgOppgaverHentes ? (
+                      <Spinner />
+                    ) : (
+                      <div className="innrykk">
+                        <FagsakVelger
+                          fagsakListe={fagsakListe}
+                          landkoder={landkoderListe}
+                          nullstillFormVerdier={nullstillFormVerdier}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <div className="seksjon">
+                    <Mui.Undertittel
+                      tekst="Oppgi mottaksdato og behandlingsårsak"
+                      ikon={Ikoner.CheckList}
+                      className="undertittel"
+                      understrek
+                    />
+                    {fagsakerOgOppgaverHentes ? (
+                      <Spinner />
+                    ) : (
+                      <div className="innrykk">
+                        <OpprettNyOppgave />
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
-            </div>
-            {visFagsakOgOppgaveVelger && (
-              <>
-                <div className="seksjon">
-                  <Mui.Undertittel
-                    tekst="Knytt til eksisterende sak eller opprett ny"
-                    ikon={Ikoner.Links}
-                    className="undertittel"
-                    understrek
-                  />
-                  {fagsakerOgOppgaverHentes ? (
-                    <Spinner />
-                  ) : (
-                    <div className="innrykk">
-                      <FagsakVelger
-                        erJournalføring={false}
-                        fagsakListe={fagsakListe}
-                        landkoder={landkoderListe}
-                        nullstillFormVerdier={nullstillFormVerdier}
-                        formValues={formValues}
-                      />
-                    </div>
-                  )}
-                </div>
-                <div className="seksjon">
-                  <Mui.Undertittel
-                    tekst="Oppgi mottaksdato og behandlingsårsak"
-                    ikon={Ikoner.CheckList}
-                    className="undertittel"
-                    understrek
-                  />
-                  {fagsakerOgOppgaverHentes ? (
-                    <Spinner />
-                  ) : (
-                    <div className="innrykk">
-                      <OpprettNyOppgave />
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
 
-            <div className="seksjon">
-              <Skjema.Checkbox feltNavn="skalTilordnes" label="Legg behandlingen i mine oppgaver" />
-              {visFeilmeldinger && !Utils._isEmpty(errors) && (
-                <Nav.Alert variant="error" className="feilmelding">
-                  {Utils.feilmelding.syncErrorsTilFeilmelding(errors)}
-                </Nav.Alert>
-              )}
-              <Feilmeldinger className="feilmelding" />
-              <Knapperad
-                bekreft={handleSubmit}
-                bekreftTekst="Opprett ny behandling"
-                bekreftRedigerbart={!fagsakerOgOppgaverHentes}
-                avbryt={tilForsiden}
-                avbrytTekst="Avbryt"
-                redigerbart
-                spinner={bekreftPending}
-              />
-            </div>
+              <div className="seksjon">
+                <Forms.Checkbox name="skalTilordnes" label="Legg behandlingen i mine oppgaver" />
+                {visFeilmeldinger && !Utils._isEmpty(feilmeldinger) && (
+                  <Nav.Alert variant="error" className="feilmelding">
+                    {Utils.feilmelding.syncErrorsTilFeilmelding(feilmeldinger)}
+                  </Nav.Alert>
+                )}
+                <Feilmeldinger className="feilmelding" />
+                <Knapperad
+                  bekreft={bekreft}
+                  bekreftTekst="Opprett ny behandling"
+                  bekreftRedigerbart={!fagsakerOgOppgaverHentes}
+                  avbryt={tilForsiden}
+                  avbrytTekst="Avbryt"
+                  redigerbart
+                  spinner={isSubmitting}
+                />
+              </div>
+            </Nav.Column>
           </Nav.Column>
-        </Nav.Column>
-      </Nav.Row>
-    </Nav.Container>
+        </Nav.Row>
+      </Nav.Container>
+    </FormProvider>
   );
 }
 
-const OpprettNySakForm = reduxForm<OpprettNySakFormData, OpprettNySakProps>({
-  form: KV.Form.OPPRETT_NY_SAK,
-  enableReinitialize: true,
-  destroyOnUnmount: true,
-  updateUnregisteredFields: true,
-  validate: lagYupToReduxformErrorMapper(opprettNySakSchema),
-})(OpprettNySak);
-
-export default connector(OpprettNySakForm);
+export default connector(OpprettNySak);

@@ -1,9 +1,8 @@
-import { useSelector } from "react-redux";
+import { useWatch } from "react-hook-form";
 import { KTObject } from "@navikt/melosys-kodeverk";
 import MKV from "../../../melosyskodeverk";
-import * as Skjema from "../../../felleskomponenter/skjema";
+import * as Forms from "../../../felleskomponenter/forms";
 import * as Nav from "../../../navFrontend";
-import { formSelectors } from "../../../ducks/form";
 import { useEffect, useState } from "react";
 import * as Api from "../../../services/api";
 import "./opprettNyOppgave.less";
@@ -12,8 +11,9 @@ const { FRITEKST } = MKV.Koder.behandlinger.behandlingsaarsaktyper;
 
 export function OpprettNyOppgave() {
   const [muligeBehandlingsårsaker, setMuligeBehandlingsårsaker] = useState<KTObject[]>([]);
-  const { behandlingsaarsakType } = useSelector(formSelectors.OpprettNySakFormValuesSelector);
-  const { behandlingstype: valgtBehandlingstype } = useSelector(formSelectors.OpprettNySakFormValuesSelector);
+  const [behandlingsaarsakType, valgtBehandlingstype] = useWatch({
+    name: ["behandlingsaarsakType", "behandlingstype"],
+  });
 
   useEffect(() => {
     if (valgtBehandlingstype) {
@@ -30,21 +30,21 @@ export function OpprettNyOppgave() {
 
   return (
     <div className="opprettnyoppgave">
-      <Skjema.Datovelger
-        feltNavn="mottaksdato"
+      <Forms.Datovelger
+        name="mottaksdato"
         label={
           <Nav.BodyLong weight="semibold" size="small">
             Mottaksdato
           </Nav.BodyLong>
         }
       />
-      <Skjema.Select feltNavn="behandlingsaarsakType" label="Årsak" className="aarsakfelt">
+      <Forms.Select name="behandlingsaarsakType" label="Årsak" className="aarsakfelt">
         {muligeBehandlingsårsaker.map((aarsak: KTObject) => (
           <option key={aarsak.kode} value={aarsak.kode} label={labelTilÅrsak(aarsak)} />
         ))}
-      </Skjema.Select>
+      </Forms.Select>
       {behandlingsaarsakType === FRITEKST && (
-        <Skjema.Input feltNavn="behandlingsaarsakFritekst" className="aarsakfelt" maxLength={25} />
+        <Forms.Input name="behandlingsaarsakFritekst" label="" className="aarsakfelt" maxLength={25} />
       )}
     </div>
   );

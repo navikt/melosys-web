@@ -43,6 +43,142 @@ export function resetJournalforing(): ThunkAction<void, RootState, unknown, AnyA
   return (dispatch) => dispatch(Actions.resetJournalforing());
 }
 
+/** Skjemaverdier «Knytt til sak» skal starte med. Felter som mangler, skal ikke endres. */
+export interface KnyttTilSakVerdier {
+  behandlingstema?: string;
+  opprettBehandling?: boolean;
+  vurderDokument?: boolean;
+}
+
+/**
+ * Henter data for «Knytt til sak» og regner ut hvilke skjemaverdier som skal settes.
+ */
+export async function hentKnyttTilSakData(
+  sak: Sak,
+  erJournalføring: boolean,
+  journalforingGjelder: string,
+): Promise<PrepareKnyttTilSakFormResult & { verdier: KnyttTilSakVerdier }> {
+  const { behandlingOversikter, sakstype, sakstema, saksstatus } = sak;
+  const sisteBehandling = behandlingOversikter[0];
+
+  if (!sisteBehandling) {
+    // Ingen behandlinger funnet på sak - returner tomme verdier
+    return {
+      muligeBehandlingstemaer: [],
+      muligeBehandlingstyper: [],
+      harBehandlingMedTrygdeavgift: false,
+      verdier: {},
+    };
+  }
+
+  // Kalkuler synkrone verdier
+  const sisteBehandlingErInaktiv = MKVUtils.erAvsluttetEllerMidlertidigBeslutning(
+    sisteBehandling.behandlingsstatus.kode,
+  );
+  const sakKanIkkeViderebehandles = MKVUtils.erOpphørtEllerHenlagtEllerBortfaltEllerAnnullertEllerVideresendt(
+    saksstatus.kode,
+  );
+
+  // Hent alle async data parallelt
+  const [anmodningsperioderResponse, trygdeavgiftResponse, muligeBehandlingstemaer] = await Promise.all([
+    Api.Anmodningsperioder.hent(sisteBehandling.behandlingID).catch(() => ({ anmodningsperioder: [] })),
+    Api.Fagsaker.fagsak
+      .hentTrygdeavgiftOppsummering(sak.saksnummer)
+      .catch(() => ({ harBehandlingMedTrygdeavgift: false })),
+    Api.LovligeKombinasjoner.hentBehandlingstemaer(
+      journalforingGjelder,
+      sakstype.kode,
+      sakstema.kode,
+      null,
+      sisteBehandling.behandlingstema.kode,
+    ).catch(() => []),
+  ]);
+
+  // Kalkuler avledede verdier
+  const sisteBehandlingHarSendtAnmodningUnntakTilUtland =
+    anmodningsperioderResponse?.anmodningsperioder?.some((a: Anmodningsperiode) => a.sendtUtland) || false;
+
+  const sisteBehandlingErPågåendeArtikkel16Sak =
+    sisteBehandlingHarSendtAnmodningUnntakTilUtland && !sisteBehandlingErInaktiv;
+
+  const behandlingstema = sisteBehandling.behandlingstema.kode;
+  const verdier: KnyttTilSakVerdier = { behandlingstema };
+
+  // Hent behandlingstyper basert på behandlingstema
+  const alleMuligeBehandlingstyper = await Api.LovligeKombinasjoner.hentBehandlingstyperForKnyttTilSak(
+    journalforingGjelder,
+    sak.saksnummer,
+    behandlingstema,
+  ).catch((error) => {
+    // eslint-disable-next-line no-console
+    console.error("Feil ved henting av behandlingstyper:", error);
+    return [];
+  });
+
+  // Filtrer behandlingstyper basert på sakstype og åpne behandlinger
+  const erEøsEllerAvtaleland =
+    sakstype.kode === MKV.Koder.sakstyper.EU_EOS || sakstype.kode === MKV.Koder.sakstyper.TRYGDEAVTALE;
+
+  const erEøsPensjonist =
+    sakstype.kode === MKV.Koder.sakstyper.EU_EOS &&
+    sakstema.kode === MKV.Koder.sakstemaer.TRYGDEAVGIFT &&
+    behandlingstema === MKV.Koder.behandlinger.behandlingstema.PENSJONIST;
+
+  const harÅpneBehandlinger = behandlingOversikter.some(
+    (behandling) => !MKVUtils.erAvsluttetEllerMidlertidigBeslutning(behandling.behandlingsstatus.kode),
+  );
+
+  const harÅpneIkkeÅrsavregningsbehandlinger = behandlingOversikter.some(
+    (behandling) =>
+      !MKVUtils.erAvsluttetEllerMidlertidigBeslutning(behandling.behandlingsstatus.kode) &&
+      behandling.behandlingstype.kode !== MKV.Koder.behandlinger.behandlingstyper.ÅRSAVREGNING,
+  );
+
+  let muligeBehandlingstyper;
+  if (sisteBehandlingErPågåendeArtikkel16Sak) {
+    // For pågående Artikkel 16-sak med sendt anmodning om unntak: bruk API-responsen direkte
+    muligeBehandlingstyper = alleMuligeBehandlingstyper;
+  } else if (erEøsEllerAvtaleland && !erEøsPensjonist && harÅpneBehandlinger) {
+    // For EØS/AVTALELAND med åpne behandlinger: ingen behandlingstyper
+    muligeBehandlingstyper = [];
+  } else if (harÅpneIkkeÅrsavregningsbehandlinger && sakstype.kode !== MKV.Koder.sakstyper.FTRL) {
+    // For vanlige saker med åpne ikke-årsavregninger: kun årsavregning
+    muligeBehandlingstyper = alleMuligeBehandlingstyper.filter(
+      (type: KTObject) => type.kode === MKV.Koder.behandlinger.behandlingstyper.ÅRSAVREGNING,
+    );
+  } else {
+    muligeBehandlingstyper = alleMuligeBehandlingstyper;
+  }
+
+  const sisteBehandlingKanOpprettesAndregangsbehandlingPå =
+    sisteBehandlingErInaktiv || sisteBehandlingErPågåendeArtikkel16Sak || muligeBehandlingstyper.length > 0;
+
+  // Sett opprettBehandling basert på kalkulert logikk
+  if (sisteBehandlingErPågåendeArtikkel16Sak && erJournalføring) {
+    verdier.opprettBehandling = undefined;
+  } else {
+    verdier.opprettBehandling = sisteBehandlingKanOpprettesAndregangsbehandlingPå && !sakKanIkkeViderebehandles;
+  }
+
+  // Sett vurderDokument for journalføring
+  if (erJournalføring) {
+    const skalIkkeVurdereDokument = sisteBehandlingKanOpprettesAndregangsbehandlingPå || sakKanIkkeViderebehandles;
+    const defaultVurderDokument = !skalIkkeVurdereDokument || sisteBehandlingErPågåendeArtikkel16Sak;
+    verdier.vurderDokument = defaultVurderDokument;
+  }
+
+  return {
+    muligeBehandlingstemaer,
+    muligeBehandlingstyper,
+    harBehandlingMedTrygdeavgift: trygdeavgiftResponse.harBehandlingMedTrygdeavgift,
+    sisteBehandlingErInaktiv,
+    sakKanIkkeViderebehandles,
+    sisteBehandlingErPågåendeArtikkel16Sak,
+    sisteBehandlingKanOpprettesAndregangsbehandlingPå,
+    verdier,
+  };
+}
+
 /**
  * Forbereder skjema-data for "Knytt til sak" ved å hente alle nødvendige data
  * og sette form-verdier basert på business logic.
@@ -67,125 +203,16 @@ export function prepareKnyttTilSakForm(
   feltNavn: FeltNavn,
 ): ThunkAction<Promise<PrepareKnyttTilSakFormResult>, RootState, unknown, AnyAction> {
   return async (dispatch) => {
-    const { behandlingOversikter, sakstype, sakstema, saksstatus } = sak;
-    const sisteBehandling = behandlingOversikter[0];
-
-    if (!sisteBehandling) {
-      // Ingen behandlinger funnet på sak - returner tomme verdier
-      return {
-        muligeBehandlingstemaer: [],
-        muligeBehandlingstyper: [],
-        harBehandlingMedTrygdeavgift: false,
-      };
+    const { verdier, ...result } = await hentKnyttTilSakData(sak, erJournalføring, journalforingGjelder);
+    if ("behandlingstema" in verdier) {
+      dispatch(change(feltNavn.formNavn, feltNavn.behandlingstema, verdier.behandlingstema));
     }
-
-    // Kalkuler synkrone verdier
-    const sisteBehandlingErInaktiv = MKVUtils.erAvsluttetEllerMidlertidigBeslutning(
-      sisteBehandling.behandlingsstatus.kode,
-    );
-    const sakKanIkkeViderebehandles = MKVUtils.erOpphørtEllerHenlagtEllerBortfaltEllerAnnullertEllerVideresendt(
-      saksstatus.kode,
-    );
-
-    // Hent alle async data parallelt
-    const [anmodningsperioderResponse, trygdeavgiftResponse, muligeBehandlingstemaer] = await Promise.all([
-      Api.Anmodningsperioder.hent(sisteBehandling.behandlingID).catch(() => ({ anmodningsperioder: [] })),
-      Api.Fagsaker.fagsak
-        .hentTrygdeavgiftOppsummering(sak.saksnummer)
-        .catch(() => ({ harBehandlingMedTrygdeavgift: false })),
-      Api.LovligeKombinasjoner.hentBehandlingstemaer(
-        journalforingGjelder,
-        sakstype.kode,
-        sakstema.kode,
-        null,
-        sisteBehandling.behandlingstema.kode,
-      ).catch(() => []),
-    ]);
-
-    // Kalkuler avledede verdier
-    const sisteBehandlingHarSendtAnmodningUnntakTilUtland =
-      anmodningsperioderResponse?.anmodningsperioder?.some((a: Anmodningsperiode) => a.sendtUtland) || false;
-
-    const sisteBehandlingErPågåendeArtikkel16Sak =
-      sisteBehandlingHarSendtAnmodningUnntakTilUtland && !sisteBehandlingErInaktiv;
-
-    // Sett behandlingstema tidlig (brukes av videre logikk)
-    const behandlingstema = sisteBehandling.behandlingstema.kode;
-    dispatch(change(feltNavn.formNavn, feltNavn.behandlingstema, behandlingstema));
-
-    // Hent behandlingstyper basert på behandlingstema
-    const alleMuligeBehandlingstyper = await Api.LovligeKombinasjoner.hentBehandlingstyperForKnyttTilSak(
-      journalforingGjelder,
-      sak.saksnummer,
-      behandlingstema,
-    ).catch((error) => {
-      // eslint-disable-next-line no-console
-      console.error("Feil ved henting av behandlingstyper:", error);
-      return [];
-    });
-
-    // Filtrer behandlingstyper basert på sakstype og åpne behandlinger
-    const erEøsEllerAvtaleland =
-      sakstype.kode === MKV.Koder.sakstyper.EU_EOS || sakstype.kode === MKV.Koder.sakstyper.TRYGDEAVTALE;
-
-    const erEøsPensjonist =
-      sakstype.kode === MKV.Koder.sakstyper.EU_EOS &&
-      sakstema.kode === MKV.Koder.sakstemaer.TRYGDEAVGIFT &&
-      behandlingstema === MKV.Koder.behandlinger.behandlingstema.PENSJONIST;
-
-    const harÅpneBehandlinger = behandlingOversikter.some(
-      (behandling) => !MKVUtils.erAvsluttetEllerMidlertidigBeslutning(behandling.behandlingsstatus.kode),
-    );
-
-    const harÅpneIkkeÅrsavregningsbehandlinger = behandlingOversikter.some(
-      (behandling) =>
-        !MKVUtils.erAvsluttetEllerMidlertidigBeslutning(behandling.behandlingsstatus.kode) &&
-        behandling.behandlingstype.kode !== MKV.Koder.behandlinger.behandlingstyper.ÅRSAVREGNING,
-    );
-
-    let muligeBehandlingstyper;
-    if (sisteBehandlingErPågåendeArtikkel16Sak) {
-      // For pågående Artikkel 16-sak med sendt anmodning om unntak: bruk API-responsen direkte
-      muligeBehandlingstyper = alleMuligeBehandlingstyper;
-    } else if (erEøsEllerAvtaleland && !erEøsPensjonist && harÅpneBehandlinger) {
-      // For EØS/AVTALELAND med åpne behandlinger: ingen behandlingstyper
-      muligeBehandlingstyper = [];
-    } else if (harÅpneIkkeÅrsavregningsbehandlinger && sakstype.kode !== MKV.Koder.sakstyper.FTRL) {
-      // For vanlige saker med åpne ikke-årsavregninger: kun årsavregning
-      muligeBehandlingstyper = alleMuligeBehandlingstyper.filter(
-        (type: KTObject) => type.kode === MKV.Koder.behandlinger.behandlingstyper.ÅRSAVREGNING,
-      );
-    } else {
-      muligeBehandlingstyper = alleMuligeBehandlingstyper;
+    if ("opprettBehandling" in verdier) {
+      dispatch(change(feltNavn.formNavn, feltNavn.opprettBehandling, verdier.opprettBehandling));
     }
-
-    const sisteBehandlingKanOpprettesAndregangsbehandlingPå =
-      sisteBehandlingErInaktiv || sisteBehandlingErPågåendeArtikkel16Sak || muligeBehandlingstyper.length > 0;
-
-    // Sett opprettBehandling basert på kalkulert logikk
-    if (sisteBehandlingErPågåendeArtikkel16Sak && erJournalføring) {
-      dispatch(change(feltNavn.formNavn, feltNavn.opprettBehandling, undefined));
-    } else {
-      const kanOppretteAndregangsbehandling =
-        sisteBehandlingKanOpprettesAndregangsbehandlingPå && !sakKanIkkeViderebehandles;
-      dispatch(change(feltNavn.formNavn, feltNavn.opprettBehandling, kanOppretteAndregangsbehandling));
+    if ("vurderDokument" in verdier) {
+      dispatch(change(feltNavn.formNavn, "vurderDokument", verdier.vurderDokument));
     }
-
-    // Sett vurderDokument for journalføring
-    if (erJournalføring) {
-      const skalIkkeVurdereDokument = sisteBehandlingKanOpprettesAndregangsbehandlingPå || sakKanIkkeViderebehandles;
-      const defaultVurderDokument = !skalIkkeVurdereDokument || sisteBehandlingErPågåendeArtikkel16Sak;
-      dispatch(change(feltNavn.formNavn, "vurderDokument", defaultVurderDokument));
-    }
-
-    return {
-      muligeBehandlingstemaer,
-      muligeBehandlingstyper,
-      harBehandlingMedTrygdeavgift: trygdeavgiftResponse.harBehandlingMedTrygdeavgift,
-      sisteBehandlingErInaktiv,
-      sakKanIkkeViderebehandles,
-      sisteBehandlingErPågåendeArtikkel16Sak,
-      sisteBehandlingKanOpprettesAndregangsbehandlingPå,
-    };
+    return result;
   };
 }

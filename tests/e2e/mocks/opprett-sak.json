@@ -1,0 +1,160 @@
+{
+  "eksisterendeSak": {
+    "saksnummer": "MEL-43",
+    "navn": "TRIVIELL KARAFFEL",
+    "sakstema": {
+      "kode": "MEDLEMSKAP_LOVVALG",
+      "term": "Medlemskap og lovvalg"
+    },
+    "sakstype": {
+      "kode": "TRYGDEAVTALE",
+      "term": "Avtaleland"
+    },
+    "saksstatus": {
+      "kode": "LOVVALG_AVKLART",
+      "term": "Lovvalget er avklart"
+    },
+    "land": {
+      "landkoder": ["CA"],
+      "flereLandUkjentHvilke": false
+    },
+    "periode": {
+      "fom": "2026-01-01",
+      "tom": "2026-12-28"
+    },
+    "opprettetDato": "2026-10-30T13:14:35.381188Z",
+    "behandlingOversikter": [
+      {
+        "behandlingID": 123,
+        "tittel": "Førstegangsbehandling",
+        "behandlingsstatus": {
+          "kode": "AVSLUTTET",
+          "term": "Behandlingen er avsluttet"
+        },
+        "behandlingstype": {
+          "kode": "FØRSTEGANG",
+          "term": "Førstegangsbehandling"
+        },
+        "behandlingstema": {
+          "kode": "YRKESAKTIV",
+          "term": "Yrkesaktiv"
+        },
+        "soknadsperiode": {
+          "fom": "2026-01-01",
+          "tom": "2026-12-30"
+        },
+        "opprettetDato": "2026-10-30T13:14:35.391715Z",
+        "behandlingsresultattype": {
+          "kode": "FASTSATT_LOVVALGSLAND",
+          "term": "Lovvalgsland er fastsatt"
+        },
+        "svarFrist": null
+      }
+    ],
+    "hovedpartRolle": "BRUKER"
+  },
+  "organisasjon": {
+    "forretningsadresse": {
+      "gateadresse": {
+        "gatenavn": "Adresselinje1",
+        "gatenummer": null,
+        "husbokstav": null,
+        "husnummer": null
+      },
+      "land": "NORGE",
+      "postnr": "0010",
+      "poststed": "Oslo"
+    },
+    "navn": "Ståles Stål AS",
+    "oppstartdato": null,
+    "organisasjonsform": "Aksjeselskap",
+    "orgnr": "999999999",
+    "postadresse": {
+      "gateadresse": {
+        "gatenavn": "Adresselinje1",
+        "gatenummer": null,
+        "husbokstav": null,
+        "husnummer": null
+      },
+      "land": "NORGE",
+      "postnr": "0010",
+      "poststed": "Oslo"
+    }
+  },
+  "knyttTilSak": {
+    "behandlingstemaer": [
+      {
+        "kode": "YRKESAKTIV",
+        "term": "Yrkesaktiv"
+      },
+      {
+        "kode": "IKKE_YRKESAKTIV",
+        "term": "Ikke yrkesaktiv"
+      },
+      {
+        "kode": "PENSJONIST",
+        "term": "Pensjonist/uføretrygdet"
+      },
+      {
+        "kode": "FORESPØRSEL_TRYGDEMYNDIGHET",
+        "term": "Forespørsel fra trygdemyndighet"
+      }
+    ],
+    "behandlingstyper": [
+      {
+        "kode": "NY_VURDERING",
+        "term": "Ny vurdering"
+      },
+      {
+        "kode": "KLAGE",
+        "term": "Klage"
+      },
+      {
+        "kode": "HENVENDELSE",
+        "term": "Henvendelse"
+      },
+      {
+        "kode": "ÅRSAVREGNING",
+        "term": "Årsavregning"
+      }
+    ],
+    "trygdeavgiftOppsummering": {
+      "harBehandlingMedTrygdeavgift": false
+    },
+    "anmodningsperioder": {
+      "anmodningsperioder": []
+    }
+  },
+  "virksomhet": {
+    "behandlingstemaer": [
+      {
+        "kode": "VIRKSOMHET",
+        "term": "Virksomhet"
+      }
+    ],
+    "behandlingstyper": [
+      {
+        "kode": "HENVENDELSE",
+        "term": "Henvendelse"
+      }
+    ]
+  },
+  "behandlingsaarsaktyper": [
+    {
+      "kode": "SØKNAD",
+      "term": "Søknad"
+    },
+    {
+      "kode": "SED",
+      "term": "SED"
+    },
+    {
+      "kode": "HENVENDELSE",
+      "term": "Henvendelse"
+    },
+    {
+      "kode": "FRITEKST",
+      "term": "Fritekst"
+    }
+  ]
+}
