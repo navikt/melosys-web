@@ -122,7 +122,7 @@ jobs:
         run: echo "COMMIT_MSG=$(git log --format=%s -n 1)" >> $GITHUB_ENV
       - name: Slack Notification
         if: always()
-        uses: rtCamp/action-slack-notify@v2.4.0
+        uses: rtCamp/action-slack-notify@v2.4.1
         env:
           SLACK_COLOR: "${{ job.status == 'success' && 'good' || 'danger' }}"
           SLACK_USERNAME: Github Actions
