@@ -47,7 +47,7 @@ const valg: RadioValg[] = [
       </>
     ),
   },
-  { value: "VEDTAKET_SKAL_ENDRES", text: "Vedtaket skal endres." },
+  { value: "VEDTAKET_SKAL_ENDRES", text: "Vedtaket skal endres (ny vurdering)" },
 ];
 
 const utledHandlingsvalgFraBehandlingsresultat = (

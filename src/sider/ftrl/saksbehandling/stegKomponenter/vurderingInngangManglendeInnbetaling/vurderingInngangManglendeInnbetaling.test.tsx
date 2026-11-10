@@ -81,7 +81,7 @@ describe("VurderingInngangManglendeInnbetaling", () => {
   it.each([
     ["OPPHØRT", /Hele perioden/, "VedtakOpphoer"],
     ["DELVIS_OPPHØRT", /Deler av perioden/, "Inngang"],
-    ["MEDLEM_I_FOLKETRYGDEN", /Vedtaket skal endres/, "Inngang"],
+    ["MEDLEM_I_FOLKETRYGDEN", /^Vedtaket skal endres \(ny vurdering\)$/, "Inngang"],
   ])("utleder radio-valg fra behandlingsresultatet %s i innsynsmodus", async (resultatType, valg, nesteStegId) => {
     vi.mocked(redigerbartSelectors.RedigerbartSelector).mockReturnValue(false);
     vi.mocked(behandlingsresultatSelectors.BehandlingsresultatTypeSelector).mockReturnValue(resultatType);
