@@ -1,10 +1,9 @@
 import { Page } from "@playwright/test";
-import fixture from "./eu-eos-utsendt-arbeidstaker.json" with { type: "json" };
+import utsendtArbeidstakerFixture from "./eu-eos-utsendt-arbeidstaker.json" with { type: "json" };
 import { mockGraphql, svarJson } from "./mockUtils";
 
 /**
- * Mocker alle API- og GraphQL-kall for en EU/EØS-behandling (Utsendt arbeidstaker)
- * der alle steg frem til «Vurdering arbeidstaker» er fullført.
+ * Mocker alle API- og GraphQL-kall for en EU/EØS-behandling ut fra en fixture med GET- og GraphQL-svar.
  *
  * Gjør testene uavhengige av melosys-api og opptak. Fungerer derfor likt i live-,
  * record- og playback-modus.
@@ -21,6 +20,13 @@ export interface Vilkaar {
   begrunnelseFritekstEngelsk: string | null;
 }
 
+export interface EosBehandlingFixture {
+  saksnummer: string;
+  behandlingID: number;
+  get: Record<string, unknown>;
+  graphql: Record<string, unknown>;
+}
+
 export interface EosBehandlingMock {
   saksnummer: string;
   behandlingID: number;
@@ -34,7 +40,7 @@ const INNGANGSVILKAAR = "FO_883_2004_INNGANGSVILKAAR";
 // Backend returnerer et beriket objekt for disse, så vi svarer med lagret GET-respons i stedet for å speile request-body
 const POST_SOM_RETURNERER_LAGRET = ["/api/avklartefakta/", "/api/mottatteopplysninger/"];
 
-export async function mockEosUtsendtArbeidstaker(page: Page): Promise<EosBehandlingMock> {
+export async function mockEosBehandling(page: Page, fixture: EosBehandlingFixture): Promise<EosBehandlingMock> {
   const { saksnummer, behandlingID, graphql } = fixture;
   const getResponser: Record<string, unknown> = structuredClone(fixture.get);
   const vilkaarPath = `/api/vilkaar/${behandlingID}`;
@@ -81,4 +87,9 @@ export async function mockEosUtsendtArbeidstaker(page: Page): Promise<EosBehandl
     url: `/melosys/EU_EOS/saksbehandling/${saksnummer}?behandlingID=${behandlingID}`,
     ikkeMockedeKall,
   };
+}
+
+/** Utsendt arbeidstaker der alle steg frem til «Vurdering arbeidstaker» er fullført. */
+export async function mockEosUtsendtArbeidstaker(page: Page): Promise<EosBehandlingMock> {
+  return mockEosBehandling(page, utsendtArbeidstakerFixture);
 }

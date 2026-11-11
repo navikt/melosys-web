@@ -1,9 +1,11 @@
 import { yupResolver } from "@hookform/resolvers/yup";
+import { KTObject } from "@navikt/melosys-kodeverk";
 import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 
 import MKV from "../../../../melosyskodeverk";
+import * as KV from "../../../../kodeverk";
 import * as Nav from "../../../../navFrontend";
 import * as Utils from "../../../../utils";
 import * as Forms from "../../../../felleskomponenter/forms";
@@ -23,6 +25,28 @@ import {
 import VurderingPeriodeSchema from "./vurderingPeriodeSchema";
 import "./vurderingPeriode.less";
 
+export const LOVVALGSBESTEMMELSER_ARBEID_TJENESTEPERSON: KTObject[] = [
+  KV.kodeTilObjekt(
+    MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3B,
+    MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004,
+  ),
+  KV.kodeTilObjekt(
+    MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5,
+    MKV.KTObjects.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004,
+  ),
+];
+
+export const LOVVALGSBESTEMMELSER_NORSK_LOVVALG: KTObject[] = [
+  KV.kodeTilObjekt(
+    MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A,
+    MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004,
+  ),
+  KV.kodeTilObjekt(
+    MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia.KONV_EFTA_STORBRITANNIA_ART13_3A,
+    MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia,
+  ),
+];
+
 interface FormValues {
   lovvalgsbestemmelse?: string;
   forkortLovvalgsperiode?: boolean;
@@ -35,6 +59,7 @@ interface Props {
   byggLovvalgsperioder: () => void;
   lovvalgsbestemmelseSomSkalLagres?: string;
   lovvalgsbestemmelseSomSkalVises?: string;
+  valgbareLovvalgsbestemmelser?: KTObject[];
   oppdaterData: (data: unknown) => void;
   slettData: (data?: unknown) => void;
   tilbake: () => void;
@@ -47,6 +72,7 @@ export function VurderingPeriode({
   byggLovvalgsperioder: gjenopprettOpprinneligLovvalgsperiode,
   lovvalgsbestemmelseSomSkalLagres = "",
   lovvalgsbestemmelseSomSkalVises = "",
+  valgbareLovvalgsbestemmelser = LOVVALGSBESTEMMELSER_ARBEID_TJENESTEPERSON,
   oppdaterData,
   slettData,
   tilbake,
@@ -97,17 +123,6 @@ export function VurderingPeriode({
       slettData();
     };
   }, []);
-
-  const valgbareLovvalgsbestemmelser = [
-    ...MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.filter(
-      ({ kode }: { kode: string }) =>
-        kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3B,
-    ),
-    ...MKV.KTObjects.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.filter(
-      ({ kode }: { kode: string }) =>
-        kode === MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5,
-    ),
-  ];
 
   useEffect(() => {
     if (

@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import MKV from "../../../melosyskodeverk";
 import LinkGroupsFactory from "./linkgroupsFactory";
 import { ContentProps } from "./types";
-import { MELOSYS_VIS_PENSJONSOPPTJENING_POPP } from "../../../featuretoggle/toggleNavn";
+import {
+  MELOSYS_VIS_PENSJONSOPPTJENING_POPP,
+  MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING,
+} from "../../../featuretoggle/toggleNavn";
 
 // Mock React components to avoid rendering issues
 vi.mock("../menypunkter", () => ({
@@ -243,6 +246,22 @@ describe("LinkGroupsFactory", () => {
       const config = createConfig({ behandlingstype: SØKNAD, behandlingstema: UTSENDT_ARBEIDSTAKER });
       const linkGroups = LinkGroupsFactory.createLinkGroups(config);
       expect(getAllLabels(linkGroups)).not.toContain("Pensjonsopptjening");
+    });
+  });
+
+  describe("Fakturainformasjon for ARBEID_KUN_NORGE", () => {
+    const { ARBEID_KUN_NORGE } = MKV.Koder.behandlinger.behandlingstema;
+
+    it("inkluderes når forskuddsfakturering-toggle er på", () => {
+      useFeatureToggleMock.mockImplementation((name) => name === MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING);
+      const linkGroups = LinkGroupsFactory.createLinkGroups(createConfig({ behandlingstema: ARBEID_KUN_NORGE }));
+      const fraRegister = linkGroups.find((g) => g.label === "FRA REGISTER");
+      expect(fraRegister?.links.map((l) => l.label)).toContain("Fakturainformasjon");
+    });
+
+    it("inkluderes IKKE når forskuddsfakturering-toggle er av", () => {
+      const linkGroups = LinkGroupsFactory.createLinkGroups(createConfig({ behandlingstema: ARBEID_KUN_NORGE }));
+      expect(getAllLabels(linkGroups)).not.toContain("Fakturainformasjon");
     });
   });
 

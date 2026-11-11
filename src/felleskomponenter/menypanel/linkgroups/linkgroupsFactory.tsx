@@ -4,7 +4,10 @@ import { harUnntaksregistreringFlyt, skalViseIngenFlyt } from "../../../url";
 import { ContentProps, LinkGroup } from "./types";
 import LinkgroupsBuilder from "./linkgroupsBuilder";
 import LinksBuilder from "./linksBuilder";
-import { MELOSYS_VIS_PENSJONSOPPTJENING_POPP } from "../../../featuretoggle/toggleNavn";
+import {
+  MELOSYS_VIS_PENSJONSOPPTJENING_POPP,
+  MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING,
+} from "../../../featuretoggle/toggleNavn";
 import { useFeatureToggle } from "../../../featuretoggle";
 
 const {
@@ -128,7 +131,10 @@ class LinkGroupsFactory {
           fraBruker.addOmVirksomhetenINorge();
           fraBruker.addOvrigOmArbeidstaker();
         }
-        if (behandlingstema === ARBEID_TJENESTEPERSON_ELLER_FLY) {
+        if (
+          behandlingstema === ARBEID_TJENESTEPERSON_ELLER_FLY ||
+          (behandlingstema === ARBEID_KUN_NORGE && useFeatureToggle(MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING))
+        ) {
           fraRegister.addFaktureringskomponenten();
         }
         if (behandlingstype === ÅRSAVREGNING && useFeatureToggle(MELOSYS_VIS_PENSJONSOPPTJENING_POPP)) {

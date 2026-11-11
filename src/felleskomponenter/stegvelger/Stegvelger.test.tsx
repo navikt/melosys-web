@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import Stegvelger from "./Stegvelger";
 import { STEG, FANE_STATUS } from "./stegMotor";
 
@@ -299,5 +299,53 @@ describe("Stegvelger - Instance Methods", () => {
       expect(result).toBe(false);
       expect(visKalt).toBe(true);
     });
+  });
+});
+
+describe("Stegvelger - lagring av lovvalgsperioder ved stegbytte", () => {
+  const lagSteg = (id: string, stegPosisjon: number) => ({
+    id,
+    stegPosisjon,
+    vedtakSteg: id === STEG.VEDTAK,
+    tittel: id,
+    status: FANE_STATUS.OK,
+  });
+
+  const lagInstans = (stegIder: string[], aktivtStegNummer: number) => {
+    const UnconnectedStegvelger = Stegvelger.WrappedComponent || Stegvelger;
+    // Vi bruker 'new' på en komponent for å teste instansmetoder direkte
+    const instance = new (UnconnectedStegvelger as any)({
+      sakstype: "EU_EOS",
+      redigerbart: true,
+      anmodningErSendtUtland: true,
+      oppsummering: { behandlingstema: { kode: "ARBEID_KUN_NORGE" } },
+      oppdaterPerioderState: vi.fn().mockResolvedValue(undefined),
+      lagreLovvalgsperioderHandler: vi.fn().mockResolvedValue(undefined),
+      lagreMottatteOpplysningerHandler: vi.fn().mockResolvedValue(undefined),
+    });
+    instance.state = { aktivtStegNummer, aktuelleSteg: stegIder.map(lagSteg) };
+    instance.setState = vi.fn();
+    instance.oppdaterAktuelleSteg = vi.fn();
+    return instance;
+  };
+
+  const flytMedPeriodesteg = [STEG.INNGANG, STEG.VURDERING_PERIODE, STEG.VURDERING_TRYGDEAVGIFT, STEG.VEDTAK];
+
+  it("lagrer når man forlater periodesteget", async () => {
+    const instance = lagInstans(flytMedPeriodesteg, 1);
+    await instance.tilSteg(2);
+    expect(instance.props.lagreLovvalgsperioderHandler).toHaveBeenCalled();
+  });
+
+  it("lagrer ikke når man forlater andre steg i en flyt med periodesteg", async () => {
+    const instance = lagInstans(flytMedPeriodesteg, 2);
+    await instance.tilSteg(3);
+    expect(instance.props.lagreLovvalgsperioderHandler).not.toHaveBeenCalled();
+  });
+
+  it("lagrer ved hvert stegbytte i en flyt uten periodesteg", async () => {
+    const instance = lagInstans([STEG.INNGANG, STEG.YRKESAKTIVITET, STEG.VEDTAK], 0);
+    await instance.tilSteg(1);
+    expect(instance.props.lagreLovvalgsperioderHandler).toHaveBeenCalled();
   });
 });

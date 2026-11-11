@@ -6,7 +6,9 @@ import MKV from "../../../../melosyskodeverk";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
 import { STATUS } from "../../../../services";
 
-import { VurderingPeriode } from "./vurderingPeriode";
+import { lagLovvalgsbestemmelse, lagTilleggBestemmelse } from "../../../../felleskomponenter/stegvelger";
+
+import { LOVVALGSBESTEMMELSER_NORSK_LOVVALG, VurderingPeriode } from "./vurderingPeriode";
 
 describe("VurderingPeriode", () => {
   let props: any;
@@ -95,6 +97,24 @@ describe("VurderingPeriode", () => {
         (b: any) => b.kode === MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5,
       );
       expect(screen.getByText(art11_5.term)).toBeInTheDocument();
+    });
+
+    it("viser ART11_3A og ART13_3A, og lagrer ART11_3A uten tilleggsbestemmelse, når de er valgbare", async () => {
+      props.valgbareLovvalgsbestemmelser = LOVVALGSBESTEMMELSER_NORSK_LOVVALG;
+      renderWithProviders(<VurderingPeriode {...props} />, {
+        preloadedState: initialReduxState,
+      });
+
+      const [art11_3a, art13_3a] = LOVVALGSBESTEMMELSER_NORSK_LOVVALG;
+      expect(screen.getAllByRole("radio")).toHaveLength(2);
+      expect(screen.getByRole("radio", { name: art13_3a.term! })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("radio", { name: art11_3a.term! }));
+
+      expect(props.oppdaterData).toHaveBeenCalledWith(lagLovvalgsbestemmelse(art11_3a.kode));
+      expect(props.oppdaterData).not.toHaveBeenCalledWith(
+        lagTilleggBestemmelse(MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5),
+      );
     });
 
     it("viser lovvalgsperiode når redigerbart er true", () => {

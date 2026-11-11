@@ -4,7 +4,11 @@ import { STEG } from "../../../../felleskomponenter/stegvelger";
 import * as KV from "../../../../kodeverk";
 import MKV from "../../../../melosyskodeverk";
 import { BOOLSK_STRING } from "../../../../constants";
-import { FLYT_PRODUKSJON_DATO_EØS_11_3_B } from "../../../../utils/dato";
+import {
+  FLYT_PRODUKSJON_DATO_EØS_11_3_B,
+  FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE,
+} from "../../../../utils/dato";
+import { MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
 
 // Datoer avledet fra produksjonsdatoen for å sikre konsistens
 const DATO_FØR_PRODUKSJON = FLYT_PRODUKSJON_DATO_EØS_11_3_B.clone().subtract(14, "days").toISOString();
@@ -299,5 +303,58 @@ describe("SaksbehandlingVirksomheter - Offentlig tjenesteperson/flyvende persone
 
       expect(nesteSteg).toBe(STEG.VURDERING_PERIODE);
     });
+  });
+});
+
+describe("SaksbehandlingVirksomheter - Arbeid kun Norge (norsk lovvalg)", () => {
+  const lagPropsLight = (overrides = {}) => ({
+    avklartefakta: [
+      { referanse: KV.Koder.avklartefaktaKoder.VIRKSOMHET, fakta: ["TRUE"] },
+      {
+        referanse: KV.Koder.avklartefaktaKoder.YRKESGRUPPE,
+        avklartefaktaKode: MKV.Koder.avklartefaktatyper.YRKESGRUPPE,
+        fakta: [MKV.Koder.yrker.yrkesgrupper.ORDINAER],
+      },
+    ],
+    vilkar: [],
+    arbeidsland: [{ kode: MKV.Koder.landkoder.NO }],
+    behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.ARBEID_KUN_NORGE },
+    generiskStegRedigerbart: true,
+    medfolgendeBarn: [],
+    erArbeidTjenestepersonEllerFly: false,
+    featureToggles: { [MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING]: true },
+    oppsummering: { behandlingsstatus: { kode: "UNDER_BEHANDLING" }, endretDato: new Date().toISOString() },
+    tilgjengeligeHandlers: {},
+    ...overrides,
+  });
+
+  const nesteSteg = (overrides = {}) => new SaksbehandlingVirksomheter(lagPropsLight(overrides), 3).nesteSteg();
+
+  it("skal gå til VURDERING_PERIODE når toggle er på", () => {
+    expect(nesteSteg()).toBe(STEG.VURDERING_PERIODE);
+  });
+
+  it("skal gå til VEDTAK når toggle er av", () => {
+    expect(nesteSteg({ featureToggles: { [MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING]: false } })).toBe(STEG.VEDTAK);
+  });
+
+  it("skal gå til VEDTAK for utsendt arbeidstaker med arbeidsland Norge når toggle er på", () => {
+    expect(nesteSteg({ behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.UTSENDT_ARBEIDSTAKER } })).toBe(
+      STEG.VEDTAK,
+    );
+  });
+
+  it("skal gå til VURDERING_PERIODE i innsyn for behandling avsluttet før prodsetting", () => {
+    expect(
+      nesteSteg({
+        generiskStegRedigerbart: false,
+        oppsummering: {
+          behandlingsstatus: { kode: "AVSLUTTET" },
+          endretDato: FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE.clone()
+            .subtract(1, "days")
+            .toISOString(),
+        },
+      }),
+    ).toBe(STEG.VURDERING_PERIODE);
   });
 });

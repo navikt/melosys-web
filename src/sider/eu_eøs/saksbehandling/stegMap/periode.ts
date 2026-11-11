@@ -1,9 +1,13 @@
 import Steg from "../../../../felleskomponenter/stegvelger/stegMotor/steg";
 import { FANE_STATUS, STEG } from "../../../../felleskomponenter/stegvelger";
-import VurderingPeriode from "../../stegKomponenter/vurderingPeriode/vurderingPeriode";
+import VurderingPeriode, {
+  LOVVALGSBESTEMMELSER_NORSK_LOVVALG,
+} from "../../stegKomponenter/vurderingPeriode/vurderingPeriode";
 import type { PropsLight } from "../../../../felleskomponenter/stegvelger/stegMotor/typer";
+import { harPeriodeOgTrygdeavgiftSteg, NorskLovvalgPropsLight } from "../norskLovvalgFlyt";
 
 import MKV from "../../../../melosyskodeverk";
+import { KTObject } from "@navikt/melosys-kodeverk";
 
 // Spesifikke typer for Periode-steg
 interface PeriodeRelevanteData {
@@ -11,6 +15,7 @@ interface PeriodeRelevanteData {
   redigerbart: boolean;
   lovvalgsbestemmelseSomSkalVises?: string;
   lovvalgsbestemmelseSomSkalLagres?: string;
+  valgbareLovvalgsbestemmelser?: KTObject[];
   aktivtSteg: boolean;
 }
 
@@ -23,9 +28,13 @@ class Periode extends Steg {
   constructor(propsLight: PropsLight, stegPosisjon: number) {
     super(propsLight, stegPosisjon);
 
+    const erNorskLovvalg = harPeriodeOgTrygdeavgiftSteg(propsLight as PropsLight & NorskLovvalgPropsLight);
+
+    // I 11.3.b-flyten lagres 11.5 som 11.3a med tilleggsbestemmelse 11.5, så 11.3a vises som 11.5.
     const lovvalgsbestemmelseSomSkalVises =
+      !erNorskLovvalg &&
       propsLight.lovvalgsbestemmelse ===
-      MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A
+        MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A
         ? MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5
         : propsLight.lovvalgsbestemmelse;
 
@@ -42,6 +51,7 @@ class Periode extends Steg {
     this.samleRelevanteData = (_propsLight: PropsLight): PeriodeRelevanteData => ({
       redigerbart: _propsLight.generiskStegRedigerbart,
       lovvalgsbestemmelseSomSkalVises,
+      valgbareLovvalgsbestemmelser: erNorskLovvalg ? LOVVALGSBESTEMMELSER_NORSK_LOVVALG : undefined,
       aktivtSteg: _propsLight.aktivtSteg,
     });
     this.beregnRelevantUI = (): PeriodeRelevantUI => ({

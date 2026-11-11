@@ -488,6 +488,7 @@ describe("Lovvalgsperioder operations", () => {
       MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_3,
       MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A,
       MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3B,
+      MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia.KONV_EFTA_STORBRITANNIA_ART13_3A,
     ];
     data.forEach((lovvalgsbestemmelse) => {
       const store = createTestStore({
@@ -507,6 +508,8 @@ describe("Lovvalgsperioder operations", () => {
       expect(finalState.lovvalgsperioder.data[0]).toEqual(
         expect.objectContaining({
           lovvalgsland: MKV.Koder.landkoder.NO,
+          trygdeDekning: MKV.Koder.trygdedekninger.FULL_DEKNING_EOSFO,
+          medlemskapstype: MKV.Koder.medlemskapstyper.PLIKTIG,
         }),
       );
     });

@@ -9,6 +9,7 @@ import { hentFaktaListe } from "../../../../domeneUtils";
 import { BOOLSK_STRING } from "../../../../constants";
 import { FLYT_PRODUKSJON_DATO_EØS_11_3_B } from "../../../../utils/dato";
 import moment from "moment";
+import { harPeriodeOgTrygdeavgiftSteg } from "../norskLovvalgFlyt";
 
 class SaksbehandlingVirksomheter extends Virksomheter {
   constructor(propsLight, stegPosisjon) {
@@ -92,6 +93,10 @@ class SaksbehandlingVirksomheter extends Virksomheter {
       {
         exec: () => harValgtArbeidsgiver && gårDirekteTilArtikkel16 && propsLight.unntaksvilkår?.oppfylt,
         nesteSteg: STEG.ARTIKKEL_16_ANMODNING,
+      },
+      {
+        exec: () => harValgtArbeidsgiver && harPeriodeOgTrygdeavgiftSteg(propsLight),
+        nesteSteg: STEG.VURDERING_PERIODE,
       },
       {
         exec: () => {

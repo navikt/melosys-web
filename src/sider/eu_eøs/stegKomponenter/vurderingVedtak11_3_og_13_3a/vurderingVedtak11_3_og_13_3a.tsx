@@ -31,6 +31,7 @@ interface VurderingVedtakProps {
   pdfDokumenter: (BrevDokumentMetadataType | SedDokumentMetadataType)[];
   harFeilmeldinger: boolean;
   validerMottatteOpplysninger: () => Promise<void>;
+  visPeriode?: boolean;
 }
 
 export function VurderingVedtak11_3_og_13_3a({
@@ -39,6 +40,7 @@ export function VurderingVedtak11_3_og_13_3a({
   pdfDokumenter,
   harFeilmeldinger,
   validerMottatteOpplysninger,
+  visPeriode = true,
 }: VurderingVedtakProps) {
   const endretLovvalgsperiode = (): boolean => {
     if (Utils._isEmpty(lovvalgsperiode)) return false;
@@ -70,17 +72,20 @@ export function VurderingVedtak11_3_og_13_3a({
   const { watch, setValue, control, formState } = useForm({
     context: {
       soknadsperiode,
+      visPeriode,
     },
     resolver: yupResolver<FieldValues, unknown, FieldValues>(vurderingVedtak_11_3_og_13_3aSchema),
     mode: "onChange",
     defaultValues: {
       kopiTilArbeidsgiver: false,
       vedtakstypebegrunnelse: useSelector(behandlingsresultatSelectors.BegrunnelseKoderSelector)[0],
-      lovvalgsbestemmelse: lovvalgsperiode?.lovvalgsbestemmelse ?? "",
-      fom: initiellLovvalgsperiode.formattedFom,
-      tom: initiellLovvalgsperiode.formattedTom,
-      korterePeriodeChecked: endretLovvalgsperiode(),
       begrunnelseFritekst: useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector) || "",
+      ...(visPeriode && {
+        lovvalgsbestemmelse: lovvalgsperiode?.lovvalgsbestemmelse ?? "",
+        fom: initiellLovvalgsperiode.formattedFom,
+        tom: initiellLovvalgsperiode.formattedTom,
+        korterePeriodeChecked: endretLovvalgsperiode(),
+      }),
     } as FieldValues,
   });
   const formValues = watch();
@@ -175,11 +180,15 @@ export function VurderingVedtak11_3_og_13_3a({
   useEffect(() => {
     if (formState.isValid && !formState.isValidating) {
       setKontrollerPending(true);
-      lagreLovvalgsperiode({
-        fomDato: Utils.dato.formatterDatoTilISO(fom),
-        tomDato: Utils.dato.formatterDatoTilISO(tom, ""),
-        lovvalgsbestemmelse,
-      }).then(() => kontroller().then(() => setKontrollerPending(false)));
+      // Uten periode er lovvalgsperioden allerede lagret i periodesteget.
+      const lagre = visPeriode
+        ? lagreLovvalgsperiode({
+            fomDato: Utils.dato.formatterDatoTilISO(fom),
+            tomDato: Utils.dato.formatterDatoTilISO(tom, ""),
+            lovvalgsbestemmelse,
+          })
+        : Promise.resolve();
+      lagre.then(() => kontroller().then(() => setKontrollerPending(false)));
     }
   }, [formState.isValid, formState.isValidating, lovvalgsbestemmelse]);
 
@@ -188,70 +197,75 @@ export function VurderingVedtak11_3_og_13_3a({
       <Nav.Heading level="1" className="stegvelgertittel">
         Omfattet av norsk trygdelovgivning
       </Nav.Heading>
-      <Mui.KodeTermSelect
-        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-          setValue("lovvalgsbestemmelse", e.target.value, { shouldValidate: true });
-        }}
-        label="Velg en lovvalgsbestemmelse"
-        value={formValues.lovvalgsbestemmelse}
-        koder={[
-          KV.kodeTilObjekt(
-            MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A,
-            MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004,
-          ),
-          KV.kodeTilObjekt(
-            MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia.KONV_EFTA_STORBRITANNIA_ART13_3A,
-            MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia,
-          ),
-        ]}
-        redigerbart={redigerbart}
-        disableForsteValg
-        className="ktselect__slim"
-        feil={null}
-      />
+      {visPeriode && (
+        <>
+          <Mui.KodeTermSelect
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+              setValue("lovvalgsbestemmelse", e.target.value, { shouldValidate: true });
+            }}
+            label="Velg en lovvalgsbestemmelse"
+            value={formValues.lovvalgsbestemmelse}
+            koder={[
+              KV.kodeTilObjekt(
+                MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A,
+                MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004,
+              ),
+              KV.kodeTilObjekt(
+                MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia
+                  .KONV_EFTA_STORBRITANNIA_ART13_3A,
+                MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia,
+              ),
+            ]}
+            redigerbart={redigerbart}
+            disableForsteValg
+            className="ktselect__slim"
+            feil={null}
+          />
 
-      <Nav.BodyLong weight="semibold" size="small" className="undertittel">
-        Lovvalgsperiode
-      </Nav.BodyLong>
-      <Nav.Column>
-        {formValues.fom} - {formValues.tom}
-      </Nav.Column>
-
-      <Nav.Checkbox
-        key="korterePeriode"
-        value={formValues.korterePeriodeChecked}
-        checked={formValues.korterePeriodeChecked}
-        onChange={(a) => {
-          setValue("korterePeriodeChecked", a.target.checked);
-        }}
-        readOnly={!redigerbart}
-      >
-        Lovvalget innvilges for en kortere periode
-      </Nav.Checkbox>
-
-      {formValues.korterePeriodeChecked && soknadsperiode.fom && (
-        <Nav.Row className="skjema__panel__rad">
-          <Nav.Column xs="3" className="dato">
-            <Datovelger
-              readOnly={!redigerbart}
-              name="fom"
-              minDate={Utils.dato.norskStringTilDate(initiellLovvalgsperiode.formattedFom)}
-              maxDate={Utils.dato.norskStringTilDate(tom)}
-              label="Startdato"
-              control={control}
-            />
+          <Nav.BodyLong weight="semibold" size="small" className="undertittel">
+            Lovvalgsperiode
+          </Nav.BodyLong>
+          <Nav.Column>
+            {formValues.fom} - {formValues.tom}
           </Nav.Column>
-          <Nav.Column xs="3" className="dato">
-            <Datovelger
-              readOnly={!redigerbart}
-              name="tom"
-              minDate={Utils.dato.norskStringTilDate(fom)}
-              maxDate={Utils.dato.norskStringTilDate(initiellLovvalgsperiode.formattedTom)}
-              label="Sluttdato"
-              control={control}
-            />
-          </Nav.Column>
-        </Nav.Row>
+
+          <Nav.Checkbox
+            key="korterePeriode"
+            value={formValues.korterePeriodeChecked}
+            checked={formValues.korterePeriodeChecked}
+            onChange={(a) => {
+              setValue("korterePeriodeChecked", a.target.checked);
+            }}
+            readOnly={!redigerbart}
+          >
+            Lovvalget innvilges for en kortere periode
+          </Nav.Checkbox>
+
+          {formValues.korterePeriodeChecked && soknadsperiode.fom && (
+            <Nav.Row className="skjema__panel__rad">
+              <Nav.Column xs="3" className="dato">
+                <Datovelger
+                  readOnly={!redigerbart}
+                  name="fom"
+                  minDate={Utils.dato.norskStringTilDate(initiellLovvalgsperiode.formattedFom)}
+                  maxDate={Utils.dato.norskStringTilDate(tom)}
+                  label="Startdato"
+                  control={control}
+                />
+              </Nav.Column>
+              <Nav.Column xs="3" className="dato">
+                <Datovelger
+                  readOnly={!redigerbart}
+                  name="tom"
+                  minDate={Utils.dato.norskStringTilDate(fom)}
+                  maxDate={Utils.dato.norskStringTilDate(initiellLovvalgsperiode.formattedTom)}
+                  label="Sluttdato"
+                  control={control}
+                />
+              </Nav.Column>
+            </Nav.Row>
+          )}
+        </>
       )}
 
       {erNyVurdering && (

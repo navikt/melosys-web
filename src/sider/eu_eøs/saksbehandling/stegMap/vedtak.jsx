@@ -8,6 +8,7 @@ import VurderingVedtak from "../../stegKomponenter/vurderingVedtak/vurderingVedt
 import { VurderingVedtak11_3_og_13_3a } from "../../stegKomponenter/vurderingVedtak11_3_og_13_3a/vurderingVedtak11_3_og_13_3a";
 import { erStorbritanniaKonvBestemmelse } from "../../../../melosyskodeverk/utils";
 import { VurderingYrkesaktivitetTyper } from "../../../../kodeverk/koder";
+import { erNorskLovvalgFlyt, harPeriodeOgTrygdeavgiftSteg } from "../norskLovvalgFlyt";
 
 class Vedtak extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -16,16 +17,7 @@ class Vedtak extends Steg {
       MKV.Koder.behandlinger.behandlingstema.UTSENDT_ARBEIDSTAKER === propsLight.behandlingstema.kode ||
       MKV.Koder.behandlinger.behandlingstema.UTSENDT_SELVSTENDIG === propsLight.behandlingstema.kode;
 
-    const erOrdinaerYrkesgruppe =
-      propsLight.avklartefakta.find(
-        (avklartfakta) =>
-          avklartfakta.avklartefaktaKode === MKV.Koder.avklartefaktatyper.YRKESGRUPPE &&
-          avklartfakta.fakta[0] === MKV.Koder.yrker.yrkesgrupper.ORDINAER,
-      ) !== undefined;
-    const skalViseArbeidKunNorgeFlyt =
-      (erUtsendt || propsLight.behandlingstema.kode === MKV.Koder.behandlinger.behandlingstema.ARBEID_KUN_NORGE) &&
-      erOrdinaerYrkesgruppe &&
-      propsLight.arbeidsland.find((land) => land.kode === "NO") !== undefined;
+    const skalViseArbeidKunNorgeFlyt = erNorskLovvalgFlyt(propsLight);
     this.kriterier = [
       {
         exec: () => true,
@@ -169,6 +161,7 @@ class Vedtak extends Steg {
         erArtikkel11_4,
         pdfDokumenter,
         harFeilmeldinger: _propsLight.harFeilmeldinger,
+        visPeriode: !harPeriodeOgTrygdeavgiftSteg(_propsLight),
       };
     };
     this.beregnRelevantUI = () => ({});

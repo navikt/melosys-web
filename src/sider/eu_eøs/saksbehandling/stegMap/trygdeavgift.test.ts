@@ -2,10 +2,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import Trygdeavgift from "./trygdeavgift";
 import { STEG, FANE_STATUS } from "../../../../felleskomponenter/stegvelger";
 import { VurderingTrygdeavgift } from "../../../trygdeavgift/lovvalgsperiode/vurderingTrygdeavgift";
+import MKV from "../../../../melosyskodeverk";
+import { MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
+import { FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE } from "../../../../utils/dato";
+import { TrygdeavgiftIkkeFastsatt } from "../../stegKomponenter/trygdeavgiftIkkeFastsatt/trygdeavgiftIkkeFastsatt";
 
 describe("Trygdeavgift steg-klasse", () => {
   // Mock propsLight factory
   const createMockPropsLight = (overrides = {}) => ({
+    behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.ARBEID_TJENESTEPERSON_ELLER_FLY },
     behandlingID: "test-behandling-123",
     generiskStegRedigerbart: true,
     aktivtSteg: false,
@@ -244,6 +249,66 @@ describe("Trygdeavgift steg-klasse", () => {
       const status = trygdeavgift.hentStatus();
 
       expect(status).toBe(FANE_STATUS.UBEHANDLET);
+    });
+  });
+
+  describe("arbeid kun Norge", () => {
+    const createArbeidKunNorgePropsLight = (toggle: boolean) =>
+      createMockPropsLight({
+        behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.ARBEID_KUN_NORGE },
+        avklartefakta: [
+          {
+            avklartefaktaKode: MKV.Koder.avklartefaktatyper.YRKESGRUPPE,
+            fakta: [MKV.Koder.yrker.yrkesgrupper.ORDINAER],
+          },
+        ],
+        arbeidsland: [{ kode: MKV.Koder.landkoder.NO }],
+        featureToggles: { [MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING]: toggle },
+        oppsummering: {
+          behandlingsstatus: { kode: MKV.Koder.behandlinger.behandlingsstatus.UNDER_BEHANDLING },
+          endretDato: "2026-11-05",
+        },
+      });
+
+    it("skal gå til VEDTAK når toggle er på", () => {
+      const trygdeavgift = new Trygdeavgift(createArbeidKunNorgePropsLight(true), 6);
+      (trygdeavgift.handlers as any).oppdaterStatus(true);
+
+      expect(trygdeavgift.nesteSteg()).toBe(STEG.VEDTAK);
+    });
+
+    it("skal gå til ARBEID_TJENESTEPERSON_ELLER_FLY_VEDTAK når toggle er av", () => {
+      const trygdeavgift = new Trygdeavgift(createArbeidKunNorgePropsLight(false), 6);
+      (trygdeavgift.handlers as any).oppdaterStatus(true);
+
+      expect(trygdeavgift.nesteSteg()).toBe(STEG.ARBEID_TJENESTEPERSON_ELLER_FLY_VEDTAK);
+    });
+
+    const lagInnsynPropsLight = (endretDato: string) => ({
+      ...createArbeidKunNorgePropsLight(true),
+      generiskStegRedigerbart: false,
+      oppsummering: { behandlingsstatus: { kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET }, endretDato },
+    });
+
+    it("skal vise melding om at trygdeavgift ikke ble fastsatt i innsyn for behandling avsluttet før prodsetting", () => {
+      const endretDato = FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE.clone()
+        .subtract(1, "days")
+        .toISOString();
+
+      const trygdeavgift = new Trygdeavgift(lagInnsynPropsLight(endretDato), 6);
+      (trygdeavgift.handlers as any).oppdaterStatus(false);
+
+      expect(trygdeavgift.komponent).toBe(TrygdeavgiftIkkeFastsatt);
+      expect(trygdeavgift.nesteSteg()).toBe(STEG.VEDTAK);
+      expect((trygdeavgift.beregnRelevantUI as any)().stegErGyldig).toBe(true);
+    });
+
+    it("skal vise trygdeavgift i innsyn for behandling avsluttet etter prodsetting", () => {
+      const endretDato = FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE.clone()
+        .add(1, "days")
+        .toISOString();
+
+      expect(new Trygdeavgift(lagInnsynPropsLight(endretDato), 6).komponent).toBe(VurderingTrygdeavgift);
     });
   });
 });

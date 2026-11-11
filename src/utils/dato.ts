@@ -20,6 +20,13 @@ const MAX_AR_FREM_I_TID = 10;
  */
 const FLYT_PRODUKSJON_DATO_EØS_11_3_B = moment("2026-03-10T14:19:00Z");
 
+/**
+ * Tidspunktet togglen for forskuddsfakturering av trygdeavgift for arbeid kun i Norge (11.3a/13.3a) ble skrudd på i prod.
+ * Avsluttede behandlinger endret før dette er fattet uten trygdeavgiftssteg, og viser derfor en melding på trygdeavgiftssteget i innsyn.
+ * TODO MELOSYS-8397: Plassholder. Settes til tidspunktet togglen faktisk skrus på i prod (UTC).
+ */
+const FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE = moment("2026-11-05T00:00:00Z");
+
 /** Gjør et beste forsøk på å vaske inputdato. Dersom vask ikke er mulig (feks ved helt feil datoformat eller
  * ugyldig dato, returner false.
  * @param dato
@@ -363,6 +370,7 @@ export {
   isoStringTilDate,
   MAX_AR_FREM_I_TID,
   FLYT_PRODUKSJON_DATO_EØS_11_3_B,
+  FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE,
   normaliserInputDato,
   norskStringTilDate,
   perioderOverlapper,

@@ -30,6 +30,8 @@ import { oppsummertfaktaSelectors } from "../../ducks/oppsummertfakta";
 import { feiletResponsSelectors } from "../../ducks/feiletRespons";
 import { datalastingOperations } from "../../ducks/datalasting";
 import { kontrollOperations, kontrollSelectors } from "../../ducks/kontroll";
+import { featureToggleSelectors } from "../../ducks/featuretoggle";
+import { STATUS } from "../../services";
 
 import MottatteOpplysningerFeilmeldinger from "../mottatteOpplysningerFeilmeldinger";
 import { Feilmeldinger } from "../feilmeldinger";
@@ -487,6 +489,7 @@ class Stegvelger extends Component {
       erArbeidTjenestepersonEllerFly:
         MKV.Koder.behandlinger.behandlingstema.ARBEID_TJENESTEPERSON_ELLER_FLY ===
         props.oppsummering.behandlingstema.kode,
+      featureToggles: props.featureToggles,
       erArbeidEttLand: props.erArbeidEttLand,
       maritimtarbeid: props.maritimtarbeid,
       hjemmebaser: props.hjemmebaser,
@@ -554,7 +557,9 @@ class Stegvelger extends Component {
     const erArbeidTjenestepersonEllerFly =
       oppsummering.behandlingstema.kode == MKV.Koder.behandlinger.behandlingstema.ARBEID_TJENESTEPERSON_ELLER_FLY;
 
-    const flytHarIkkeVurderingPeriode = !erArbeidTjenestepersonEllerFly;
+    // Flyter med periodesteg lagrer lovvalgsperioden kun når man forlater periodesteget.
+    const flytHarIkkeVurderingPeriode =
+      !erArbeidTjenestepersonEllerFly && !aktuelleSteg.some((steg) => steg.id === STEG.VURDERING_PERIODE);
 
     this.bytterSteg = true;
     this.stegovergangId += 1;
@@ -781,7 +786,15 @@ Stegvelger.defaultProps = {
   kontrollfeil: [],
 };
 
+const INGEN_FEATURE_TOGGLES = {};
+
+const hentFeatureToggles = (state) => {
+  const featureToggleState = featureToggleSelectors.FeatureToggleSelector(state);
+  return featureToggleState?.status === STATUS.OK ? featureToggleState.data : INGEN_FEATURE_TOGGLES;
+};
+
 const mapStateToProps = (state) => ({
+  featureToggles: hentFeatureToggles(state),
   anmodningsperioder: anmodningsperioderSelectors.AnmodningsperioderSelector(state),
   anmodningErSendtUtland: anmodningsperioderSelectors.AlleAnmodningsperioderSendtUtlandSelector(state),
   anmodningsperiodesvar: anmodningsperiodesvarSelectors.AnmodningsperiodesvarSelector(state),

@@ -3,10 +3,13 @@ import Periode from "./periode";
 import { STEG, FANE_STATUS } from "../../../../felleskomponenter/stegvelger";
 import VurderingPeriode from "../../stegKomponenter/vurderingPeriode/vurderingPeriode";
 import MKV from "../../../../melosyskodeverk";
+import { LOVVALGSBESTEMMELSER_NORSK_LOVVALG } from "../../stegKomponenter/vurderingPeriode/vurderingPeriode";
+import { MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
 
 describe("Periode steg-klasse", () => {
   // Mock propsLight factory
   const createMockPropsLight = (overrides = {}) => ({
+    behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.ARBEID_TJENESTEPERSON_ELLER_FLY },
     lovvalgsbestemmelse: undefined,
     generiskStegRedigerbart: true,
     aktivtSteg: false,
@@ -275,6 +278,48 @@ describe("Periode steg-klasse", () => {
       const status = periode.hentStatus();
 
       expect(status).toBe(FANE_STATUS.UBEHANDLET);
+    });
+  });
+
+  describe("arbeid kun Norge med forskuddsfakturering", () => {
+    const createArbeidKunNorgePropsLight = (overrides = {}) =>
+      createMockPropsLight({
+        behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.ARBEID_KUN_NORGE },
+        avklartefakta: [
+          {
+            avklartefaktaKode: MKV.Koder.avklartefaktatyper.YRKESGRUPPE,
+            fakta: [MKV.Koder.yrker.yrkesgrupper.ORDINAER],
+          },
+        ],
+        arbeidsland: [{ kode: MKV.Koder.landkoder.NO }],
+        featureToggles: { [MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING]: true },
+        oppsummering: {
+          behandlingsstatus: { kode: MKV.Koder.behandlinger.behandlingsstatus.UNDER_BEHANDLING },
+          endretDato: "2026-11-05",
+        },
+        ...overrides,
+      });
+
+    it("skal vise ART11_3A som ART11_3A", () => {
+      const propsLight = createArbeidKunNorgePropsLight({
+        lovvalgsbestemmelse: MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A,
+      });
+      const periode = new Periode(propsLight, 5);
+
+      const relevantData = (periode.samleRelevanteData as any)(propsLight);
+
+      expect(relevantData.lovvalgsbestemmelseSomSkalVises).toBe(
+        MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A,
+      );
+    });
+
+    it("skal tilby ART11_3A og ART13_3A", () => {
+      const propsLight = createArbeidKunNorgePropsLight();
+      const periode = new Periode(propsLight, 5);
+
+      const relevantData = (periode.samleRelevanteData as any)(propsLight);
+
+      expect(relevantData.valgbareLovvalgsbestemmelser).toBe(LOVVALGSBESTEMMELSER_NORSK_LOVVALG);
     });
   });
 });
