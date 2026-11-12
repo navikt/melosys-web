@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { connect, ConnectedProps } from "react-redux";
+import { connect, ConnectedProps, useSelector } from "react-redux";
 import { RootState } from "AppTypes";
 
 import MKV, { MKVUtils } from "../../melosyskodeverk";
@@ -13,12 +13,14 @@ import { behandlingerSelectors } from "../../ducks/behandlinger";
 import { redigerbartSelectors } from "../../ducks/redigerbart";
 import { menypanelSelectors } from "../../ducks/menypanel";
 import { fagsakSelectors } from "../../ducks/fagsaker";
+import { lovvalgsperioderSelectors } from "../../ducks/lovvalgsperioder";
 
 import OppdaterRegisteropplysninger from "./oppdaterRegisteropplysninger";
 import { LinkGroupsFactory } from "./linkgroups";
 import "./menypanel.less";
 import { useFeatureToggle } from "../../featuretoggle";
 import { MELOSYS_PENSJONIST, MELOSYS_PENSJONIST_EØS } from "../../featuretoggle/toggleNavn";
+import { useVisPeriodeOgTrygdeavgiftForArtikkel13 } from "../../sider/eu_eøs/saksbehandling/stegMap/artikkel13Flyt";
 
 const { SØKNAD_A1_UTSENDTE_ARBEIDSTAKERE_EØS } = MKV.Koder.mottatteopplysningertyper;
 
@@ -60,6 +62,9 @@ export function Menypanel({
   const [endreFokus, setEndreFokus] = useState(false);
   const erPensjonistToggleEnabled = useFeatureToggle(MELOSYS_PENSJONIST);
   const erPensjonistEØSToggleEnabled = useFeatureToggle(MELOSYS_PENSJONIST_EØS);
+  const lovvalgsland = useSelector(lovvalgsperioderSelectors.LovvalgslandSelector);
+  const visFakturainformasjonForArtikkel13 =
+    useVisPeriodeOgTrygdeavgiftForArtikkel13() && lovvalgsland === MKV.Koder.landkoder.NO;
 
   const visMottatteOpplysningerData = !(
     MKVUtils.erBehandlingAvSed(sakstype, behandlingstema) &&
@@ -100,6 +105,7 @@ export function Menypanel({
     kunFullmektig: !visMenypanel && skalViseFullmektigFørPeriodeOgLand(behandlingstema),
     erPensjonistToggleEnabled,
     erPensjonistEØSToggleEnabled,
+    visFakturainformasjonForArtikkel13,
   });
 
   const linkGroups = linkGroupsWithContent.map((linkGroup, groupIndex) => ({

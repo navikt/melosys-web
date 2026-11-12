@@ -8,6 +8,7 @@ import { hentFakta, hentFaktaListe, hentFaktaVerdi } from "../../../../domeneUti
 import VurderingArbeidsmonster from "../../stegKomponenter/vurderingArbeidsmonster";
 import Yrkesaktivitet from "./yrkesaktivitet";
 import { BOOLSK_STRING } from "../../../../constants";
+import { nesteStegVedNorskLovvalgArtikkel13 } from "./artikkel13Flyt";
 
 class Arbeidsmonster extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -73,15 +74,15 @@ class Arbeidsmonster extends Steg {
       {
         exec: () =>
           aktivitetNorgeOver25Prosent && (erArbeidstaker || offentligArbeidIFlereLand || loennetArbeidIFlereLand),
-        nesteSteg: STEG.ARTIKKEL_13_1_A_VEDTAK,
+        nesteSteg: nesteStegVedNorskLovvalgArtikkel13(propsLight, STEG.ARTIKKEL_13_1_A_VEDTAK),
       },
       {
         exec: () => aktivitetNorgeOver25Prosent && erSelvstendigNaeringsdrivende,
-        nesteSteg: STEG.ARTIKKEL_13_2_A_VEDTAK,
+        nesteSteg: nesteStegVedNorskLovvalgArtikkel13(propsLight, STEG.ARTIKKEL_13_2_A_VEDTAK),
       },
       {
         exec: () => loennetArbeidINorge && erArbeidstakerOgSelvstendigNaeringsdrivende,
-        nesteSteg: STEG.ARTIKKEL_13_3_VEDTAK,
+        nesteSteg: nesteStegVedNorskLovvalgArtikkel13(propsLight, STEG.ARTIKKEL_13_3_VEDTAK),
       },
       {
         exec: () => harAvklaring && erArbeidstakerOgSelvstendigNaeringsdrivende && loennetArbeidIEttAnnetLand,
@@ -89,7 +90,7 @@ class Arbeidsmonster extends Steg {
       },
       {
         exec: () => offentligArbeidNorge,
-        nesteSteg: STEG.ARTIKKEL_13_4_VEDTAK,
+        nesteSteg: nesteStegVedNorskLovvalgArtikkel13(propsLight, STEG.ARTIKKEL_13_4_VEDTAK),
       },
       {
         exec: () => offentligArbeidAnnetLand,

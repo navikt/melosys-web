@@ -7,6 +7,7 @@ import Steg from "../../../../felleskomponenter/stegvelger/stegMotor/stegLegacy"
 import { FANE_STATUS, STEG } from "../../../../felleskomponenter/stegvelger";
 import VurderingArtikkel13_2b from "../../stegKomponenter/vurderingArtikkel13_2b/vurderingArtikkel13_2b";
 import { hentFakta, hentFaktaVerdi } from "../../../../domeneUtils";
+import { nesteStegVedNorskLovvalgArtikkel13 } from "./artikkel13Flyt";
 
 class Artikkel13_2_b extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -20,7 +21,7 @@ class Artikkel13_2_b extends Steg {
     this.kriterier = [
       {
         exec: () => harAvklaring && erOmfattetINorge,
-        nesteSteg: STEG.ARTIKKEL_13_2_B_NORGE,
+        nesteSteg: nesteStegVedNorskLovvalgArtikkel13(propsLight, STEG.ARTIKKEL_13_2_B_NORGE),
       },
       {
         exec: () => harAvklaring && erOmfattetILandIkkeNorge,

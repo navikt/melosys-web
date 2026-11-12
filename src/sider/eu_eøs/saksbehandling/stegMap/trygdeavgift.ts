@@ -2,6 +2,7 @@ import Steg from "../../../../felleskomponenter/stegvelger/stegMotor/steg";
 import { FANE_STATUS, STEG } from "../../../../felleskomponenter/stegvelger";
 import { VurderingTrygdeavgift } from "../../../trygdeavgift/lovvalgsperiode/vurderingTrygdeavgift";
 import type { PropsLight } from "../../../../felleskomponenter/stegvelger/stegMotor/typer";
+import { finnVedtaksstegEtterTrygdeavgift } from "./artikkel13Flyt";
 import { TrygdeavgiftIkkeFastsatt } from "../../stegKomponenter/trygdeavgiftIkkeFastsatt/trygdeavgiftIkkeFastsatt";
 import {
   erAvsluttetFørForskuddsfakturering,
@@ -36,7 +37,7 @@ class Trygdeavgift extends Steg {
     this.kriterier = [
       {
         exec: () => erTrygdeavgiftIkkeFastsatt || stegErGyldigState,
-        nesteSteg: harNorskLovvalgSteg ? STEG.VEDTAK : STEG.ARBEID_TJENESTEPERSON_ELLER_FLY_VEDTAK,
+        nesteSteg: harNorskLovvalgSteg ? STEG.VEDTAK : finnVedtaksstegEtterTrygdeavgift(propsLight),
       },
     ];
 

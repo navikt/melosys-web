@@ -5,6 +5,7 @@ import { hentFakta, hentFaktaListe, hentFaktaVerdi, hentLovvalgsbestemmelse } fr
 import * as KV from "../../../../kodeverk";
 import * as Utils from "../../../../utils";
 import { BOOLSK_STRING } from "../../../../constants";
+import { nesteStegVedNorskLovvalgArtikkel13 } from "./artikkel13Flyt";
 
 class Forretningssted extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -24,7 +25,7 @@ class Forretningssted extends Steg {
     this.kriterier = [
       {
         exec: () => harLovvalgsbestemmelse && harAvklartForretningsland && erOmfattetNorgeVurdert && erOmfattetINorge,
-        nesteSteg: STEG.ARTIKKEL_13_1_B_VEDTAK,
+        nesteSteg: nesteStegVedNorskLovvalgArtikkel13(propsLight, STEG.ARTIKKEL_13_1_B_VEDTAK),
       },
       {
         exec: () =>

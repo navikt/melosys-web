@@ -13,6 +13,7 @@ import * as Mui from "../../../../felleskomponenter/ui";
 
 import { lovvalgsperioderSelectors } from "../../../../ducks/lovvalgsperioder";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
+import { behandlingerSelectors } from "../../../../ducks/behandlinger";
 
 import {
   konverterLovvalgsbestemmelseTilStegData,
@@ -84,6 +85,11 @@ export function VurderingPeriode({
   const soknadsperiode = useSelector(mottatteOpplysningerSelectors.PeriodeSelector);
   const lovvalgsFomDato = useSelector(lovvalgsperioderSelectors.FomDatoSelector);
   const lovvalgsTomDato = useSelector(lovvalgsperioderSelectors.TomDatoSelector);
+  const erArbeidFlereLand =
+    useSelector(behandlingerSelectors.BehandlingstemaKodeSelector) ===
+    MKV.Koder.behandlinger.behandlingstema.ARBEID_FLERE_LAND;
+  const lagretLovvalgsbestemmelse = useSelector(lovvalgsperioderSelectors.LovvalgBestemmelseSelector);
+  const låstLovvalgsbestemmelse = erArbeidFlereLand ? lagretLovvalgsbestemmelse : undefined;
 
   const forkortLovvalgsperiode =
     !redigerbart && Utils.dato.datoDiffPure(mottatteOpplysningerTom, lovvalgsTomDato, "days") !== 0;
@@ -109,7 +115,7 @@ export function VurderingPeriode({
       tomDato: harForkortetPeriode
         ? Utils.dato.formatterDatoTilNorsk(lovvalgsTomDato)
         : Utils.dato.formatterDatoTilNorsk(mottatteOpplysningerTom),
-      lovvalgsbestemmelse: lovvalgsbestemmelseSomSkalVises || undefined,
+      lovvalgsbestemmelse: låstLovvalgsbestemmelse || lovvalgsbestemmelseSomSkalVises || undefined,
     },
   });
 
@@ -124,7 +130,14 @@ export function VurderingPeriode({
     };
   }, []);
 
+  const låstLovvalgsbestemmelseTerm = låstLovvalgsbestemmelse
+    ? MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.find(
+        ({ kode }: { kode: string }) => kode === låstLovvalgsbestemmelse,
+      )?.term || låstLovvalgsbestemmelse
+    : undefined;
+
   useEffect(() => {
+    if (låstLovvalgsbestemmelse) return;
     if (
       formValues.lovvalgsbestemmelse ===
       MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5
@@ -194,18 +207,29 @@ export function VurderingPeriode({
       </Nav.Heading>
       <Nav.Row className="velgLovvalgsbestemmelse">
         <Nav.Column xs="7">
-          <Forms.RadioGroup
-            legend="Velg en lovvalgsbestemmelse"
-            name="lovvalgsbestemmelse"
-            control={control}
-            readOnly={!redigerbart}
-          >
-            {valgbareLovvalgsbestemmelser.map((bestemmelse) => (
-              <Nav.Radio key={bestemmelse.kode} value={bestemmelse.kode}>
-                {bestemmelse.term}
-              </Nav.Radio>
-            ))}
-          </Forms.RadioGroup>
+          {låstLovvalgsbestemmelse ? (
+            <>
+              <Nav.BodyLong weight="semibold" size="small" className="undertittel">
+                Lovvalgsbestemmelse
+              </Nav.BodyLong>
+              <Nav.BodyLong size="small" data-testid="lovvalgsbestemmelse">
+                {låstLovvalgsbestemmelseTerm}
+              </Nav.BodyLong>
+            </>
+          ) : (
+            <Forms.RadioGroup
+              legend="Velg en lovvalgsbestemmelse"
+              name="lovvalgsbestemmelse"
+              control={control}
+              readOnly={!redigerbart}
+            >
+              {valgbareLovvalgsbestemmelser.map((bestemmelse) => (
+                <Nav.Radio key={bestemmelse.kode} value={bestemmelse.kode}>
+                  {bestemmelse.term}
+                </Nav.Radio>
+              ))}
+            </Forms.RadioGroup>
+          )}
         </Nav.Column>
       </Nav.Row>
       {redigerbart && (

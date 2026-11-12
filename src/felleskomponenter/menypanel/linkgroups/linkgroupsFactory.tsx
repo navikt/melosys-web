@@ -40,6 +40,7 @@ interface LinkGroupsConfig {
   kunFullmektig?: boolean;
   erPensjonistToggleEnabled: boolean | undefined;
   erPensjonistEØSToggleEnabled: boolean | undefined;
+  visFakturainformasjonForArtikkel13?: boolean;
 }
 
 class LinkGroupsFactory {
@@ -53,6 +54,7 @@ class LinkGroupsFactory {
     kunFullmektig,
     erPensjonistToggleEnabled,
     erPensjonistEØSToggleEnabled,
+    visFakturainformasjonForArtikkel13,
   }: LinkGroupsConfig): LinkGroup[] {
     if (
       skalViseIngenFlyt(
@@ -133,6 +135,7 @@ class LinkGroupsFactory {
         }
         if (
           behandlingstema === ARBEID_TJENESTEPERSON_ELLER_FLY ||
+          (behandlingstema === ARBEID_FLERE_LAND && visFakturainformasjonForArtikkel13) ||
           (behandlingstema === ARBEID_KUN_NORGE && useFeatureToggle(MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING))
         ) {
           fraRegister.addFaktureringskomponenten();

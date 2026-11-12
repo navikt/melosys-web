@@ -99,6 +99,43 @@ describe("VurderingPeriode", () => {
       expect(screen.getByText(art11_5.term)).toBeInTheDocument();
     });
 
+    describe("i arbeid i flere land", () => {
+      const art13_1a = MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1A;
+      const renderArbeidFlereLand = () =>
+        renderWithProviders(<VurderingPeriode {...props} />, {
+          preloadedState: {
+            ...initialReduxState,
+            behandlinger: {
+              data: {
+                oppsummering: { behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.ARBEID_FLERE_LAND } },
+              },
+            },
+            lovvalgsperioder: {
+              ...initialReduxState.lovvalgsperioder,
+              data: [{ ...initialReduxState.lovvalgsperioder.data[0], lovvalgsbestemmelse: art13_1a }],
+            },
+          },
+        });
+
+      it("viser lagret bestemmelse som tekst uten radioknapper", () => {
+        renderArbeidFlereLand();
+
+        const term = MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.find(
+          (b: any) => b.kode === art13_1a,
+        ).term;
+        expect(screen.getByTestId("lovvalgsbestemmelse")).toHaveTextContent(term);
+        expect(screen.queryAllByRole("radio")).toHaveLength(0);
+      });
+
+      it("overskriver ikke bestemmelsen fra tidligere steg", () => {
+        renderArbeidFlereLand();
+
+        const skrevneTyper = props.oppdaterData.mock.calls.map(([data]: any) => data?.type);
+        expect(skrevneTyper).not.toContain("lovvalgsbestemmelse");
+        expect(props.slettData).not.toHaveBeenCalled();
+      });
+    });
+
     it("viser ART11_3A og ART13_3A, og lagrer ART11_3A uten tilleggsbestemmelse, når de er valgbare", async () => {
       props.valgbareLovvalgsbestemmelser = LOVVALGSBESTEMMELSER_NORSK_LOVVALG;
       renderWithProviders(<VurderingPeriode {...props} />, {

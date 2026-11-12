@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 
 import * as MKV from "@navikt/melosys-kodeverk";
 
@@ -42,7 +42,7 @@ describe("VurderingArtikkel13_x_Vedtak", () => {
 
   const WrappedVurderingArtikkel13_x_vedtak = reduxForm({ form: KV.Form.ARTIKKEL_13_X_VEDTAK })(
     VurderingArtikkel13_x_vedtak as any,
-  );
+  ) as any;
 
   it("kaller handleSubmit ved submit-event", () => {
     const { container } = renderWithProviders(<WrappedVurderingArtikkel13_x_vedtak {...props} />);
@@ -53,5 +53,12 @@ describe("VurderingArtikkel13_x_Vedtak", () => {
   it("snapshot test", () => {
     const { container } = renderWithProviders(<WrappedVurderingArtikkel13_x_vedtak {...props} />);
     expect(container).toMatchSnapshot();
+  });
+
+  it("viser ikke lovvalgsperiode når den velges i periodesteget", () => {
+    renderWithProviders(<WrappedVurderingArtikkel13_x_vedtak {...props} visPeriode={false} />);
+
+    expect(screen.queryByText("Lovvalgsperiode")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lovvalget innvilges for en kortere periode")).not.toBeInTheDocument();
   });
 });

@@ -1,0 +1,93 @@
+import { expect, Locator, Page } from "@playwright/test";
+import { UI_TEXTS } from "../../config/ui-texts";
+
+/**
+ * Page Object for stegflyten i EU/EØS Arbeid i flere land (artikkel 13), fra Inngang til vedtak.
+ */
+export class EosArbeidFlereLandPage {
+  constructor(readonly page: Page) {}
+
+  private get aktivtSteg(): Locator {
+    return this.page.locator(".stegFane--aktiv");
+  }
+
+  async goto(url: string): Promise<void> {
+    await this.page.goto(url);
+    await expect(this.page.locator(".informasjonlinje"), "Fant ikke behandlingssiden").toBeVisible();
+  }
+
+  async verifiserStegTittel(tittel: string): Promise<void> {
+    await expect(this.aktivtSteg.locator("h1.stegvelgertittel"), "Feil steg-tittel").toHaveText(tittel);
+  }
+
+  async verifiserStegliste(forventedeSteg: string[]): Promise<void> {
+    await expect(this.page.locator(".stegIkon"), "Feil steg i stegvelgeren").toHaveText(forventedeSteg);
+  }
+
+  async bekreftOgFortsett(nesteStegTittel: string): Promise<void> {
+    const knapp = this.aktivtSteg.getByRole("button", { name: UI_TEXTS.BUTTONS.BEKREFT_OG_FORTSETT });
+    await expect(knapp, `"${UI_TEXTS.BUTTONS.BEKREFT_OG_FORTSETT}" er ikke aktiv`).toBeEnabled();
+    await knapp.click();
+    await this.verifiserStegTittel(nesteStegTittel);
+  }
+
+  async velgAktivitetINorge(valg: "25% eller mer" | "Mindre enn 25%"): Promise<void> {
+    await this.aktivtSteg.getByRole("radio", { name: valg }).check();
+  }
+
+  async verifiserTekst(tekst: string): Promise<void> {
+    await expect(this.aktivtSteg.getByText(tekst, { exact: true }), `Fant ikke "${tekst}"`).toBeVisible();
+  }
+
+  async verifiserIkkeTekst(tekst: string): Promise<void> {
+    await expect(this.aktivtSteg.getByText(tekst, { exact: true }), `"${tekst}" skal ikke vises`).toHaveCount(0);
+  }
+
+  async leggInnArbeidsinntektIkkeSkattepliktig(bruttoinntekt: string): Promise<void> {
+    await this.aktivtSteg
+      .getByRole("radiogroup", { name: "Skattepliktig" })
+      .getByRole("radio", { name: "Nei" })
+      .check();
+    await this.aktivtSteg.getByRole("combobox", { name: "Inntektskilde" }).selectOption({ label: "Arbeidsinntekt" });
+    const felt = this.aktivtSteg.getByRole("textbox", { name: "Bruttoinntekt" });
+    await felt.fill(bruttoinntekt);
+    await felt.press("Tab");
+    await expect(
+      this.aktivtSteg.getByRole("heading", { name: "Foreløpig beregnet trygdeavgift" }),
+      "Trygdeavgiften ble ikke beregnet",
+    ).toBeVisible();
+  }
+
+  async verifiserBeregnetAvgift(rad: string): Promise<void> {
+    await expect(this.aktivtSteg.getByRole("row", { name: rad }), "Fant ikke beregnet trygdeavgift").toBeVisible();
+  }
+
+  async gåTilSteg(steg: string): Promise<void> {
+    await this.page.locator(".stegIkon").filter({ hasText: steg }).click();
+  }
+
+  async verifiserValgForKorterePeriode(): Promise<void> {
+    await expect(
+      this.aktivtSteg.getByRole("checkbox", { name: /Lovvalget innvilges for en kortere periode/ }),
+      "Fant ikke valget for kortere periode",
+    ).toBeVisible();
+  }
+
+  async verifiserMenypunkt(navn: string, synlig: boolean): Promise<void> {
+    const menypunkt = this.page.locator(".menypanel").getByText(navn, { exact: true });
+    await expect(menypunkt, `Menypunktet "${navn}" ${synlig ? "mangler" : "skal ikke vises"}`).toHaveCount(
+      synlig ? 1 : 0,
+    );
+  }
+
+  async skrivBegrunnelse(tekst: string): Promise<void> {
+    await this.aktivtSteg.getByRole("textbox", { name: "Fritekst til begrunnelse" }).fill(tekst);
+  }
+
+  async fattVedtak(): Promise<void> {
+    const knapp = this.aktivtSteg.getByRole("button", { name: "Fatt vedtak" });
+    await expect(knapp, `"Fatt vedtak" er ikke aktiv`).toBeEnabled();
+    await knapp.click();
+    await expect(this.page.getByRole("heading", { name: UI_TEXTS.HEADINGS.MINE_OPPGAVER })).toBeVisible();
+  }
+}

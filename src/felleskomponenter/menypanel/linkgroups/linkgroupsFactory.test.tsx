@@ -44,7 +44,7 @@ vi.mock("../../../url", () => ({
   skalViseIngenFlyt: () => false,
 }));
 
-const { UTSENDT_ARBEIDSTAKER, BESLUTNING_LOVVALG_NORGE, YRKESAKTIV, PENSJONIST, IKKE_YRKESAKTIV } =
+const { UTSENDT_ARBEIDSTAKER, BESLUTNING_LOVVALG_NORGE, YRKESAKTIV, PENSJONIST, IKKE_YRKESAKTIV, ARBEID_FLERE_LAND } =
   MKV.Koder.behandlinger.behandlingstema;
 
 const { ÅRSAVREGNING, SØKNAD } = MKV.Koder.behandlinger.behandlingstyper;
@@ -71,6 +71,7 @@ type ConfigOverrides = {
   kunFullmektig?: boolean;
   erPensjonistToggleEnabled?: boolean;
   erPensjonistEØSToggleEnabled?: boolean;
+  visFakturainformasjonForArtikkel13?: boolean;
 };
 
 const createConfig = (overrides: ConfigOverrides = {}) => {
@@ -96,6 +97,24 @@ describe("LinkGroupsFactory", () => {
   beforeEach(() => {
     useFeatureToggleMock.mockReset();
     useFeatureToggleMock.mockReturnValue(false);
+  });
+
+  describe("Fakturainformasjon-menypunkt", () => {
+    it("inkluderes for ARBEID_FLERE_LAND når periode- og trygdeavgiftsteget vises", () => {
+      const config = createConfig({
+        behandlingstema: ARBEID_FLERE_LAND,
+        visFakturainformasjonForArtikkel13: true,
+      });
+      expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).toContain("Fakturainformasjon");
+    });
+
+    it("inkluderes IKKE for ARBEID_FLERE_LAND når periode- og trygdeavgiftsteget ikke vises", () => {
+      const config = createConfig({
+        behandlingstema: ARBEID_FLERE_LAND,
+        visFakturainformasjonForArtikkel13: false,
+      });
+      expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).not.toContain("Fakturainformasjon");
+    });
   });
 
   describe("ved årsavregning", () => {

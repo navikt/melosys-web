@@ -137,6 +137,17 @@ describe("Trygdeavgift steg-klasse", () => {
 
       expect(nesteSteg).toBe(undefined);
     });
+
+    it("går til artikkel 13-vedtak i arbeid i flere land", () => {
+      const propsLight = createMockPropsLight({
+        erSoknadArbeidFlereLand: true,
+        lovvalgsbestemmelse: "FO_883_2004_ART13_3",
+      });
+      const trygdeavgift = new Trygdeavgift(propsLight, 6);
+      (trygdeavgift.handlers as any).oppdaterStatus(true);
+
+      expect(trygdeavgift.nesteSteg()).toBe(STEG.ARTIKKEL_13_3_VEDTAK);
+    });
   });
 
   describe("handlers", () => {

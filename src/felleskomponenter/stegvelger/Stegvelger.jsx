@@ -38,6 +38,8 @@ import { Feilmeldinger } from "../feilmeldinger";
 import { Innsynsmelding, NyVurderingMelding, StatsborgerskapFeil, UlikPeriodeMelding } from "../alertmeldinger";
 import { AvklartefaktaStore, EnkelDataStore, StegStoreTyper, VilkaarStore } from "./StegState";
 import "./stegvelger.less";
+import { erFeatureToggleEnabled } from "../../featuretoggle";
+import { MELOSYS_ARTIKKEL_13_FORSKUDDSFAKTURERING } from "../../featuretoggle/toggleNavn";
 
 const byggStegStores = () => ({
   [StegStoreTyper.Anmodningsperiodersvar]: new EnkelDataStore(),
@@ -506,6 +508,7 @@ class Stegvelger extends Component {
       art11_4_2eller13_4_2: props.art11_4_2eller13_4_2,
       oppsummering: props.oppsummering,
       harTrygdeavgiftperiode,
+      artikkel13ForskuddsfaktureringToggleEnabled: props.artikkel13ForskuddsfaktureringToggleEnabled,
     };
 
     const stegMotor = new StegMotor(propsLight, props.stegMap, props.forsteSteg);
@@ -691,6 +694,7 @@ Stegvelger.propTypes = {
   lagreVilkarHandler: PT.func,
   lagreAvklartefaktaHandler: PT.func.isRequired,
   lagreLovvalgsperioderHandler: PT.func,
+  artikkel13ForskuddsfaktureringToggleEnabled: PT.bool,
   lagreAllData: PT.func.isRequired,
   hentMedlemsPerioder: PT.func.isRequired,
   mottatteOpplysningerFeilmeldinger: PT.object.isRequired,
@@ -843,6 +847,7 @@ const mapStateToProps = (state) => ({
   soknadsperiode: mottatteOpplysningerSelectors.PeriodeSelector(state),
   feilmeldinger: feiletResponsSelectors.FeilmeldingerSelector(state),
   kontrollfeil: kontrollSelectors.KontrollFeilSelector(state),
+  artikkel13ForskuddsfaktureringToggleEnabled: erFeatureToggleEnabled(MELOSYS_ARTIKKEL_13_FORSKUDDSFAKTURERING, state),
 });
 
 /* eslint no-alert:off */

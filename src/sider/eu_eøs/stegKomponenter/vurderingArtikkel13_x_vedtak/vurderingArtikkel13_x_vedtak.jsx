@@ -25,6 +25,9 @@ import { formOperations } from "../../../../ducks/form";
 import { vedtakOperations } from "../../../../ducks/vedtak";
 
 import { lagYupToReduxformErrorMapper } from "../../../../yup";
+import { skalVisePeriodeOgTrygdeavgiftForArtikkel13 } from "../../saksbehandling/stegMap/artikkel13Flyt";
+import { erFeatureToggleEnabled } from "../../../../featuretoggle";
+import { MELOSYS_ARTIKKEL_13_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
 import VurderingArtikkel13_x_vedtakSchema from "./vurderingArtikkel13_x_vedtakSchema";
 import "./vurderingArtikkel13_x_vedtak.less";
 
@@ -50,6 +53,7 @@ export function VurderingArtikkel13_x_vedtak({
   validerMottatteOpplysninger,
   fattVedtak,
   mottatteOpplysningerStatus,
+  visPeriode = true,
 }) {
   const [vedtakPending, setVedtakPending] = useState(false);
 
@@ -93,7 +97,7 @@ export function VurderingArtikkel13_x_vedtak({
   };
 
   useEffect(() => {
-    if (!redigerbart) return;
+    if (!redigerbart || !visPeriode) return;
     const isoTomDato = Utils.dato.formatterDatoTilISO(formValues.tomDato, null);
     if (isoTomDato) {
       oppdaterLovvalgsperiode(lovvalgsperiode.fomDato, isoTomDato);
@@ -169,7 +173,7 @@ export function VurderingArtikkel13_x_vedtak({
       <Nav.Heading level="1" className="stegvelgertittel">
         {overskrift}
       </Nav.Heading>
-      {redigerbart && (
+      {redigerbart && visPeriode && (
         <>
           <Nav.BodyLong weight="semibold" size="small" className="undertittel">
             Lovvalgsperiode
@@ -181,21 +185,23 @@ export function VurderingArtikkel13_x_vedtak({
           </Nav.Row>
         </>
       )}
-      <Skjema.PeriodeForkorter
-        redigerbart={redigerbart}
-        fomRedigerbar
-        checkboxClassName="forkortLovvalgsperiode"
-        checkboxLabel="Lovvalget innvilges for en kortere periode"
-        checkboxFeltnavn="forkortLovvalgsperiode"
-        onUncheck={gjenopprettOpprinneligLovvalgsperiode}
-        forkortPeriode={formValues.forkortLovvalgsperiode}
-        fomLabel="Startdato"
-        fomFeltNavn="fomDato"
-        minDate={Utils.dato.isoStringTilDate(soknadsperiode.fom)}
-        maxDate={Utils.dato.isoStringTilDate(soknadsperiode.tom)}
-        tomLabel="Sluttdato"
-        tomFeltNavn="tomDato"
-      />
+      {visPeriode && (
+        <Skjema.PeriodeForkorter
+          redigerbart={redigerbart}
+          fomRedigerbar
+          checkboxClassName="forkortLovvalgsperiode"
+          checkboxLabel="Lovvalget innvilges for en kortere periode"
+          checkboxFeltnavn="forkortLovvalgsperiode"
+          onUncheck={gjenopprettOpprinneligLovvalgsperiode}
+          forkortPeriode={formValues.forkortLovvalgsperiode}
+          fomLabel="Startdato"
+          fomFeltNavn="fomDato"
+          minDate={Utils.dato.isoStringTilDate(soknadsperiode.fom)}
+          maxDate={Utils.dato.isoStringTilDate(soknadsperiode.tom)}
+          tomLabel="Sluttdato"
+          tomFeltNavn="tomDato"
+        />
+      )}
       {erNyVurdering && <Skjema.Vedtakstype redigerbart={redigerbart} />}
       <Nav.Row className="fritekst">
         <Nav.Column xs="8">
@@ -288,6 +294,7 @@ VurderingArtikkel13_x_vedtak.propTypes = {
   validerMottatteOpplysninger: PT.func.isRequired,
   fattVedtak: PT.func.isRequired,
   mottatteOpplysningerStatus: PT.string.isRequired,
+  visPeriode: PT.bool,
 };
 
 const mapStateToProps = (state) => {
@@ -295,9 +302,18 @@ const mapStateToProps = (state) => {
   const erLovvalgsperiodeForkortet = () =>
     Utils.dato.datoDiffPure(mottatteOpplysningerSelectors.PeriodeSelector(state).tom, lovvalgsperiodeTom, "days") !== 0;
 
-  const forkortLovvalgsperiode = lovvalgsperiodeTom === null ? false : erLovvalgsperiodeForkortet();
+  const visPeriode = !skalVisePeriodeOgTrygdeavgiftForArtikkel13({
+    artikkel13ForskuddsfaktureringToggleEnabled: erFeatureToggleEnabled(
+      MELOSYS_ARTIKKEL_13_FORSKUDDSFAKTURERING,
+      state,
+    ),
+    generiskStegRedigerbart: redigerbartSelectors.GeneriskStegRedigerbartSelector(state),
+    oppsummering: behandlingerSelectors.OppsummeringSelector(state),
+  });
+  const forkortLovvalgsperiode = visPeriode && lovvalgsperiodeTom !== null && erLovvalgsperiodeForkortet();
 
   return {
+    visPeriode,
     behandlingstype: behandlingerSelectors.BehandlingstypeKodeSelector(state),
     redigerbart: redigerbartSelectors.RedigerbartSelector(state),
     behandlingID: behandlingerSelectors.BehandlingIDSelector(state),
