@@ -1,4 +1,6 @@
-import * as Skjema from "../../../../felleskomponenter/skjema";
+import { useWatch } from "react-hook-form";
+
+import * as Forms from "../../../../felleskomponenter/forms";
 import * as Nav from "../../../../navFrontend";
 import * as KV from "../../../../kodeverk";
 
@@ -6,26 +8,23 @@ import MKV from "../../../../melosyskodeverk";
 import { sorterLandOgGjørOmTilStoreForbokstaver } from "../../../../utils/land";
 
 interface AvsenderUtenlandskTrygdemyndighetProps {
-  utenlandskTrygdemyndighetLandkode?: string;
   fullmektigLandEndret: (landkode: string) => void;
 }
 
-function AvsenderUtenlandskTrygdemyndighet({
-  utenlandskTrygdemyndighetLandkode,
-  fullmektigLandEndret,
-}: AvsenderUtenlandskTrygdemyndighetProps) {
-  const landkoderTilUtenlandskTrygdemyndighet = sorterLandOgGjørOmTilStoreForbokstaver(
-    MKV.Kodekombinasjoner.unikeAvtaleland,
-  );
+const landkoderTilUtenlandskTrygdemyndighet = sorterLandOgGjørOmTilStoreForbokstaver(
+  MKV.Kodekombinasjoner.unikeAvtaleland,
+);
+
+function AvsenderUtenlandskTrygdemyndighet({ fullmektigLandEndret }: AvsenderUtenlandskTrygdemyndighetProps) {
+  const utenlandskTrygdemyndighetLandkode = useWatch({ name: "utenlandskTrygdemyndighetLandkode" });
 
   return (
     <div className="avsender">
-      <Skjema.LandVelger
-        feltNavn="utenlandskTrygdemyndighetLandkode"
+      <Forms.LandVelger
+        name="utenlandskTrygdemyndighetLandkode"
         label="Land"
         onChange={fullmektigLandEndret}
         className="avsender__input"
-        bredde="XL"
         landkoder={landkoderTilUtenlandskTrygdemyndighet}
       />
       <div className="avsender__navn">

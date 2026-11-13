@@ -1,43 +1,22 @@
-import { formValueSelector } from "redux-form";
-import { RootState } from "AppTypes";
-import { connect, ConnectedProps } from "react-redux";
+import { useWatch } from "react-hook-form";
 
-import * as Skjema from "../../../../felleskomponenter/skjema";
-import * as KV from "../../../../kodeverk";
-import * as Utils from "../../../../utils";
+import * as Forms from "../../../../felleskomponenter/forms";
 import * as Nav from "../../../../navFrontend";
 
-const journalforingFormValueSelector = formValueSelector<KV.Form.SoknadFormData>(KV.Form.JOURNALFORING);
-
-const mapStateToProps = (state: RootState) => ({
-  avsenderNavn: journalforingFormValueSelector(state, "avsenderNavn"),
-});
-
-const connector = connect(mapStateToProps);
-type PropsFromRedux = ConnectedProps<typeof connector>;
-
-type AvsenderAnnenPersonEllerVirksomhetProps = PropsFromRedux & {
+interface AvsenderAnnenPersonEllerVirksomhetProps {
   hentOgVisAvsender: (ident: string) => void;
-};
+}
 
-function AvsenderAnnenPersonEllerVirksomhet({
-  hentOgVisAvsender,
-  avsenderNavn,
-}: AvsenderAnnenPersonEllerVirksomhetProps) {
-  const IDFeltTastOppHandler = async (sokStreng: string) => {
-    if (Utils.organisasjon.erOrgnrGyldig(sokStreng) || Utils.person.erGyldigFnrEllerDnr(sokStreng)) {
-      hentOgVisAvsender(sokStreng);
-    }
-  };
+function AvsenderAnnenPersonEllerVirksomhet({ hentOgVisAvsender }: AvsenderAnnenPersonEllerVirksomhetProps) {
+  const avsenderNavn = useWatch({ name: "avsenderNavn" });
 
   return (
     <div className="avsender">
-      <Skjema.FellesInputFnrDnrOrgnrSaksnr
-        feltNavn="avsenderID"
+      <Forms.FellesInputFnrDnrOrgnrSaksnr
+        name="avsenderID"
         label="F.nr./d-nr. eller org.nr."
-        onChange={IDFeltTastOppHandler}
+        onChange={hentOgVisAvsender}
         className="avsender__input"
-        bredde="L"
       />
       <div className="avsender__navn">
         <Nav.BodyLong weight="semibold" size="small" className="avsender__navn__label">
@@ -49,4 +28,4 @@ function AvsenderAnnenPersonEllerVirksomhet({
   );
 }
 
-export default connector(AvsenderAnnenPersonEllerVirksomhet);
+export default AvsenderAnnenPersonEllerVirksomhet;

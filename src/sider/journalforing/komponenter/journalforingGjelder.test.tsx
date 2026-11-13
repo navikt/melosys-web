@@ -1,111 +1,106 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { FieldValues, FormProvider, useForm, UseFormReturn, useWatch } from "react-hook-form";
+
 import MKV from "../../../melosyskodeverk";
 import * as KV from "../../../kodeverk";
-
-const { BRUKER, VIRKSOMHET } = MKV.Koder.aktoersroller;
-
-vi.mock("react-redux", () => ({
-  connect: () => (comp: any) => comp,
-}));
-
-vi.mock("redux-form", () => ({
-  change: vi.fn(),
-}));
-
-vi.mock("../../../resources/images", () => ({
-  FindAccount: () => <span>ikon</span>,
-}));
-
-vi.mock("../../../navFrontend", () => ({
-  RadioGroup: ({ children, legend }: any) => (
-    <fieldset>
-      <legend>{legend}</legend>
-      {children}
-    </fieldset>
-  ),
-  Radio: ({ children, value }: any) => (
-    <label>
-      <input type="radio" value={value} readOnly />
-      {children}
-    </label>
-  ),
-}));
-
-vi.mock("@navikt/ds-react", () => ({
-  HStack: ({ children }: any) => <div>{children}</div>,
-}));
-
-vi.mock("./komponent", () => ({
-  default: ({ tittel, innhold }: any) => (
-    <div>
-      <h2>{tittel}</h2>
-      {innhold}
-    </div>
-  ),
-}));
-
-vi.mock("../../../felleskomponenter/enkelNavBox", () => ({
-  EnkelNavBox: ({ children }: any) => <div>{children}</div>,
-}));
-
-vi.mock("../../../ducks/form", () => ({
-  formSelectors: {
-    JournalforingFormSelector: () => ({ values: {} }),
-  },
-}));
-
-vi.mock("../../../ducks/journalforing", () => ({
-  journalforingSelectors: {
-    BrukerIDSelector: () => "123",
-    VirksomhetOrgnrSelector: () => "987654321",
-  },
-}));
-
 import JournalforingGjelder from "./journalforingGjelder";
 
-const Component = JournalforingGjelder as any;
+const { BRUKER, VIRKSOMHET } = MKV.Koder.aktoersroller;
+const brukerTerm = KV.kodeTilTerm(BRUKER, MKV.KTObjects.aktoersroller);
+const virksomhetTerm = KV.kodeTilTerm(VIRKSOMHET, MKV.KTObjects.aktoersroller);
+
+let form: UseFormReturn<FieldValues>;
+
+function Hovedpart() {
+  const hovedpart = useWatch({ name: "hovedpart" });
+  return <JournalforingGjelder hovedpart={hovedpart} journalpostBrukerID="123" journalpostVirksomhetOrgnr="987" />;
+}
+
+function TestWrapper({ defaultValues }: { defaultValues: FieldValues }) {
+  const methods = useForm({ defaultValues });
+  form = methods;
+  return (
+    <FormProvider {...methods}>
+      <Hovedpart />
+    </FormProvider>
+  );
+}
+
+const startverdier = {
+  hovedpart: BRUKER,
+  brukerID: "123",
+  brukerNavn: "Ola Nordmann",
+  virksomhetOrgnr: null,
+  virksomhetNavn: null,
+  sakstype: "EU_EOS",
+  sakstema: "MEDLEMSKAP_LOVVALG",
+  behandlingstema: "YRKESAKTIV",
+  behandlingstype: "FØRSTEGANG",
+  avsenderID: "123",
+  avsenderNavn: "Ola Nordmann",
+  avsenderType: MKV.Koder.avsendertyper.PERSON,
+};
 
 describe("JournalforingGjelder", () => {
   it("rendrer tittel", () => {
-    render(
-      <Component
-        journalforingGjelder={BRUKER}
-        oppdaterFelt={vi.fn()}
-        journalpostBrukerID="123"
-        journalpostVirksomhetOrgnr="987"
-      />,
-    );
-    expect(screen.getByText("Hvem skal dokumentet journalføres på?")).toBeDefined();
+    render(<TestWrapper defaultValues={startverdier} />);
+    expect(screen.getByText("Hvem skal dokumentet journalføres på?")).toBeInTheDocument();
   });
 
-  it("viser MKV-baserte radioknapper for BRUKER og VIRKSOMHET", () => {
-    render(
-      <Component
-        journalforingGjelder={BRUKER}
-        oppdaterFelt={vi.fn()}
-        journalpostBrukerID="123"
-        journalpostVirksomhetOrgnr="987"
-      />,
-    );
-    const brukerTerm = KV.kodeTilTerm(BRUKER, MKV.KTObjects.aktoersroller);
-    const virksomhetTerm = KV.kodeTilTerm(VIRKSOMHET, MKV.KTObjects.aktoersroller);
-    expect(screen.getByText(brukerTerm)).toBeDefined();
-    expect(screen.getByText(virksomhetTerm)).toBeDefined();
+  it("viser radioknapper for BRUKER og VIRKSOMHET med verdien fra skjemaet valgt", () => {
+    render(<TestWrapper defaultValues={startverdier} />);
+    expect(screen.getByLabelText(brukerTerm)).toHaveAttribute("value", BRUKER);
+    expect(screen.getByLabelText(virksomhetTerm)).toHaveAttribute("value", VIRKSOMHET);
+    expect(screen.getByLabelText(brukerTerm)).toBeChecked();
   });
 
-  it("har radio-inputs med korrekte MKV-verdier", () => {
-    const { container } = render(
-      <Component
-        journalforingGjelder={BRUKER}
-        oppdaterFelt={vi.fn()}
-        journalpostBrukerID="123"
-        journalpostVirksomhetOrgnr="987"
+  it("bytte til virksomhet nullstiller sak og avsender og henter orgnr fra journalposten", async () => {
+    render(<TestWrapper defaultValues={startverdier} />);
+
+    await userEvent.click(screen.getByLabelText(virksomhetTerm));
+
+    expect(screen.getByLabelText(virksomhetTerm)).toBeChecked();
+    expect(form.getValues()).toEqual({
+      ...startverdier,
+      hovedpart: VIRKSOMHET,
+      brukerID: null,
+      brukerNavn: null,
+      virksomhetOrgnr: "987",
+      virksomhetNavn: null,
+      sakstype: null,
+      sakstema: null,
+      behandlingstema: null,
+      behandlingstype: null,
+      avsenderID: null,
+      avsenderNavn: null,
+      avsenderType: null,
+    });
+  });
+
+  it("bytte til bruker henter brukerID fra journalposten og nullstiller virksomhet", async () => {
+    render(
+      <TestWrapper
+        defaultValues={{
+          ...startverdier,
+          hovedpart: VIRKSOMHET,
+          brukerID: null,
+          virksomhetOrgnr: "555",
+          virksomhetNavn: "AS",
+        }}
       />,
     );
-    const radios = container.querySelectorAll("input[type='radio']");
-    const values = Array.from(radios).map((r) => r.getAttribute("value"));
-    expect(values).toContain(BRUKER);
-    expect(values).toContain(VIRKSOMHET);
+
+    await userEvent.click(screen.getByLabelText(brukerTerm));
+
+    expect(form.getValues()).toMatchObject({
+      hovedpart: BRUKER,
+      brukerID: "123",
+      virksomhetOrgnr: null,
+      virksomhetNavn: null,
+      sakstype: null,
+      avsenderType: null,
+    });
   });
 });

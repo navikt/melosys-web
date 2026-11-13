@@ -7,6 +7,7 @@ import MultiSelect from "./multiselect";
 import RadioGroup from "./radiogroup";
 import CustomRadioPanelGruppe from "./customRadioPanelGruppe";
 import FellesInputFnrDnrOrgnrSaksnr from "./fellesInputFnrDnrOrgnrSaksnr";
+import LandVelger from "./landVelger";
 
 export {
   Datovelger,
@@ -18,4 +19,5 @@ export {
   RadioGroup,
   CustomRadioPanelGruppe,
   FellesInputFnrDnrOrgnrSaksnr,
+  LandVelger,
 };

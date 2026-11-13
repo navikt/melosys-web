@@ -45,6 +45,7 @@ type CheckboxProps<TFieldValues extends FieldValues = FieldValues> = CheckboxCom
 function Checkbox<TFieldValues extends FieldValues = FieldValues>({
   name,
   control,
+  shouldUnregister,
   checked,
   feil,
   ...rest
@@ -53,6 +54,7 @@ function Checkbox<TFieldValues extends FieldValues = FieldValues>({
     <Controller<TFieldValues>
       name={name}
       control={control}
+      shouldUnregister={shouldUnregister}
       render={({ field, formState }) => (
         <InnerCheckboxComponent
           {...field}

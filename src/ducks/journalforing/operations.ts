@@ -9,11 +9,10 @@
 
 import { ThunkAction } from "redux-thunk";
 import { AnyAction } from "redux";
-import { change } from "redux-form";
 import { KTObject } from "@navikt/melosys-kodeverk";
 import { doThenDispatch } from "../../services/utils";
 import * as Api from "../../services/api";
-import type { FeltNavn, Sak } from "./types";
+import type { Sak } from "./types";
 import * as Types from "./types";
 import * as Actions from "./actions";
 import { MKVUtils } from "../../melosyskodeverk";
@@ -21,7 +20,7 @@ import MKV from "../../melosyskodeverk/index.js";
 import type { RootState } from "AppTypes";
 import type { Anmodningsperiode } from "../../services/modules/anmodningsperioder";
 
-export interface PrepareKnyttTilSakFormResult {
+export interface KnyttTilSakData {
   muligeBehandlingstemaer: KTObject[];
   muligeBehandlingstyper: KTObject[];
   harBehandlingMedTrygdeavgift: boolean;
@@ -57,7 +56,7 @@ export async function hentKnyttTilSakData(
   sak: Sak,
   erJournalføring: boolean,
   journalforingGjelder: string,
-): Promise<PrepareKnyttTilSakFormResult & { verdier: KnyttTilSakVerdier }> {
+): Promise<KnyttTilSakData & { verdier: KnyttTilSakVerdier }> {
   const { behandlingOversikter, sakstype, sakstema, saksstatus } = sak;
   const sisteBehandling = behandlingOversikter[0];
 
@@ -176,43 +175,5 @@ export async function hentKnyttTilSakData(
     sisteBehandlingErPågåendeArtikkel16Sak,
     sisteBehandlingKanOpprettesAndregangsbehandlingPå,
     verdier,
-  };
-}
-
-/**
- * Forbereder skjema-data for "Knytt til sak" ved å hente alle nødvendige data
- * og sette form-verdier basert på business logic.
- *
- * Dette flytter business logic ut av komponenten og inn i Redux action creator,
- * noe som gir:
- * - Enveis dataflyt (Redux → Component)
- * - Testbar business logic utenfor React
- * - Ingen circular dependencies i useEffects
- * - Lettere å resonnere om
- *
- * @param sak - Saken som skal knyttes til
- * @param erJournalføring - Om dette er i journalføringskontekst
- * @param journalforingGjelder - Hvem journalføringen gjelder (bruker/virksomhet)
- * @param feltNavn - Form-feltnavn
- * @returns Metadata som komponenten trenger for rendering
- */
-export function prepareKnyttTilSakForm(
-  sak: Sak,
-  erJournalføring: boolean,
-  journalforingGjelder: string,
-  feltNavn: FeltNavn,
-): ThunkAction<Promise<PrepareKnyttTilSakFormResult>, RootState, unknown, AnyAction> {
-  return async (dispatch) => {
-    const { verdier, ...result } = await hentKnyttTilSakData(sak, erJournalføring, journalforingGjelder);
-    if ("behandlingstema" in verdier) {
-      dispatch(change(feltNavn.formNavn, feltNavn.behandlingstema, verdier.behandlingstema));
-    }
-    if ("opprettBehandling" in verdier) {
-      dispatch(change(feltNavn.formNavn, feltNavn.opprettBehandling, verdier.opprettBehandling));
-    }
-    if ("vurderDokument" in verdier) {
-      dispatch(change(feltNavn.formNavn, "vurderDokument", verdier.vurderDokument));
-    }
-    return result;
   };
 }

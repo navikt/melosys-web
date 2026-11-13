@@ -2,27 +2,26 @@ import { useEffect, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { KTObject } from "@navikt/melosys-kodeverk";
 
-import MKV from "../../../melosyskodeverk";
-import * as Forms from "../../forms";
-import * as Nav from "../../../navFrontend";
-import * as Api from "../../../services/api";
-import * as Utils from "../../../utils";
+import MKV from "../../melosyskodeverk";
+import * as Forms from "../forms";
+import * as Nav from "../../navFrontend";
+import * as Api from "../../services/api";
+import * as Utils from "../../utils";
+import * as KV from "../../kodeverk";
 
-import LabelMedHjelpetekst from "../../labelMedHjelpetekst";
-import { skalViseSoknadsperiodeOgLand } from "../opprettSak";
-import { useFeatureToggle } from "../../../featuretoggle";
-import { MELOSYS_PENSJONIST, MELOSYS_PENSJONIST_EØS } from "../../../featuretoggle/toggleNavn";
+import LabelMedHjelpetekst from "../labelMedHjelpetekst";
+import { skalViseSoknadsperiodeOgLand } from "./utils";
+import { useFeatureToggle } from "../../featuretoggle";
+import { MELOSYS_PENSJONIST, MELOSYS_PENSJONIST_EØS } from "../../featuretoggle/toggleNavn";
 
-import "../opprettSak.less";
+import "./opprettSak.less";
 
 const { FØRSTEGANG } = MKV.Koder.behandlinger.behandlingstyper;
 
 /** Feltene som avhenger av hverandre, i rekkefølge. Endres ett, nullstilles de etter. */
 const KASKADE = ["sakstype", "sakstema", "behandlingstema", "behandlingstype"] as const;
 
-/**
- * React-hook-form-utgave av OpprettSak for opprett ny sak. Må brukes inne i en FormProvider.
- */
+/** Må brukes inne i en FormProvider. */
 function OpprettSak() {
   const { setValue } = useFormContext();
   const [sakstype, sakstema, behandlingstema, behandlingstype, soknadsland, flereLandUkjentHvilke, hovedpart, fom] =
@@ -38,6 +37,14 @@ function OpprettSak() {
         "periodeFraOgMed",
       ],
     });
+  // Settes bare i journalføring, når avsender er en utenlandsk trygdemyndighet
+  const utenlandskTrygdemyndighetLandkode = useWatch({ name: "utenlandskTrygdemyndighetLandkode" });
+  const låsSakstype =
+    !!utenlandskTrygdemyndighetLandkode &&
+    !KV.erKodeIListe(
+      utenlandskTrygdemyndighetLandkode,
+      MKV.Kodekombinasjoner.landSomErTrygdeavtaleMyndighetslandOgEuEøsLand,
+    );
 
   const [sakstyper, setSakstyper] = useState<KTObject[]>([]);
   const [sakstemaer, setSakstemaer] = useState<KTObject[]>([]);
@@ -85,7 +92,7 @@ function OpprettSak() {
 
   return (
     <div className="opprettSak">
-      <Forms.Select name="sakstype" label="Sakstype" onChange={() => nullstillEtter("sakstype")}>
+      <Forms.Select name="sakstype" label="Sakstype" readOnly={låsSakstype} onChange={() => nullstillEtter("sakstype")}>
         {sakstyper.map((elem) => (
           <option key={elem.kode} value={elem.kode}>
             {elem.term}

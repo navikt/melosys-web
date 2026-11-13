@@ -1,134 +1,69 @@
 import { describe, expect, test } from "vitest";
-import type { ObjectSchema, ValidationError } from "yup";
+import type { ValidationError } from "yup";
 import { Dokument } from "../../../@types";
 import journalforingSchema from "./journalforingSchema";
 
 type HoveddokumentValues = Pick<Dokument, "tittel" | "logiskeVedlegg">;
 
 interface ValidationContext {
-  registeredFields: Record<string, boolean>;
-  journalforingKnappErTryktPå: boolean;
+  titlerUnderRedigering: string[];
 }
 
+/** Validerer bare hoveddokument, men med full sti slik at titlerUnderRedigering matcher som i skjemaet. */
+const validerHoveddokument = (hoveddokument: HoveddokumentValues, context: ValidationContext) =>
+  journalforingSchema.validateAt("hoveddokument", { hoveddokument }, { context, abortEarly: false });
+
+const hentFeilmeldinger = async (hoveddokument: HoveddokumentValues, context: ValidationContext) => {
+  try {
+    await validerHoveddokument(hoveddokument, context);
+    return [];
+  } catch (error) {
+    const validationError = error as ValidationError;
+    const feil = validationError.inner?.length ? validationError.inner : [validationError];
+    return feil.map((e) => {
+      const msg = e.message as unknown;
+      return typeof msg === "object" ? (msg as { melding: string }).melding : (msg as string);
+    });
+  }
+};
+
 describe("journalforingSchema - validering av dokumenttitler", () => {
-  // Vi tester kun hoveddokument-skjemaet direkte for å isolere testene
-  const getHoveddokumentSchema = (): ObjectSchema<HoveddokumentValues> => {
-    // Ekstraher hoveddokument-schemat fra journalforingSchema
-    return journalforingSchema.fields.hoveddokument as ObjectSchema<HoveddokumentValues>;
-  };
-
   test("skal feile når hoveddokument er under redigering og ikke lagret", async () => {
-    const values: HoveddokumentValues = {
-      tittel: "", // Tomt felt under redigering
-      logiskeVedlegg: [],
-    };
+    const feilmeldinger = await hentFeilmeldinger(
+      { tittel: "", logiskeVedlegg: [] },
+      { titlerUnderRedigering: ["hoveddokument.tittel"] },
+    );
 
-    const context: ValidationContext = {
-      registeredFields: {
-        tittel: true, // Feltet er registrert (under redigering) - bruker relativ path
-      },
-      journalforingKnappErTryktPå: true,
-    };
-    try {
-      await getHoveddokumentSchema().validate(values, { context, abortEarly: false });
-      expect.fail("Validering skulle ha feilet");
-    } catch (error) {
-      // Med abortEarly: false får vi alle feil i error.inner
-      const validationError = error as ValidationError;
-      const feilmeldinger = validationError.inner?.map((e) => {
-        const msg = (e as any).message;
-        return typeof msg === "object" ? msg.melding : msg;
-      }) || [
-        typeof (validationError as any).message === "object"
-          ? (validationError as any).message.melding
-          : validationError.message,
-      ];
-      const harRiktigFeilmelding = feilmeldinger.some((m) => m?.includes("Du må lagre tittel på hoveddokument"));
-      expect(harRiktigFeilmelding).toBe(true);
-    }
+    expect(feilmeldinger).toContain("Du må lagre tittel på hoveddokument");
   });
 
   test("skal feile når vedlegg er under redigering og ikke lagret", async () => {
-    const values: HoveddokumentValues = {
-      tittel: "Søknad om medlemskap",
-      logiskeVedlegg: [""], // Tomt vedlegg under redigering
-    };
+    const feilmeldinger = await hentFeilmeldinger(
+      { tittel: "Søknad om medlemskap", logiskeVedlegg: [""] },
+      { titlerUnderRedigering: ["hoveddokument.logiskeVedlegg[0]"] },
+    );
 
-    const context: ValidationContext = {
-      registeredFields: {
-        "logiskeVedlegg[0]": true, // Vedlegget er registrert (under redigering) - bruker relativ path
-      },
-      journalforingKnappErTryktPå: true,
-    };
-    try {
-      await getHoveddokumentSchema().validate(values, { context, abortEarly: false });
-      expect.fail("Validering skulle ha feilet");
-    } catch (error) {
-      // Med abortEarly: false får vi alle feil i error.inner
-      const validationError = error as ValidationError;
-      const feilmeldinger = validationError.inner?.map((e) => {
-        const msg = (e as any).message;
-        return typeof msg === "object" ? msg.melding : msg;
-      }) || [
-        typeof (validationError as any).message === "object"
-          ? (validationError as any).message.melding
-          : validationError.message,
-      ];
-      const harRiktigFeilmelding = feilmeldinger.some((m) => m?.includes("Du må lagre tittel på vedlegg"));
-      expect(harRiktigFeilmelding).toBe(true);
-    }
+    expect(feilmeldinger).toContain("Du må lagre tittel på vedlegg");
   });
 
   test("skal godta hoveddokument som ikke er under redigering", async () => {
-    const values: HoveddokumentValues = {
-      tittel: "Søknad om medlemskap",
-      logiskeVedlegg: [],
-    };
-
-    const context: ValidationContext = {
-      registeredFields: {}, // Ingen felt under redigering
-      journalforingKnappErTryktPå: true,
-    };
-
-    await expect(getHoveddokumentSchema().validate(values, { context })).resolves.toBeDefined();
+    await expect(
+      validerHoveddokument({ tittel: "Søknad om medlemskap", logiskeVedlegg: [] }, { titlerUnderRedigering: [] }),
+    ).resolves.toBeDefined();
   });
 
   test("skal godta vedlegg som ikke er under redigering", async () => {
-    const values: HoveddokumentValues = {
-      tittel: "Søknad om medlemskap",
-      logiskeVedlegg: ["Vedlegg 1", "Vedlegg 2"],
-    };
-
-    const context: ValidationContext = {
-      registeredFields: {}, // Ingen felt under redigering
-      journalforingKnappErTryktPå: true,
-    };
-
-    await expect(getHoveddokumentSchema().validate(values, { context })).resolves.toBeDefined();
+    await expect(
+      validerHoveddokument(
+        { tittel: "Søknad om medlemskap", logiskeVedlegg: ["Vedlegg 1", "Vedlegg 2"] },
+        { titlerUnderRedigering: [] },
+      ),
+    ).resolves.toBeDefined();
   });
 
-  test("skal godta tom tittel når journalforingKnappErTryktPå er false", async () => {
-    const values: HoveddokumentValues = {
-      tittel: "",
-      logiskeVedlegg: [],
-    };
+  test("skal kun kreve tittel, ikke lagring, når tom tittel ikke er under redigering", async () => {
+    const feilmeldinger = await hentFeilmeldinger({ tittel: "", logiskeVedlegg: [] }, { titlerUnderRedigering: [] });
 
-    const context: ValidationContext = {
-      registeredFields: {
-        tittel: true, // Bruker relativ path
-      },
-      journalforingKnappErTryktPå: false, // Brukeren har ikke trykt på journalføringsknappen
-    };
-
-    // required() vil fortsatt feile, men det er OK - vi tester bare erIkkeUnderRedigering her
-    try {
-      await getHoveddokumentSchema().validate(values, { context });
-    } catch (error) {
-      // required() feiler med "Velg dokumenttittel...", ikke "Du må lagre..."
-      const validationError = error as ValidationError;
-      const msg = (validationError as any).message;
-      const melding = typeof msg === "object" ? msg.melding : msg;
-      expect(melding).not.toContain("Du må lagre");
-    }
+    expect(feilmeldinger).toEqual(["Velg dokumenttittel fra listen eller skriv din egen"]);
   });
 });

@@ -1,119 +1,84 @@
-import { useEffect } from "react";
-import { connect, ConnectedProps } from "react-redux";
-import { getFormValues } from "redux-form";
-import { RootState } from "AppTypes";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import MKV from "../../../../melosyskodeverk";
-import * as Skjema from "../../../../felleskomponenter/skjema";
+import * as Forms from "../../../../felleskomponenter/forms";
 import * as Nav from "../../../../navFrontend";
 import * as KV from "../../../../kodeverk";
+import KontrollertRadioGroup from "../kontrollertRadioGroup";
 
-import { AvsenderUtenlandskTrygdemyndighet, AvsenderAnnenPersonEllerVirksomhet } from "./index";
+import AvsenderUtenlandskTrygdemyndighet from "./avsenderUtenlandskTrygdemyndighet";
+import AvsenderAnnenPersonEllerVirksomhet from "./avsenderAnnenPersonEllerVirksomhet";
 
 import "./avsender.less";
 
-const mapStateToProps = (state: RootState) => ({
-  formValues: getFormValues(KV.Form.JOURNALFORING)(state),
-});
-
-const connector = connect(mapStateToProps);
-type PropsFromRedux = ConnectedProps<typeof connector>;
-
-interface FormValuesProps {
-  avsenderID?: string;
-  avsenderType?: string;
-  utenlandskTrygdemyndighetLandkode?: string;
-}
-
-type AvsenderVelgerForBrukerProps = PropsFromRedux & {
-  kopierBrukerTilAvsender: () => void;
-  tomAvsender: () => void;
-  formValues: FormValuesProps;
-  settFeltInnhold: (felt: string, innhold: any) => void;
+interface AvsenderVelgerForBrukerProps {
   hentOgVisAvsender: (ident: string) => void;
   mottaksKanalErElektronisk: boolean;
-};
+}
 
-function AvsenderVelgerForBruker({
-  kopierBrukerTilAvsender,
-  tomAvsender,
-  formValues,
-  settFeltInnhold,
-  hentOgVisAvsender,
-  mottaksKanalErElektronisk,
-}: AvsenderVelgerForBrukerProps) {
-  const avsenderTypeEndret = (avsenderType: string) => {
-    if (avsenderType !== MKV.Koder.avsendertyper.UTENLANDSK_TRYGDEMYNDIGHET) {
-      settFeltInnhold("sakstype", null);
-      settFeltInnhold("utenlandskTrygdemyndighetLandkode", null);
+function AvsenderVelgerForBruker({ hentOgVisAvsender, mottaksKanalErElektronisk }: AvsenderVelgerForBrukerProps) {
+  const { setValue, getValues } = useFormContext();
+  const avsenderType = useWatch({ name: "avsenderType" });
+
+  const settAvsender = (avsenderID: string | null, avsenderNavn: string | null) => {
+    setValue("avsenderID", avsenderID);
+    setValue("avsenderNavn", avsenderNavn);
+  };
+
+  const avsenderTypeEndret = (nyAvsenderType: string) => {
+    if (nyAvsenderType !== MKV.Koder.avsendertyper.UTENLANDSK_TRYGDEMYNDIGHET) {
+      setValue("sakstype", null);
+      setValue("utenlandskTrygdemyndighetLandkode", null);
     }
-    switch (avsenderType) {
-      case MKV.Koder.avsendertyper.PERSON: {
-        kopierBrukerTilAvsender();
-        break;
-      }
-      case KV.AvsenderTyper.ANNEN_PERSON_ELLER_VIRKSOMHET:
-      case MKV.Koder.avsendertyper.ORGANISASJON:
-      case KV.AvsenderTyper.FRITEKST:
-      case MKV.Koder.avsendertyper.UTENLANDSK_TRYGDEMYNDIGHET: {
-        tomAvsender();
-        break;
-      }
-      default:
-        throw new Error("Ukjent avsenderType");
+    if (nyAvsenderType === MKV.Koder.avsendertyper.PERSON) {
+      settAvsender(getValues("brukerID"), getValues("brukerNavn"));
+    } else {
+      settAvsender(null, null);
     }
   };
 
-  useEffect(() => {
-    if (formValues.avsenderType) avsenderTypeEndret(formValues.avsenderType);
-  }, [formValues.avsenderType]);
-
   const fullmektigLandEndret = (landkode: string) => {
-    const avsenderNavn = landkode
-      ? `Trygdemyndighet i ${KV.kodeTilTerm(landkode, MKV.Kodekombinasjoner.unikeAvtaleland)}`
-      : null;
-
-    settFeltInnhold("avsenderID", landkode);
-    settFeltInnhold("avsenderNavn", avsenderNavn);
+    settAvsender(
+      landkode || null,
+      landkode ? `Trygdemyndighet i ${KV.kodeTilTerm(landkode, MKV.Kodekombinasjoner.unikeAvtaleland)}` : null,
+    );
     if (
       KV.erKodeIListe(landkode, MKV.KTObjects.trygdeavtale_myndighetsland) &&
       !KV.erKodeIListe(landkode, MKV.Kodekombinasjoner.landSomErTrygdeavtaleMyndighetslandOgEuEøsLand)
     ) {
-      settFeltInnhold("sakstype", MKV.Koder.sakstyper.TRYGDEAVTALE);
+      setValue("sakstype", MKV.Koder.sakstyper.TRYGDEAVTALE);
     }
     if (
       KV.erKodeIListe(landkode, MKV.KTObjects.landkoder) &&
       !KV.erKodeIListe(landkode, MKV.Kodekombinasjoner.landSomErTrygdeavtaleMyndighetslandOgEuEøsLand)
     ) {
-      settFeltInnhold("sakstype", MKV.Koder.sakstyper.EU_EOS);
+      setValue("sakstype", MKV.Koder.sakstyper.EU_EOS);
     }
   };
 
   return (
     <div>
-      <Skjema.RadioGroup
+      <KontrollertRadioGroup
         legend="Hvem er avsender?"
         name="avsenderType"
         size="medium"
         readOnly={mottaksKanalErElektronisk}
+        onChange={avsenderTypeEndret}
       >
         <Nav.Radio value={MKV.Koder.avsendertyper.PERSON}>Bruker</Nav.Radio>
         <Nav.Radio value={KV.AvsenderTyper.ANNEN_PERSON_ELLER_VIRKSOMHET}>Annen person eller virksomhet</Nav.Radio>
-        {formValues.avsenderType === KV.AvsenderTyper.ANNEN_PERSON_ELLER_VIRKSOMHET && (
+        {avsenderType === KV.AvsenderTyper.ANNEN_PERSON_ELLER_VIRKSOMHET && (
           <AvsenderAnnenPersonEllerVirksomhet hentOgVisAvsender={hentOgVisAvsender} />
         )}
         <Nav.Radio value={MKV.Koder.avsendertyper.UTENLANDSK_TRYGDEMYNDIGHET}>Utenlandsk trygdemyndighet</Nav.Radio>
-        {formValues.avsenderType === MKV.Koder.avsendertyper.UTENLANDSK_TRYGDEMYNDIGHET && (
-          <AvsenderUtenlandskTrygdemyndighet
-            utenlandskTrygdemyndighetLandkode={formValues.utenlandskTrygdemyndighetLandkode}
-            fullmektigLandEndret={fullmektigLandEndret}
-          />
+        {avsenderType === MKV.Koder.avsendertyper.UTENLANDSK_TRYGDEMYNDIGHET && (
+          <AvsenderUtenlandskTrygdemyndighet fullmektigLandEndret={fullmektigLandEndret} />
         )}
         <Nav.Radio value={KV.AvsenderTyper.FRITEKST}>Fritekst</Nav.Radio>
-        {formValues.avsenderType === KV.AvsenderTyper.FRITEKST && <Skjema.Input label="" feltNavn="avsenderNavn" />}
-      </Skjema.RadioGroup>
+        {avsenderType === KV.AvsenderTyper.FRITEKST && <Forms.Input label="" hideLabel name="avsenderNavn" />}
+      </KontrollertRadioGroup>
     </div>
   );
 }
 
-export default connect(mapStateToProps)(AvsenderVelgerForBruker);
+export default AvsenderVelgerForBruker;

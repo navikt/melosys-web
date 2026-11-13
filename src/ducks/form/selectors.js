@@ -84,11 +84,6 @@ export const Artikkel16MottaSvarFormSelector = createSelector(
   (artikkel16MottaSvar) => artikkel16MottaSvar,
 );
 
-export const JournalforingFormSelector = createSelector(
-  (state) => getFormState(state, KV.Form.JOURNALFORING, {}),
-  (journalforing) => journalforing,
-);
-
 export const MaritimtArbeidSelector = createSelector(
   (state) => SoknadFormSelector(state).values,
   (skjemaverdier) => [...skjemaverdier.arbeidsstedOffshore, ...skjemaverdier.arbeidsstedSkip],

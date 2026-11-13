@@ -26,6 +26,7 @@ type RadioProps<TFieldValues extends FieldValues = FieldValues> = RadioGroupComp
 function RadioGroup<TFieldValues extends FieldValues = FieldValues>({
   name,
   control,
+  shouldUnregister,
   legend,
   children,
   defaultValue,
@@ -37,6 +38,7 @@ function RadioGroup<TFieldValues extends FieldValues = FieldValues>({
     <Controller<TFieldValues>
       name={name}
       control={control}
+      shouldUnregister={shouldUnregister}
       render={({ field, formState }) => (
         <Nav.RadioGroup
           {...rest}

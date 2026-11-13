@@ -1,73 +1,59 @@
+import { useEffect } from "react";
+import { useFormContext } from "react-hook-form";
+
 import * as Nav from "../../../navFrontend";
 import * as KV from "../../../kodeverk";
 import MKV from "../../../melosyskodeverk";
 
-import { useEffect, useState } from "react";
-import * as Utils from "../../../utils";
+import KontrollertRadioGroup from "./kontrollertRadioGroup";
 
 const { BRUKER, AVSENDER, INGEN } = MKV.Koder.forvaltningsmeldingMottaker;
 
-interface AdresseOpplysning {
-  harBrukerAdresse: boolean | false;
-  harAvsenderAdresse: boolean | false;
+export interface AdresseOpplysninger {
+  harBrukerAdresse: boolean;
+  harAvsenderAdresse: boolean;
 }
 
 interface SendForvaltningsMeldingProps {
   avsenderType: string;
-  adresseOpplysninger: AdresseOpplysning;
-  settFeltInnhold: (felt: string, innhold: any) => void;
+  adresseOpplysninger: AdresseOpplysninger;
 }
 
-enum FeilmeldingTyper {
-  BRUKER_MANGLER_ADRESSE = "Avsender må enten registrere adresse i Folkeregisteret eller kontaktadresse via nav.no.",
-}
-
-function SendForvaltningsMelding({ avsenderType, adresseOpplysninger, settFeltInnhold }: SendForvaltningsMeldingProps) {
-  const [mottaker, setMottaker] = useState(adresseOpplysninger.harBrukerAdresse ? BRUKER : INGEN);
-  const [feilmeldinger, setFeilmeldinger] = useState<FeilmeldingTyper[]>([]);
+function SendForvaltningsMelding({ avsenderType, adresseOpplysninger }: SendForvaltningsMeldingProps) {
+  const { setValue } = useFormContext();
 
   useEffect(() => {
-    if (!adresseOpplysninger.harBrukerAdresse) {
-      setFeilmeldinger([FeilmeldingTyper.BRUKER_MANGLER_ADRESSE]);
-    }
-
-    settFeltInnhold("forvaltningsmeldingMottaker", mottaker);
-  }, [mottaker]);
+    setValue("forvaltningsmeldingMottaker", adresseOpplysninger.harBrukerAdresse ? BRUKER : INGEN);
+  }, []);
 
   return (
-    adresseOpplysninger && (
-      <div className="sendForvaltningsmelding">
-        <Nav.RadioGroup
-          onChange={setMottaker}
-          legend="Skal melding om saksbehandlingtid sendes automatisk?"
-          defaultValue={mottaker}
-          name="forvaltningsmeldingMottaker"
-        >
-          <Nav.Radio disabled={!adresseOpplysninger.harBrukerAdresse} value={BRUKER}>
-            Ja, melding skal sendes automatisk til <b>bruker</b>
+    <div className="sendForvaltningsmelding">
+      <KontrollertRadioGroup
+        name="forvaltningsmeldingMottaker"
+        legend="Skal melding om saksbehandlingtid sendes automatisk?"
+      >
+        <Nav.Radio disabled={!adresseOpplysninger.harBrukerAdresse} value={BRUKER}>
+          Ja, melding skal sendes automatisk til <b>bruker</b>
+        </Nav.Radio>
+        {avsenderType === KV.AvsenderTyper.ANNEN_PERSON_ELLER_VIRKSOMHET && (
+          <Nav.Radio disabled={!adresseOpplysninger.harAvsenderAdresse} value={AVSENDER}>
+            Ja, melding skal sendes automatisk til <b>avsender</b>
           </Nav.Radio>
-          {avsenderType === KV.AvsenderTyper.ANNEN_PERSON_ELLER_VIRKSOMHET ? (
-            <Nav.Radio disabled={!adresseOpplysninger.harAvsenderAdresse} value={AVSENDER}>
-              Ja, melding skal sendes automatisk til <b>avsender</b>
-            </Nav.Radio>
-          ) : null}
-          <Nav.Radio value={INGEN}>Nei, jeg vil sende melding senere eller behandle saken innen kort tid</Nav.Radio>
-        </Nav.RadioGroup>
-
-        {feilmeldinger.length > 0 && (
-          <Nav.Alert className="feilmelding" variant="warning">
-            <Nav.BodyLong weight="semibold" size="small">
-              Melding kan ikke sendes automatisk pga. manglende eller ugyldig adresse
-            </Nav.BodyLong>
-            <ul>
-              {feilmeldinger.map((feilmelding) => {
-                return <li key={Utils._uuid()}>{feilmelding}</li>;
-              })}
-            </ul>
-          </Nav.Alert>
         )}
-      </div>
-    )
+        <Nav.Radio value={INGEN}>Nei, jeg vil sende melding senere eller behandle saken innen kort tid</Nav.Radio>
+      </KontrollertRadioGroup>
+
+      {!adresseOpplysninger.harBrukerAdresse && (
+        <Nav.Alert className="feilmelding" variant="warning">
+          <Nav.BodyLong weight="semibold" size="small">
+            Melding kan ikke sendes automatisk pga. manglende eller ugyldig adresse
+          </Nav.BodyLong>
+          <ul>
+            <li>Avsender må enten registrere adresse i Folkeregisteret eller kontaktadresse via nav.no.</li>
+          </ul>
+        </Nav.Alert>
+      )}
+    </div>
   );
 }
 

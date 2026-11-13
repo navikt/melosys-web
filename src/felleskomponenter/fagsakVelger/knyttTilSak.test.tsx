@@ -1,11 +1,12 @@
+import { ComponentProps } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { FieldValues, FormProvider, useForm, UseFormReturn } from "react-hook-form";
 
-import { JournalforingValues } from "../../kodeverk/form";
 import MKV from "../../melosyskodeverk";
-import { KnyttTilSak, KnyttTilSakProps } from "./knyttTilSak";
-import { renderWithProvidersAsync } from "../../ducks/test-utils/renderWithProviders";
-import { reduxForm } from "redux-form";
+import KnyttTilSak from "./knyttTilSak";
+import { renderWithProviders } from "../../ducks/test-utils/renderWithProviders";
 
 const mocks = vi.hoisted(() => {
   return {
@@ -18,15 +19,62 @@ vi.mock("../../services/modules/anmodningsperioder", () => ({
   hent: () => Promise.resolve(mocks.hent()),
 }));
 vi.mock("../../services/modules/lovligekombinasjoner", () => ({
-  hentBehandlingstemaer: () => Promise.resolve([]),
+  hentBehandlingstemaer: () =>
+    Promise.resolve([
+      { kode: "YRKESAKTIV", term: "Yrkesaktiv" },
+      { kode: "PENSJONIST", term: "Pensjonist" },
+    ]),
   hentBehandlingstyperForKnyttTilSak: () => mocks.hentBehandlingstyperForKnyttTilSak(),
 }));
 vi.mock("../../services/modules/fagsaker/fagsak", () => ({
   hentTrygdeavgiftOppsummering: () => mocks.hentTrygdeavgiftOppsummering(),
 }));
 
+type Sak = ComponentProps<typeof KnyttTilSak>["sak"];
+type Behandling = Sak["behandlingOversikter"][number];
+
+const { AVSLUTTET, UNDER_BEHANDLING } = MKV.Koder.behandlinger.behandlingsstatus;
+const { ÅRSAVREGNING, NY_VURDERING, FØRSTEGANG } = MKV.Koder.behandlinger.behandlingstyper;
+const { YRKESAKTIV, PENSJONIST } = MKV.Koder.behandlinger.behandlingstema;
+
+const lagBehandling = (behandlingID: number, statuskode: string = AVSLUTTET): Behandling => ({
+  behandlingsstatus: { kode: statuskode, term: statuskode },
+  behandlingstype: { kode: FØRSTEGANG, term: "Førstegangsbehandling" },
+  behandlingstema: { kode: YRKESAKTIV, term: "Yrkesaktiv" },
+  behandlingID,
+  opprettetDato: "2024-01-01",
+  behandlingsresultattype: { kode: "", term: "" },
+  svarFrist: "",
+});
+
+let form: UseFormReturn<FieldValues>;
+
+interface TestWrapperProps {
+  sak: Sak;
+  erJournalføring?: boolean;
+  defaultValues?: FieldValues;
+}
+
+function TestWrapper({ sak, erJournalføring, defaultValues }: TestWrapperProps) {
+  const methods = useForm({ defaultValues });
+  form = methods;
+  return (
+    <FormProvider {...methods}>
+      <KnyttTilSak sak={sak} erJournalføring={erJournalføring} />
+    </FormProvider>
+  );
+}
+
+const ventPåLasting = () => waitFor(() => expect(screen.queryByTitle("Laster saksdata...")).not.toBeInTheDocument());
+
 describe("KnyttTilSak", () => {
-  let props: KnyttTilSakProps;
+  let props: TestWrapperProps & { sak: Sak; defaultValues: FieldValues };
+
+  const renderKnyttTilSak = async () => {
+    const result = renderWithProviders(<TestWrapper {...props} />);
+    await ventPåLasting();
+    return result;
+  };
 
   beforeEach(() => {
     props = {
@@ -44,29 +92,14 @@ describe("KnyttTilSak", () => {
           term: "Under behandling",
         },
         saksnummer: "123",
-        behandlingOversikter: [
-          {
-            behandlingsstatus: { kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET, term: "Avsluttet" },
-            behandlingstype: {
-              kode: MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG,
-              term: "Førstegangsbehandling",
-            },
-            behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV, term: "Yrkesaktiv" },
-            behandlingID: 1,
-            opprettetDato: "2024-01-01",
-            behandlingsresultattype: { kode: "", term: "" },
-            svarFrist: "",
-          },
-        ],
-      },
-      formValues: {
+        behandlingOversikter: [lagBehandling(1)],
+      } as Sak,
+      defaultValues: {
         opprettBehandling: null,
         behandlingstema: null,
         behandlingstype: null,
-        journalforingGjelder: MKV.Koder.aktoersroller.BRUKER,
+        hovedpart: MKV.Koder.aktoersroller.BRUKER,
       },
-      feltNavn: JournalforingValues,
-      changeField: vi.fn(),
       erJournalføring: true,
     };
     mocks.hent.mockReset();
@@ -74,68 +107,52 @@ describe("KnyttTilSak", () => {
     mocks.hentTrygdeavgiftOppsummering.mockReturnValue(Promise.resolve({ harBehandlingMedTrygdeavgift: false }));
   });
 
-  const WrappedKnyttTilSak = reduxForm({ form: "test" })(KnyttTilSak as any);
-
   it(`Vis komponent for knytte til eksisterende sak komponent og knapper for å opprette ny behandling dersom siste behandling er inaktiv`, async () => {
-    props.sak.behandlingOversikter[0].behandlingsstatus = {
-      kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET,
-      term: "Avsluttet",
-    };
-
-    await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
     expect(screen.getByText("Tidligere behandling er avsluttet.")).toBeInTheDocument();
     expect(screen.getByText("Velg hva du vil gjøre med dokumentet")).toBeInTheDocument();
-    const radiogruppe = screen.getByRole("radiogroup");
-    expect(radiogruppe).toBeInTheDocument();
+    const radiogruppe = screen.getAllByRole("radiogroup")[0];
     expect(within(radiogruppe).queryAllByRole("radio")).toHaveLength(2);
     expect(within(radiogruppe).getByLabelText("Opprett ny behandling")).toBeInTheDocument();
   });
 
-  it(`Ikke vis knytt til eksisterende sak komponent dersom siste behandling er aktiv`, () => {
-    props.sak.behandlingOversikter[0].behandlingsstatus = {
-      kode: MKV.Koder.behandlinger.behandlingsstatus.UNDER_BEHANDLING,
-      term: "Under behandling",
-    };
+  it(`Ikke vis knytt til eksisterende sak komponent dersom siste behandling er aktiv`, async () => {
+    props.sak.behandlingOversikter[0] = lagBehandling(1, UNDER_BEHANDLING);
 
-    renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
     expect(screen.queryByText("Velg hva du vil gjøre med dokumentet")).toBeNull();
-    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
   it(`Ikke vis knytt til eksisterende sak komponent dersom status er henlagt`, async () => {
     props.sak.saksstatus.kode = MKV.Koder.saksstatuser.HENLAGT;
     props.erJournalføring = false;
 
-    await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
     expect(screen.queryByText("Velg hva du vil gjøre med dokumentet")).toBeNull();
-    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.getByText(/Du kan ikke opprette en ny behandling/i)).toBeInTheDocument();
   });
 
   it(`Vis vurder dokument dersom man er i journalføring-kontekst`, async () => {
-    props.sak.behandlingOversikter[0].behandlingsstatus = {
-      kode: MKV.Koder.behandlinger.behandlingsstatus.UNDER_BEHANDLING,
-      term: "Under behandling",
-    };
+    props.sak.behandlingOversikter[0] = lagBehandling(1, UNDER_BEHANDLING);
     props.erJournalføring = true;
 
-    await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
     expect(screen.getByRole("checkbox")).toBeInTheDocument();
     expect(screen.getByText(`Oppdater behandlingsstatus til "Vurder dokument"`)).toBeInTheDocument();
+    expect(form.getValues("vurderDokument")).toBe(true);
   });
 
   it(`Ikke vis vurder dokument dersom man er i opprett ny sak/behandling-kontekst`, async () => {
-    props.sak.behandlingOversikter[0].behandlingsstatus = {
-      kode: MKV.Koder.behandlinger.behandlingsstatus.UNDER_BEHANDLING,
-      term: "Under behandling",
-    };
+    props.sak.behandlingOversikter[0] = lagBehandling(1, UNDER_BEHANDLING);
     props.erJournalføring = false;
 
-    await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByText(`Oppdater behandlingsstatus til "Vurder dokument"`)).toBeNull();
@@ -144,43 +161,33 @@ describe("KnyttTilSak", () => {
 
   it(`Vis varselmelding om anmodning om unntak dersom siste behandling er pågående artikkel 16 sak`, async () => {
     mocks.hent.mockReturnValueOnce({ anmodningsperioder: [{ sendtUtland: true }] });
-    props.sak.behandlingOversikter[0].behandlingsstatus = {
-      kode: MKV.Koder.behandlinger.behandlingsstatus.UNDER_BEHANDLING,
-      term: "Under behandling",
-    };
+    props.sak.behandlingOversikter[0] = lagBehandling(1, UNDER_BEHANDLING);
 
-    await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
-    await waitFor(() => expect(mocks.hent).toHaveBeenCalledOnce());
+    expect(mocks.hent).toHaveBeenCalledOnce();
     expect(screen.getByText(/Hvis du har mottatt svar på anmodning om unntak skal du/i)).toBeInTheDocument();
   });
 
   it(`Ikke vis varselmelding om anmodning om unntak dersom siste behandling er avsluttet artikkel 16 sak`, async () => {
     mocks.hent.mockReturnValueOnce({ anmodningsperioder: [{ sendtUtland: true }] });
-    props.sak.behandlingOversikter[0].behandlingsstatus = {
-      kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET,
-      term: "Avsluttet",
-    };
 
-    await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
-    await waitFor(() => expect(mocks.hent).toHaveBeenCalledOnce());
+    expect(mocks.hent).toHaveBeenCalledOnce();
     expect(screen.queryByText(/Hvis du har mottatt svar på anmodning om unntak skal du/i)).toBeNull();
     expect(screen.getByText("Tidligere behandling er avsluttet.")).toBeInTheDocument();
   });
 
   it("viser behandlingstypevalg når behandlingstema er valgt", async () => {
-    props.formValues.behandlingstema = "YRKESAKTIV";
-    props.formValues.opprettBehandling = true;
+    props.defaultValues.behandlingstema = YRKESAKTIV;
+    props.defaultValues.opprettBehandling = true;
 
-    await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
-    await waitFor(() => expect(mocks.hentBehandlingstyperForKnyttTilSak).toHaveBeenCalled());
-    expect(screen.getByText("Behandlingstype")).toBeInTheDocument();
-
+    expect(mocks.hentBehandlingstyperForKnyttTilSak).toHaveBeenCalled();
     const behandlingstypeGroup = screen.getByRole("radiogroup", { name: "Behandlingstype" });
-    const radioButtons = within(behandlingstypeGroup).getAllByRole("radio");
-    expect(radioButtons).toHaveLength(1);
+    expect(within(behandlingstypeGroup).getAllByRole("radio")).toHaveLength(1);
     expect(within(behandlingstypeGroup).getByLabelText("Årsavregning")).toBeInTheDocument();
   });
 
@@ -189,124 +196,60 @@ describe("KnyttTilSak", () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     mocks.hentBehandlingstyperForKnyttTilSak.mockRejectedValueOnce(new Error("API Error"));
-    props.formValues.behandlingstema = "YRKESAKTIV";
-    props.formValues.opprettBehandling = true;
+    props.defaultValues.behandlingstema = YRKESAKTIV;
+    props.defaultValues.opprettBehandling = true;
 
-    await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+    await renderKnyttTilSak();
 
-    await waitFor(() => {
-      expect(mocks.hentBehandlingstyperForKnyttTilSak).toHaveBeenCalled();
-      const behandlingstypeGroup = screen.queryByRole("group", { name: "Behandlingstype" });
-      if (behandlingstypeGroup) {
-        expect(within(behandlingstypeGroup).queryAllByRole("radio")).toHaveLength(0);
-      }
-    });
+    expect(mocks.hentBehandlingstyperForKnyttTilSak).toHaveBeenCalled();
+    const behandlingstypeGroup = screen.getByRole("radiogroup", { name: "Behandlingstype" });
+    expect(within(behandlingstypeGroup).queryAllByRole("radio")).toHaveLength(0);
 
-    // Restore console.error
     consoleSpy.mockRestore();
   });
 
   describe("State-håndtering ved saksbytting", () => {
     it("nullstiller behandlingstyper når man bytter til ny sak", async () => {
-      // Første sak med behandlingstyper
-      props.formValues.behandlingstema = "YRKESAKTIV";
-      props.formValues.opprettBehandling = true;
+      props.defaultValues.behandlingstema = YRKESAKTIV;
+      props.defaultValues.opprettBehandling = true;
 
-      const { rerender } = await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+      const { rerender } = await renderKnyttTilSak();
+      expect(screen.getByText("Årsavregning")).toBeInTheDocument();
 
-      await waitFor(() => {
-        expect(screen.getByText("Årsavregning")).toBeInTheDocument();
-      });
+      // Ny sak gir ingen mulige behandlingstyper
+      mocks.hentBehandlingstyperForKnyttTilSak.mockResolvedValueOnce([]);
+      rerender(
+        <TestWrapper {...props} sak={{ ...props.sak, saksnummer: "456", behandlingOversikter: [lagBehandling(2)] }} />,
+      );
+      await ventPåLasting();
 
-      // Bytt til ny sak
-      const newProps = {
-        ...props,
-        sak: {
-          ...props.sak,
-          saksnummer: "456",
-          behandlingOversikter: [
-            {
-              behandlingsstatus: { kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET, term: "Avsluttet" },
-              behandlingstype: {
-                kode: MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG,
-                term: "Førstegangsbehandling",
-              },
-              behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV, term: "Yrkesaktiv" },
-              behandlingID: 2,
-              opprettetDato: "2024-01-01",
-              behandlingsresultattype: { kode: "", term: "" },
-              svarFrist: "",
-            },
-          ],
-        },
-        formValues: {
-          ...props.formValues,
-          behandlingstema: null, // Nullstilt
-          opprettBehandling: null,
-        },
-      };
-
-      rerender(<WrappedKnyttTilSak {...(newProps as any)} />);
-
-      // State skal være nullstilt - ingen behandlingstyper vises før nytt API-kall
-      await waitFor(() => {
-        const behandlingstypeGroup = screen.queryByRole("group", { name: "Behandlingstype" });
-        expect(behandlingstypeGroup).toBeNull();
-      });
+      expect(screen.queryByText("Årsavregning")).toBeNull();
+      const behandlingstypeGroup = screen.getByRole("radiogroup", { name: "Behandlingstype" });
+      expect(within(behandlingstypeGroup).queryAllByRole("radio")).toHaveLength(0);
     });
 
     it("setter behandlingstema når man bytter til ny sak med avsluttet behandling", async () => {
-      props.formValues.behandlingstema = null;
+      props.defaultValues.behandlingstema = null;
 
-      await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+      await renderKnyttTilSak();
 
-      // Verifiser at UI rendrer korrekt (behandlingstema er satt via Redux operation)
-      await waitFor(() => {
-        expect(screen.getByText("Tidligere behandling er avsluttet.")).toBeInTheDocument();
-      });
-
-      // Behandlingstema settes nå av Redux operation, ikke direkte i komponenten
-      // Denne funksjonaliteten testes på Redux-nivå
+      expect(screen.getByText("Tidligere behandling er avsluttet.")).toBeInTheDocument();
+      expect(form.getValues("behandlingstema")).toBe(YRKESAKTIV);
+      expect(form.getValues("opprettBehandling")).toBe(true);
     });
 
     it("rendrer korrekt UI etter saksbytting fra aktiv til avsluttet behandling", async () => {
-      // Start med aktiv behandling
-      props.sak.behandlingOversikter[0].behandlingsstatus = {
-        kode: MKV.Koder.behandlinger.behandlingsstatus.UNDER_BEHANDLING,
-        term: "Under behandling",
-      };
+      props.sak.behandlingOversikter[0] = lagBehandling(1, UNDER_BEHANDLING);
 
-      const { rerender } = await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+      const { rerender } = await renderKnyttTilSak();
 
       // Skal vise vurder dokument checkbox for aktiv behandling
       expect(screen.getByRole("checkbox")).toBeInTheDocument();
 
-      // Bytt til sak med avsluttet behandling
-      const newProps = {
-        ...props,
-        sak: {
-          ...props.sak,
-          saksnummer: "789",
-          behandlingOversikter: [
-            {
-              behandlingsstatus: { kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET, term: "Avsluttet" },
-              behandlingstype: {
-                kode: MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG,
-                term: "Førstegangsbehandling",
-              },
-              behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV, term: "Yrkesaktiv" },
-              behandlingID: 3,
-              opprettetDato: "2024-01-01",
-              behandlingsresultattype: { kode: "", term: "" },
-              svarFrist: "",
-            },
-          ],
-        },
-      };
+      rerender(
+        <TestWrapper {...props} sak={{ ...props.sak, saksnummer: "789", behandlingOversikter: [lagBehandling(3)] }} />,
+      );
 
-      rerender(<WrappedKnyttTilSak {...(newProps as any)} />);
-
-      // Skal vise opprett behandling-panelet for avsluttet behandling
       await waitFor(() => {
         expect(screen.getByText("Tidligere behandling er avsluttet.")).toBeInTheDocument();
         expect(screen.getByText("Velg hva du vil gjøre med dokumentet")).toBeInTheDocument();
@@ -317,28 +260,16 @@ describe("KnyttTilSak", () => {
       props.erJournalføring = false;
 
       // 1. Start med avsluttet behandling - skal vise panelet
-      props.sak.behandlingOversikter[0].behandlingsstatus = {
-        kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET,
-        term: "Avsluttet",
-      };
-
-      const { rerender } = await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
-
-      await waitFor(() => {
-        expect(screen.getByText("Tidligere behandling er avsluttet.")).toBeInTheDocument();
-      });
+      const { rerender } = await renderKnyttTilSak();
+      expect(screen.getByText("Tidligere behandling er avsluttet.")).toBeInTheDocument();
 
       // 2. Bytt til henlagt sak - skal vise feilmelding
-      const henlagtSak = {
-        ...props,
-        sak: {
-          ...props.sak,
-          saksnummer: "MEL-456",
-          saksstatus: { kode: MKV.Koder.saksstatuser.HENLAGT, term: "Henlagt" },
-        },
+      const henlagtSak: Sak = {
+        ...props.sak,
+        saksnummer: "MEL-456",
+        saksstatus: { kode: MKV.Koder.saksstatuser.HENLAGT, term: "Henlagt" },
       };
-
-      rerender(<WrappedKnyttTilSak {...(henlagtSak as any)} />);
+      rerender(<TestWrapper {...props} sak={henlagtSak} />);
 
       await waitFor(() => {
         expect(screen.queryByText("Tidligere behandling er avsluttet.")).toBeNull();
@@ -346,163 +277,110 @@ describe("KnyttTilSak", () => {
       });
 
       // 3. Bytt tilbake til første sak - skal vise panelet igjen
-      const tilbakeTilFørste = {
-        ...props,
-        sak: {
-          ...props.sak,
-          saksnummer: "123",
-          saksstatus: { kode: MKV.Koder.saksstatuser.UNDER_BEHANDLING, term: "Under behandling" },
-          behandlingOversikter: [
-            {
-              behandlingsstatus: { kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET, term: "Avsluttet" },
-              behandlingstype: {
-                kode: MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG,
-                term: "Førstegangsbehandling",
-              },
-              behandlingstema: { kode: MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV, term: "Yrkesaktiv" },
-              behandlingID: 1,
-              opprettetDato: "2024-01-01",
-              behandlingsresultattype: { kode: "", term: "" },
-              svarFrist: "",
-            },
-          ],
-        },
-      };
-
-      rerender(<WrappedKnyttTilSak {...(tilbakeTilFørste as any)} />);
+      rerender(<TestWrapper {...props} sak={{ ...props.sak, behandlingOversikter: [lagBehandling(1)] }} />);
 
       await waitFor(() => {
         expect(screen.queryByText(/Du kan ikke opprette en ny behandling/i)).toBeNull();
         expect(screen.getByText("Tidligere behandling er avsluttet.")).toBeInTheDocument();
       });
     });
+
+    it("fjerner behandlingstype når man velger å ikke opprette behandling", async () => {
+      const user = userEvent.setup();
+      await renderKnyttTilSak();
+
+      await user.click(screen.getByLabelText("Årsavregning"));
+      expect(form.getValues("behandlingstype")).toBe("AARSAVREGNING");
+
+      await user.click(screen.getByLabelText("Uten å opprette behandling"));
+
+      await waitFor(() => expect(form.getValues("behandlingstype")).toBeUndefined());
+      expect(form.getValues("opprettBehandling")).toBe(false);
+      expect(screen.queryByRole("radiogroup", { name: "Behandlingstype" })).toBeNull();
+    });
   });
 
   describe("Behandlingstema readOnly ved årsavregning", () => {
+    beforeEach(() => {
+      mocks.hentBehandlingstyperForKnyttTilSak.mockResolvedValueOnce([
+        { kode: NY_VURDERING, term: "Ny vurdering" },
+        { kode: ÅRSAVREGNING, term: "Årsavregning" },
+      ]);
+    });
+
     it("behandlingstema-dropdown er readOnly når behandlingstype er årsavregning og saken har eksisterende behandlinger", async () => {
-      props.formValues.opprettBehandling = true;
-      props.formValues.behandlingstema = "YRKESAKTIV";
-      props.formValues.behandlingstype = MKV.Koder.behandlinger.behandlingstyper.ÅRSAVREGNING;
-      props.sak.behandlingOversikter[0].behandlingsstatus = {
-        kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET,
-        term: "Avsluttet",
-      };
+      props.defaultValues.opprettBehandling = true;
+      props.defaultValues.behandlingstema = YRKESAKTIV;
+      props.defaultValues.behandlingstype = ÅRSAVREGNING;
 
-      await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+      await renderKnyttTilSak();
 
-      await waitFor(() => {
-        // Låseikonet legger "Skrivebeskyttet" i label-teksten, derfor regex
-        const behandlingstemaSelect = screen.getByLabelText(/Behandlingstema/);
-        expect(behandlingstemaSelect).not.toBeDisabled();
-        expect(behandlingstemaSelect.closest(".aksel-form-field")).toHaveClass("aksel-form-field--readonly");
-      });
+      // Låseikonet legger "Skrivebeskyttet" i label-teksten, derfor regex
+      const behandlingstemaSelect = screen.getByLabelText(/Behandlingstema/);
+      expect(behandlingstemaSelect).not.toBeDisabled();
+      expect(behandlingstemaSelect.closest(".aksel-form-field")).toHaveClass("aksel-form-field--readonly");
     });
 
     it("behandlingstema-dropdown er IKKE readOnly når behandlingstype ikke er årsavregning", async () => {
-      props.formValues.opprettBehandling = true;
-      props.formValues.behandlingstema = "YRKESAKTIV";
-      props.formValues.behandlingstype = MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING;
-      props.sak.behandlingOversikter[0].behandlingsstatus = {
-        kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET,
-        term: "Avsluttet",
-      };
+      props.defaultValues.opprettBehandling = true;
+      props.defaultValues.behandlingstema = YRKESAKTIV;
+      props.defaultValues.behandlingstype = NY_VURDERING;
 
-      await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+      await renderKnyttTilSak();
 
-      await waitFor(() => {
-        const behandlingstemaSelect = screen.getByLabelText("Behandlingstema");
-        expect(behandlingstemaSelect).not.toBeDisabled();
-        expect(behandlingstemaSelect.closest(".aksel-form-field")).not.toHaveClass("aksel-form-field--readonly");
-      });
+      const behandlingstemaSelect = screen.getByLabelText("Behandlingstema");
+      expect(behandlingstemaSelect).not.toBeDisabled();
+      expect(behandlingstemaSelect.closest(".aksel-form-field")).not.toHaveClass("aksel-form-field--readonly");
     });
 
     it("viser riktig hjelpetekst når behandlingstema er disabled pga årsavregning", async () => {
-      props.formValues.opprettBehandling = true;
-      props.formValues.behandlingstema = "YRKESAKTIV";
-      props.formValues.behandlingstype = MKV.Koder.behandlinger.behandlingstyper.ÅRSAVREGNING;
-      props.sak.behandlingOversikter[0].behandlingsstatus = {
-        kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET,
-        term: "Avsluttet",
-      };
+      props.defaultValues.opprettBehandling = true;
+      props.defaultValues.behandlingstema = YRKESAKTIV;
+      props.defaultValues.behandlingstype = ÅRSAVREGNING;
 
-      await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+      await renderKnyttTilSak();
 
-      await waitFor(() => {
-        expect(
-          screen.getByText(/Du kan ikke endre behandlingstema når saken har en tilknyttet fakturaserie eller/),
-        ).toBeInTheDocument();
-      });
+      expect(
+        screen.getByText(/Du kan ikke endre behandlingstema når saken har en tilknyttet fakturaserie eller/),
+      ).toBeInTheDocument();
     });
 
     it("viser hjelpetekst når saken har trygdeavgift", async () => {
       mocks.hentTrygdeavgiftOppsummering.mockReturnValueOnce(Promise.resolve({ harBehandlingMedTrygdeavgift: true }));
+      props.defaultValues.opprettBehandling = true;
+      props.defaultValues.behandlingstema = YRKESAKTIV;
 
-      props.formValues.opprettBehandling = true;
-      props.formValues.behandlingstema = "YRKESAKTIV";
-      props.sak.behandlingOversikter[0].behandlingsstatus = {
-        kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET,
-        term: "Avsluttet",
-      };
+      await renderKnyttTilSak();
 
-      await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
-
-      await waitFor(() => {
-        // Låseikonet legger "Skrivebeskyttet" i label-teksten, derfor regex
-        const behandlingstemaSelect = screen.getByLabelText(/Behandlingstema/);
-        expect(behandlingstemaSelect).not.toBeDisabled();
-        expect(behandlingstemaSelect.closest(".aksel-form-field")).toHaveClass("aksel-form-field--readonly");
-        expect(
-          screen.getByText(/Du kan ikke endre behandlingstema når saken har en tilknyttet fakturaserie eller/),
-        ).toBeInTheDocument();
-      });
+      // Låseikonet legger "Skrivebeskyttet" i label-teksten, derfor regex
+      const behandlingstemaSelect = screen.getByLabelText(/Behandlingstema/);
+      expect(behandlingstemaSelect).not.toBeDisabled();
+      expect(behandlingstemaSelect.closest(".aksel-form-field")).toHaveClass("aksel-form-field--readonly");
+      expect(
+        screen.getByText(/Du kan ikke endre behandlingstema når saken har en tilknyttet fakturaserie eller/),
+      ).toBeInTheDocument();
     });
 
     it("arver behandlingstema automatisk fra første behandling når årsavregning velges", async () => {
-      // Start med opprettBehandling=true og behandlingstype=null (ikke årsavregning ennå)
-      props.formValues.opprettBehandling = true;
-      props.formValues.behandlingstema = "PENSJONIST"; // Bruker har valgt et annet tema først
-      props.formValues.behandlingstype = MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING; // Ikke årsavregning
-      props.sak.behandlingOversikter[0].behandlingsstatus = {
-        kode: MKV.Koder.behandlinger.behandlingsstatus.AVSLUTTET,
-        term: "Avsluttet",
-      };
-      // Første behandling har behandlingstema YRKESAKTIV (behandlingOversikter er sortert nyest først)
-      props.sak.behandlingOversikter[0].behandlingstema = {
-        kode: MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV,
-        term: "Yrkesaktiv",
-      };
+      const user = userEvent.setup();
+      props.defaultValues.behandlingstype = NY_VURDERING;
+      // behandlingOversikter er sortert nyest først; første (eldste) behandling har YRKESAKTIV
+      props.sak.behandlingOversikter = [
+        { ...lagBehandling(2), behandlingstema: { kode: PENSJONIST, term: "Pensjonist" } },
+        lagBehandling(1),
+      ];
 
-      const { rerender } = await renderWithProvidersAsync(<WrappedKnyttTilSak {...(props as any)} />);
+      await renderKnyttTilSak();
 
-      // Vent på at komponenten er ferdig lastet
-      await waitFor(() => {
-        expect(screen.getByLabelText("Behandlingstema")).toBeInTheDocument();
-      });
+      // Bruker velger et annet tema først
+      await user.selectOptions(screen.getByLabelText("Behandlingstema"), PENSJONIST);
+      await user.click(screen.getByLabelText("Ny vurdering"));
+      expect(form.getValues("behandlingstema")).toBe(PENSJONIST);
 
-      // Reset mock for å kun sjekke kall etter bruker-interaksjon
-      (props.changeField as ReturnType<typeof vi.fn>).mockClear();
+      // Bruker bytter behandlingstype til årsavregning
+      await user.click(screen.getByLabelText("Årsavregning"));
 
-      // Simuler at bruker bytter behandlingstype til "Årsavregning"
-      const updatedProps = {
-        ...props,
-        formValues: {
-          ...props.formValues,
-          opprettBehandling: true,
-          behandlingstema: "PENSJONIST", // Fortsatt feil verdi - skal overskrives
-          behandlingstype: MKV.Koder.behandlinger.behandlingstyper.ÅRSAVREGNING,
-        },
-      };
-
-      rerender(<WrappedKnyttTilSak {...(updatedProps as any)} />);
-
-      // Verifiser at changeField ble kalt med behandlingstema fra første behandling
-      await waitFor(() => {
-        expect(props.changeField).toHaveBeenCalledWith(
-          JournalforingValues.formNavn,
-          JournalforingValues.behandlingstema,
-          MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV,
-        );
-      });
+      await waitFor(() => expect(form.getValues("behandlingstema")).toBe(YRKESAKTIV));
     });
   });
 });

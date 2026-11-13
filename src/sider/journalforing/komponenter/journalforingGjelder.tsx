@@ -1,8 +1,5 @@
-import { connect, ConnectedProps } from "react-redux";
-import { ThunkDispatch } from "redux-thunk";
-import { RootState } from "AppTypes";
-import { Action } from "redux";
-import { change } from "redux-form";
+import { useFormContext } from "react-hook-form";
+import { HStack } from "@navikt/ds-react";
 
 import MKV from "../../../melosyskodeverk";
 import * as Ikoner from "../../../resources/images";
@@ -10,88 +7,79 @@ import * as KV from "../../../kodeverk";
 import * as Nav from "../../../navFrontend";
 
 import Komponent from "./komponent";
-import { formSelectors } from "../../../ducks/form";
-import { journalforingSelectors } from "../../../ducks/journalforing";
+import KontrollertRadioGroup from "./kontrollertRadioGroup";
+import { EnkelNavBox } from "../../../felleskomponenter/enkelNavBox";
 
 import "./journalforingGjelder.less";
-import { EnkelNavBox } from "../../../felleskomponenter/enkelNavBox";
-import { HStack } from "@navikt/ds-react";
 
 const { BRUKER, VIRKSOMHET } = MKV.Koder.aktoersroller;
-const { JournalforingValues: FormValues } = KV.Form;
 
-const mapStateToProps = (state: RootState) => ({
-  journalforingGjelder: (
-    formSelectors.JournalforingFormSelector(state) as { values?: { journalforingGjelder?: string } }
-  ).values?.journalforingGjelder,
-  journalpostBrukerID: journalforingSelectors.BrukerIDSelector(state),
-  journalpostVirksomhetOrgnr: journalforingSelectors.VirksomhetOrgnrSelector(state),
-});
-
-const mapDispatchToProps = (dispatch: ThunkDispatch<RootState, unknown, Action>) => ({
-  oppdaterFelt: (felt: string, verdi: string | boolean | null) => dispatch(change(KV.Form.JOURNALFORING, felt, verdi)),
-});
-
-const connector = connect(mapStateToProps, mapDispatchToProps);
-
-type PropsFromRedux = ConnectedProps<typeof connector>;
+interface JournalforingGjelderProps {
+  hovedpart: string;
+  journalpostBrukerID?: string | null;
+  journalpostVirksomhetOrgnr?: string | null;
+  onChange?: (hovedpart: string) => void;
+}
 
 function JournalforingGjelder({
-  journalforingGjelder,
-  oppdaterFelt,
+  hovedpart,
   journalpostBrukerID,
   journalpostVirksomhetOrgnr,
-}: PropsFromRedux) {
-  const handleClick = (value: string) => {
-    oppdaterFelt("journalforingGjelder", value);
-    oppdaterFelt(FormValues.sakstype, null);
-    oppdaterFelt(FormValues.sakstema, null);
-    oppdaterFelt(FormValues.behandlingstema, null);
-    oppdaterFelt(FormValues.behandlingstype, null);
-    oppdaterFelt(FormValues.opprettnysak_behandlingstema, null);
-    oppdaterFelt(FormValues.opprettnysak_behandlingstype, null);
-    if (value === BRUKER) {
-      oppdaterFelt("brukerID", journalpostBrukerID);
-      oppdaterFelt("virksomhetOrgnr", null);
-      oppdaterFelt("virksomhetNavn", null);
+  onChange,
+}: JournalforingGjelderProps) {
+  const { setValue } = useFormContext();
+
+  const hovedpartEndret = (nyHovedpart: string) => {
+    [
+      "sakstype",
+      "sakstema",
+      "behandlingstema",
+      "behandlingstype",
+      "avsenderID",
+      "avsenderNavn",
+      "avsenderType",
+    ].forEach((felt) => setValue(felt, null));
+    if (nyHovedpart === BRUKER) {
+      setValue("brukerID", journalpostBrukerID ?? null);
+      setValue("virksomhetOrgnr", null);
+      setValue("virksomhetNavn", null);
     } else {
-      oppdaterFelt("virksomhetOrgnr", journalpostVirksomhetOrgnr);
-      oppdaterFelt("brukerID", null);
-      oppdaterFelt("brukerNavn", null);
+      setValue("virksomhetOrgnr", journalpostVirksomhetOrgnr ?? null);
+      setValue("brukerID", null);
+      setValue("brukerNavn", null);
     }
-    oppdaterFelt("avsenderID", null);
-    oppdaterFelt("avsenderNavn", null);
-    oppdaterFelt("avsenderType", null);
+    if (onChange) onChange(nyHovedpart);
   };
+
   return (
     <Komponent
       ikon={Ikoner.FindAccount}
       tittel="Hvem skal dokumentet journalføres på?"
       innhold={
-        <Nav.RadioGroup
-          onChange={handleClick}
-          defaultValue={journalforingGjelder}
+        <KontrollertRadioGroup
+          name="hovedpart"
+          onChange={hovedpartEndret}
           legend=""
           hideLegend
           size="medium"
           className="horisontal_radiogruppe"
         >
           <HStack gap="space-12" justify="space-between">
-            <EnkelNavBox focused={journalforingGjelder === BRUKER}>
+            <EnkelNavBox focused={hovedpart === BRUKER}>
               <Nav.Radio value={BRUKER} id={BRUKER}>
                 {KV.kodeTilTerm(BRUKER, MKV.KTObjects.aktoersroller)}
               </Nav.Radio>
             </EnkelNavBox>
-            <EnkelNavBox focused={journalforingGjelder === VIRKSOMHET}>
+            <EnkelNavBox focused={hovedpart === VIRKSOMHET}>
               <Nav.Radio value={VIRKSOMHET} id={VIRKSOMHET}>
                 {KV.kodeTilTerm(VIRKSOMHET, MKV.KTObjects.aktoersroller)}
               </Nav.Radio>
             </EnkelNavBox>
           </HStack>
-        </Nav.RadioGroup>
+        </KontrollertRadioGroup>
       }
     />
   );
 }
 
-export default connector(JournalforingGjelder);
+export default JournalforingGjelder;

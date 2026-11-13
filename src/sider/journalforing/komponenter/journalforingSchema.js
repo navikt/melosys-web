@@ -2,9 +2,8 @@ import { array, boolean, object, string } from "yup";
 
 import MKV from "../../../melosyskodeverk";
 import * as Utils from "../../../utils";
-import * as Konstanter from "../../../constants";
 import * as KV from "../../../kodeverk";
-import { skalViseSoknadsperiodeOgLand } from "../../../felleskomponenter/fagsakVelger/opprettSak";
+import { OPPRETT_NY_SAK, skalViseSoknadsperiodeOgLand } from "../../../felleskomponenter/fagsakVelger/utils";
 
 const {
   MAA_FYLLES_UT,
@@ -35,19 +34,14 @@ const OPPGI_AVSENDER = { melding: "Oppgi avsender" };
 
 const lagMelding = (felt) => ({ melding: `${felt} må fylles ut` });
 
-const kreverPeriode = (journalforingHensikt, sakstype, sakstema, behandlingstema, behandlingstype) =>
-  journalforingHensikt === Konstanter.JOURNALFORING_HENSIKT.OPPRETT &&
-  skalViseSoknadsperiodeOgLand(sakstype, sakstema, behandlingstema, behandlingstype);
+const erNySak = (saksnummer) => saksnummer === OPPRETT_NY_SAK;
+const erEksisterendeSak = (saksnummer) => !!saksnummer && !erNySak(saksnummer);
 
-const kreverLand = (
-  journalforingHensikt,
-  sakstype,
-  sakstema,
-  behandlingstema,
-  behandlingstype,
-  flereLandUkjentHvilke,
-) =>
-  !flereLandUkjentHvilke && kreverPeriode(journalforingHensikt, sakstype, sakstema, behandlingstema, behandlingstype);
+const kreverPeriode = (saksnummer, sakstype, sakstema, behandlingstema, behandlingstype) =>
+  erNySak(saksnummer) && skalViseSoknadsperiodeOgLand(sakstype, sakstema, behandlingstema, behandlingstype);
+
+const kreverLand = (saksnummer, sakstype, sakstema, behandlingstema, behandlingstype, flereLandUkjentHvilke) =>
+  !flereLandUkjentHvilke && kreverPeriode(saksnummer, sakstype, sakstema, behandlingstema, behandlingstype);
 
 const annenPersonEllerVirksomhetOgIkkePreutfyltAvsender = (avsenderType, erAvsenderPreutfylt) => {
   return avsenderType === KV.AvsenderTyper.ANNEN_PERSON_ELLER_VIRKSOMHET && !erAvsenderPreutfylt;
@@ -55,54 +49,49 @@ const annenPersonEllerVirksomhetOgIkkePreutfyltAvsender = (avsenderType, erAvsen
 
 const erFritekst = (avsenderType) => avsenderType === KV.AvsenderTyper.FRITEKST;
 
+/** Context-verdien titlerUnderRedigering er feltstiene til titlene som er åpnet for redigering og ikke lagret. */
 const erIkkeUnderRedigering = (feilmelding) => ({
   name: "erIkkeUnderRedigering",
   message: feilmelding,
-  test: (value, { options }) => options?.context?.registeredFields && !options.context.registeredFields[options.path],
+  test: (value, { path, options }) => !options?.context?.titlerUnderRedigering?.includes(path),
 });
 
 const hoveddokument = object().shape({
   tittel: string()
     .required(VELG_DOKUMENTTITTEL_FRA_LISTEN_ELLER_SKRIV_DIN_EGEN)
-    .when("$journalforingKnappErTryktPå", {
-      is: true,
-      then: (schema) => schema.test(erIkkeUnderRedigering(DU_MA_LAGRE_TITTEL_HOVEDDOKUMENT)),
-    }),
+    .test(erIkkeUnderRedigering(DU_MA_LAGRE_TITTEL_HOVEDDOKUMENT)),
   logiskeVedlegg: array().of(
     string()
       .required(VELG_DOKUMENTTITTEL_FRA_LISTEN_ELLER_SKRIV_DIN_EGEN)
-      .when("$journalforingKnappErTryktPå", {
-        is: true,
-        then: (schema) => schema.test(erIkkeUnderRedigering(DU_MA_LAGRE_TITTEL_VEDLEGG)),
-      }),
+      .test(erIkkeUnderRedigering(DU_MA_LAGRE_TITTEL_VEDLEGG)),
   ),
 });
 
-const erBruker = (journalforingGjelder) => journalforingGjelder === BRUKER;
-const erVirksomhet = (journalforingGjelder) => journalforingGjelder === VIRKSOMHET;
+const erBruker = (hovedpart) => hovedpart === BRUKER;
+const erVirksomhet = (hovedpart) => hovedpart === VIRKSOMHET;
 
 const journalforing = object().shape({
-  journalforingGjelder: string().required(MAA_FYLLES_UT),
+  hovedpart: string().required(MAA_FYLLES_UT),
   brukerID: string()
-    .when("journalforingGjelder", {
+    .when("hovedpart", {
       is: erBruker,
       then: (schema) => schema.erFnrEllerDnr(SKRIV_INN_GYLDIG_FNR_ELLER_DNR).required(SKRIV_INN_GYLDIG_FNR_ELLER_DNR),
       otherwise: (schema) => schema.nullable(),
     })
-    .when(["journalforingGjelder", "brukerNavn"], {
-      is: (journalforingGjelder, navn) => erBruker(journalforingGjelder) && Utils._isEmpty(navn),
+    .when(["hovedpart", "brukerNavn"], {
+      is: (hovedpart, navn) => erBruker(hovedpart) && Utils._isEmpty(navn),
       then: (schema) => schema.harIkkeFnrEllerDnrLengde(FANT_INGEN_NAVN_PA_FNR_ELLER_DNR),
       otherwise: (schema) => schema.nullable(),
     }),
   brukerNavn: string().nullable(),
   virksomhetOrgnr: string()
-    .when("journalforingGjelder", {
+    .when("hovedpart", {
       is: erVirksomhet,
       then: (schema) => schema.erOrgnr(SKRIV_INN_GYLDIG_ORGNR).required(SKRIV_INN_GYLDIG_ORGNR),
       otherwise: (schema) => schema.nullable(),
     })
-    .when(["journalforingGjelder", "virksomhetNavn"], {
-      is: (journalforingGjelder, navn) => erVirksomhet(journalforingGjelder) && Utils._isEmpty(navn),
+    .when(["hovedpart", "virksomhetNavn"], {
+      is: (hovedpart, navn) => erVirksomhet(hovedpart) && Utils._isEmpty(navn),
       then: (schema) => schema.harIkkeOrgnrLengde(FANT_INGEN_NAVN_PA_ORGNR),
       otherwise: (schema) => schema.nullable(),
     }),
@@ -123,9 +112,9 @@ const journalforing = object().shape({
           }),
       otherwise: (schema) => schema.nullable(),
     })
-    .when(["journalforingGjelder", "avsenderType"], {
+    .when(["hovedpart", "avsenderType"], {
       is: (journalføringGjelder, avsenderType) => erVirksomhet(journalføringGjelder) && !erFritekst(avsenderType),
-      then: (schema) => schema.required().erOrgnr(SKRIV_INN_GYLDIG_ORGNR),
+      then: (schema) => schema.required(SKRIV_INN_GYLDIG_ORGNR).erOrgnr(SKRIV_INN_GYLDIG_ORGNR),
       otherwise: (schema) => schema.nullable(),
     }),
   avsenderNavn: string().when("$mottaksKanalErEessi", {
@@ -152,73 +141,41 @@ const journalforing = object().shape({
 
   mottattDato: string().erGyldigDato().required(MAA_FYLLES_UT),
 
-  saksnummer: string().when("journalforingHensikt", {
-    is: (hensikt) =>
-      hensikt === Konstanter.JOURNALFORING_HENSIKT.KNYTT ||
-      hensikt === Konstanter.JOURNALFORING_HENSIKT.ANDREGANGSBEHANDLE,
-    then: (schema) => schema.required(VELG_HVILKEN_SAK_DU_ONSKER_A_KNYTTE_JOURNALFORINGEN_MOT),
-    otherwise: (schema) => schema.nullable(),
-  }),
-  sakstype: string().when("journalforingHensikt", {
-    is: (hensikt) => hensikt === Konstanter.JOURNALFORING_HENSIKT.OPPRETT,
+  saksnummer: string().required(VELG_HVILKEN_SAK_DU_ONSKER_A_KNYTTE_JOURNALFORINGEN_MOT),
+  sakstype: string().when("saksnummer", {
+    is: erNySak,
     then: (schema) => schema.required(lagMelding("Sakstype")),
     otherwise: (schema) => schema.nullable(),
   }),
-  sakstema: string().when("journalforingHensikt", {
-    is: (hensikt) => hensikt === Konstanter.JOURNALFORING_HENSIKT.OPPRETT,
+  sakstema: string().when("saksnummer", {
+    is: erNySak,
     then: (schema) => schema.required(lagMelding("Sakstema")),
     otherwise: (schema) => schema.nullable(),
   }),
-  opprettnysak_behandlingstema: string().when("journalforingHensikt", {
-    is: (hensikt) => hensikt === Konstanter.JOURNALFORING_HENSIKT.OPPRETT,
+  behandlingstema: string().when(["saksnummer", "opprettBehandling"], {
+    is: (saksnummer, opprettBehandling) => erNySak(saksnummer) || (erEksisterendeSak(saksnummer) && opprettBehandling),
     then: (schema) => schema.required(lagMelding("Behandlingstema")),
     otherwise: (schema) => schema.nullable(),
   }),
-  opprettnysak_behandlingstype: string().when("journalforingHensikt", {
-    is: (hensikt) => hensikt === Konstanter.JOURNALFORING_HENSIKT.OPPRETT,
+  behandlingstype: string().when(["saksnummer", "opprettBehandling"], {
+    is: (saksnummer, opprettBehandling) => erNySak(saksnummer) || (erEksisterendeSak(saksnummer) && opprettBehandling),
     then: (schema) => schema.required(lagMelding("Behandlingstype")),
     otherwise: (schema) => schema.nullable(),
   }),
-  behandlingstema: string().when(["journalforingHensikt", "opprettBehandling"], {
-    is: (hensikt, opprettBehandling) =>
-      (hensikt === Konstanter.JOURNALFORING_HENSIKT.KNYTT ||
-        hensikt === Konstanter.JOURNALFORING_HENSIKT.ANDREGANGSBEHANDLE) &&
-      opprettBehandling,
-    then: (schema) => schema.required(lagMelding("Behandlingstema")),
+  periodeFraOgMed: string().when(["saksnummer", "sakstype", "sakstema", "behandlingstema", "behandlingstype"], {
+    is: kreverPeriode,
+    then: (schema) => schema.erGyldigDato().required(MAA_FYLLES_UT),
     otherwise: (schema) => schema.nullable(),
   }),
-  behandlingstype: string().when(["journalforingHensikt", "opprettBehandling"], {
-    is: (hensikt, opprettBehandling) =>
-      (hensikt === Konstanter.JOURNALFORING_HENSIKT.KNYTT ||
-        hensikt === Konstanter.JOURNALFORING_HENSIKT.ANDREGANGSBEHANDLE) &&
-      opprettBehandling,
-    then: (schema) => schema.required(lagMelding("Behandlingstype")),
-    otherwise: (schema) => schema.nullable(),
-  }),
-  journalforingPeriodeFraOgMed: string().when(
-    ["journalforingHensikt", "sakstype", "sakstema", "opprettnysak_behandlingstema", "opprettnysak_behandlingstype"],
-    {
-      is: kreverPeriode,
-      then: (schema) => schema.erGyldigDato().required(MAA_FYLLES_UT),
-      otherwise: (schema) => schema.nullable(),
-    },
-  ),
-  journalforingPeriodeTilOgMed: string().nullable().erEtterDatofelt("journalforingPeriodeFraOgMed").erGyldigDato(),
-  journalforingSoknadsland: array()
+  periodeTilOgMed: string().nullable().erEtterDatofelt("periodeFraOgMed").erGyldigDato(),
+  soknadsland: array()
     .of(string())
     .when(
-      [
-        "journalforingHensikt",
-        "sakstype",
-        "sakstema",
-        "opprettnysak_behandlingstema",
-        "opprettnysak_behandlingstype",
-        "journalforingSoknadslandFlereLandUkjentHvilke",
-      ],
+      ["saksnummer", "sakstype", "sakstema", "behandlingstema", "behandlingstype", "soknadslandFlereLandUkjentHvilke"],
       {
         is: kreverLand,
         then: (schema) =>
-          schema.when("opprettnysak_behandlingstema", {
+          schema.when("behandlingstema", {
             is: MKV.Koder.behandlinger.behandlingstema.ARBEID_FLERE_LAND,
             then: (schemaInner) => schemaInner.min(2, VELG_MINST_TO_LAND),
             otherwise: (schemaInner) => schemaInner.min(1, VELG_MINST_ETT_LAND),
@@ -229,8 +186,7 @@ const journalforing = object().shape({
 
   /* Følgene felter viser ingen feilmeldinger til bruker, men må være en del av skjemaet for å kunne benytte .when() for andre felter. */
   hoveddokument,
-  journalforingHensikt: string(),
-  journalforingSoknadslandFlereLandUkjentHvilke: boolean(),
+  soknadslandFlereLandUkjentHvilke: boolean(),
   opprettBehandling: boolean().nullable(),
 });
 

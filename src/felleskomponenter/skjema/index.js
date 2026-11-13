@@ -3,7 +3,6 @@ import { Datovelger } from "./datovelger";
 import HTMLEditor from "./htmlEditor";
 import Input from "./input/input";
 import LandVelger from "./landvelger";
-import ListeVelger from "./listevelger";
 import MultiSelect from "./input/multiselect";
 import PeriodeForkorter from "./periodeForkorter";
 import Select from "./input/select";
@@ -23,7 +22,6 @@ export {
   HTMLEditor,
   Input,
   LandVelger,
-  ListeVelger,
   MultiSelect,
   PeriodeForkorter,
   Select,

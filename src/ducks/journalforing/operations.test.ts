@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { createTestStore } from "../test-utils/createTestStore";
 import MKV from "../../melosyskodeverk";
 import * as operations from "./operations";
-import type { Sak, FeltNavn } from "./types";
+import type { Sak } from "./types";
 import type { RootState } from "AppTypes";
 
 // Global MSW server from setupTests.js
@@ -78,15 +78,7 @@ describe("journalforing operations", () => {
     });
   });
 
-  describe("prepareKnyttTilSakForm", () => {
-    const feltNavn: FeltNavn = {
-      formNavn: "testForm",
-      opprettBehandling: "opprettBehandling",
-      behandlingstema: "behandlingstema",
-      behandlingstype: "behandlingstype",
-      hovedpart: "hovedpart",
-    };
-
+  describe("hentKnyttTilSakData", () => {
     const baseSak: Sak = {
       saksnummer: "1000001",
       sakstype: { kode: MKV.Koder.sakstyper.UAVKLART, term: "Uavklart" },
@@ -117,24 +109,13 @@ describe("journalforing operations", () => {
         behandlingOversikter: [],
       };
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
-
-      const store = createTestStore(initialState);
-
-      const result = await store.dispatch(
-        operations.prepareKnyttTilSakForm(sakUtenBehandlinger, false, "BRUKER", feltNavn) as any,
-      );
+      const result = await operations.hentKnyttTilSakData(sakUtenBehandlinger, false, "BRUKER");
 
       expect(result).toEqual({
         muligeBehandlingstemaer: [],
         muligeBehandlingstyper: [],
         harBehandlingMedTrygdeavgift: false,
+        verdier: {},
       });
     });
 
@@ -153,22 +134,12 @@ describe("journalforing operations", () => {
         ),
       );
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
+      const result = await operations.hentKnyttTilSakData(baseSak, false, "BRUKER");
 
-      const store = createTestStore(initialState);
-
-      const result = await store.dispatch(operations.prepareKnyttTilSakForm(baseSak, false, "BRUKER", feltNavn) as any);
-
-      // Verifiser at form-verdier er satt via redux-form change
-      const finalState = store.getState();
-      expect(finalState.form.testForm.values.behandlingstema).toBe(MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV);
-      expect(finalState.form.testForm.values.opprettBehandling).toBe(true);
+      // Verifiser skjemaverdier
+      expect(result.verdier.behandlingstema).toBe(MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV);
+      expect(result.verdier.opprettBehandling).toBe(true);
+      expect(result.verdier).not.toHaveProperty("vurderDokument");
 
       // Verifiser returverdier
       expect(result.sisteBehandlingErInaktiv).toBe(true);
@@ -205,17 +176,7 @@ describe("journalforing operations", () => {
         ],
       };
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
-
-      const store = createTestStore(initialState);
-
-      const result = await store.dispatch(operations.prepareKnyttTilSakForm(eøsSak, false, "BRUKER", feltNavn) as any);
+      const result = await operations.hentKnyttTilSakData(eøsSak, false, "BRUKER");
 
       // For EØS-sak med åpne behandlinger skal det ikke være mulig å opprette nye behandlinger
       expect(result.muligeBehandlingstyper).toEqual([]);
@@ -257,19 +218,7 @@ describe("journalforing operations", () => {
         ],
       };
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
-
-      const store = createTestStore(initialState);
-
-      const result = await store.dispatch(
-        operations.prepareKnyttTilSakForm(eøsPensjonistSak, false, "BRUKER", feltNavn) as any,
-      );
+      const result = await operations.hentKnyttTilSakData(eøsPensjonistSak, false, "BRUKER");
 
       // For EØS pensjonist-sak med åpne behandlinger skal det være mulig å opprette nye behandlinger
       // Dette er et unntak fra regelen om at vanlige EØS-saker med åpne behandlinger ikke kan opprette nye behandlinger
@@ -314,19 +263,7 @@ describe("journalforing operations", () => {
         ],
       };
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
-
-      const store = createTestStore(initialState);
-
-      const result = await store.dispatch(
-        operations.prepareKnyttTilSakForm(sakMedÅpenBehandling, false, "BRUKER", feltNavn) as any,
-      );
+      const result = await operations.hentKnyttTilSakData(sakMedÅpenBehandling, false, "BRUKER");
 
       // Kun årsavregning skal være tilgjengelig
       // Saken har aktiv FØRSTEGANG behandling, så harÅpneIkkeÅrsavregningsbehandlinger = true
@@ -359,25 +296,12 @@ describe("journalforing operations", () => {
         saksstatus,
       };
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
-
-      const store = createTestStore(initialState);
-
-      const result = await store.dispatch(
-        operations.prepareKnyttTilSakForm(sakSomIkkeKanViderebehandles, false, "BRUKER", feltNavn) as any,
-      );
+      const result = await operations.hentKnyttTilSakData(sakSomIkkeKanViderebehandles, false, "BRUKER");
 
       expect(result.sakKanIkkeViderebehandles).toBe(true);
 
       // opprettBehandling skal være false for saker som ikke kan viderebehandles
-      const finalState = store.getState();
-      expect(finalState.form.testForm.values.opprettBehandling).toBe(false);
+      expect(result.verdier.opprettBehandling).toBe(false);
     });
 
     it("setter vurderDokument=true for journalføring på pågående artikkel 16-sak", async () => {
@@ -410,26 +334,13 @@ describe("journalforing operations", () => {
         ],
       };
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
-
-      const store = createTestStore(initialState);
-
-      const result = await store.dispatch(
-        operations.prepareKnyttTilSakForm(artikkel16Sak, true, "BRUKER", feltNavn) as any,
-      );
+      const result = await operations.hentKnyttTilSakData(artikkel16Sak, true, "BRUKER");
 
       expect(result.sisteBehandlingErPågåendeArtikkel16Sak).toBe(true);
 
       // For journalføring på pågående artikkel 16-sak skal opprettBehandling være undefined
-      const finalState = store.getState();
-      expect(finalState.form.testForm.values.opprettBehandling).toBeUndefined();
-      expect(finalState.form.testForm.values.vurderDokument).toBe(true);
+      expect(result.verdier.opprettBehandling).toBeUndefined();
+      expect(result.verdier.vurderDokument).toBe(true);
     });
 
     it("tillater behandlingstyper for EØS-sak med pågående artikkel 16 og sendt anmodning om unntak", async () => {
@@ -463,19 +374,7 @@ describe("journalforing operations", () => {
         ],
       };
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
-
-      const store = createTestStore(initialState);
-
-      const result = await store.dispatch(
-        operations.prepareKnyttTilSakForm(artikkel16EøsSak, false, "BRUKER", feltNavn) as any,
-      );
+      const result = await operations.hentKnyttTilSakData(artikkel16EøsSak, false, "BRUKER");
 
       // For EØS-sak med pågående artikkel 16 og sendt anmodning om unntak skal behandlingstyper IKKE filtreres bort
       expect(result.sisteBehandlingErPågåendeArtikkel16Sak).toBe(true);
@@ -503,20 +402,8 @@ describe("journalforing operations", () => {
           ),
         );
 
-        const initialState: Partial<RootState> = {
-          form: {
-            testForm: {
-              values: {},
-            },
-          },
-        };
-
-        const store = createTestStore(initialState);
-
         // Skal ikke kaste feil, men returnere fallback-verdier
-        const result = await store.dispatch(
-          operations.prepareKnyttTilSakForm(baseSak, false, "BRUKER", feltNavn) as any,
-        );
+        const result = await operations.hentKnyttTilSakData(baseSak, false, "BRUKER");
 
         expect(result.muligeBehandlingstemaer).toEqual([]);
         expect(result.muligeBehandlingstyper).toEqual([]);
@@ -547,17 +434,12 @@ describe("journalforing operations", () => {
         ),
       );
 
-      const initialState: Partial<RootState> = {
-        form: {
-          testForm: {
-            values: {},
-          },
-        },
-      };
+      const result = await operations.hentKnyttTilSakData(baseSak, false, "BRUKER");
 
-      const store = createTestStore(initialState);
-
-      await store.dispatch(operations.prepareKnyttTilSakForm(baseSak, false, "BRUKER", feltNavn) as any);
+      expect(result.verdier.behandlingstema).toBe(MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV);
+      expect(result.muligeBehandlingstemaer).toEqual([
+        { kode: MKV.Koder.behandlinger.behandlingstema.YRKESAKTIV, term: "Yrkesaktiv" },
+      ]);
 
       // Med MSW gjøres API-kallene som normalt, men vi verifiserer gjennom state-endringer
       // i stedet for å telle fetch-kall

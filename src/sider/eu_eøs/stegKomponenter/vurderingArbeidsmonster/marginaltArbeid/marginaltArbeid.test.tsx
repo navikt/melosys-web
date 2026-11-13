@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 
 import { renderWithProviders } from "../../../../../ducks/test-utils/renderWithProviders";
-import { testReduxState } from "../../../../journalforing/komponenter/journalforingform/testReduxState";
 import MarginaltArbeid from "./marginaltArbeid";
 import { lagAvklartfakta } from "../../../../../felleskomponenter/stegvelger";
 import MKV from "../../../../../melosyskodeverk";
 import { BOOLSK_STRING } from "../../../../../constants";
+
+const preloadedState = { form: { soknad: { values: { soknadsland: {} } } } };
 
 const opprettLand = (k: any, t: any) => {
   return {
@@ -35,7 +36,7 @@ describe("MarginaltArbeid", () => {
 
   it("viser ikkeredigerbar landliste", async () => {
     const { getByText, getAllByRole } = renderWithProviders(<MarginaltArbeid {...props} redigerbart={false} />, {
-      preloadedState: testReduxState,
+      preloadedState,
     });
 
     expect(getByText("SVERIGE")).toBeInTheDocument();
@@ -50,7 +51,7 @@ describe("MarginaltArbeid", () => {
 
   it("oppdaterData mottar checkboxvalg", async () => {
     const { getAllByRole } = renderWithProviders(<MarginaltArbeid {...props} />, {
-      preloadedState: testReduxState,
+      preloadedState,
     });
 
     const checkboxes = getAllByRole("checkbox");

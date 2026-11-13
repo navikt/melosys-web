@@ -1,32 +1,11 @@
 import { describe, it, expect } from "vitest";
 
-import {
-  FORSIDE_JOURNALFORINGS_FORM,
-  JOURNALFORING,
-  JOURNALFORING_SED,
-  JournalforingValues,
-  SOKNAD,
-  OPPRETT_NY_SAK,
-  OpprettNySakValues,
-} from "./form";
+import { FORSIDE_JOURNALFORINGS_FORM, SOKNAD, OPPRETT_NY_SAK } from "./form";
 
 describe("form konstanter", () => {
   it("eksporterer formnavn-konstanter", () => {
     expect(FORSIDE_JOURNALFORINGS_FORM).toBe("journalforingsform");
-    expect(JOURNALFORING).toBe("journalforing");
-    expect(JOURNALFORING_SED).toBe("journalforing_sed");
     expect(SOKNAD).toBe("soknad");
     expect(OPPRETT_NY_SAK).toBe("opprett_ny_sak");
-  });
-
-  it("JournalforingValues har forventede felt", () => {
-    expect(JournalforingValues.sakstype).toBe("sakstype");
-    expect(JournalforingValues.sakstema).toBe("sakstema");
-    expect(JournalforingValues.formNavn).toBe("journalforing");
-  });
-
-  it("OpprettNySakValues har forventede felt", () => {
-    expect(OpprettNySakValues.sakstype).toBe("sakstype");
-    expect(OpprettNySakValues.formNavn).toBe("opprett_ny_sak");
   });
 });

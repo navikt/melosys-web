@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { FieldValues, FormProvider, useForm, UseFormReturn } from "react-hook-form";
 
 import OpprettSak from "./opprettSak";
 import MKV from "../../melosyskodeverk";
-import { renderWithProviders, renderWithProvidersAsync } from "../../ducks/test-utils/renderWithProviders";
-import { reduxForm } from "redux-form";
+import { renderWithProviders } from "../../ducks/test-utils/renderWithProviders";
 
 vi.mock("../../services/modules/lovligekombinasjoner", async () => {
   const actual = await vi.importActual("../../services/modules/lovligekombinasjoner");
@@ -34,285 +35,111 @@ vi.mock("../../services/modules/lovligekombinasjoner", async () => {
 });
 
 const { BRUKER } = MKV.Koder.aktoersroller;
+const { EU_EOS, TRYGDEAVTALE } = MKV.Koder.sakstyper;
+const { MEDLEMSKAP_LOVVALG } = MKV.Koder.sakstemaer;
+const { FØRSTEGANG } = MKV.Koder.behandlinger.behandlingstyper;
 const { UTSENDT_ARBEIDSTAKER, UTSENDT_SELVSTENDIG, ARBEID_FLERE_LAND, ARBEID_NORGE_BOSATT_ANNET_LAND, YRKESAKTIV } =
   MKV.Koder.behandlinger.behandlingstema;
 
-const WrappedOpprettSak = reduxForm({ form: "journalforing" })(OpprettSak as any);
+const LAND_LABEL = "I hvilke land skal arbeidet/næringen utføres i?";
 
-interface OpprettSakProps {
-  journalpostID: string;
-  hoveddokumentID: string;
-  vedlegg: any[];
-  hentOgVisAvsender: () => void;
-  hentOgVisBruker: () => void;
-  hentOgVisVirksomhet: () => void;
-  fagsakListe: any[];
-  behandlingstemaer: any[];
-  formValues: {
-    saksnummer: string;
-    avsenderType: string;
-    journalforingGjelder: string;
-    opprettBehandling: boolean;
-    behandlingstema?: string;
-    behandlingstype?: string;
-    sakstema?: string;
-    sakstype?: string;
-    journalforingSoknadsland?: string;
-    opprettnysak_behandlingstema?: string;
-    opprettnysak_behandlingstype?: string;
-    utenlandskTrygdemyndighetLandkode?: string;
-  };
-  feltNavn: {
-    sakstype: string;
-    sakstema: string;
-    behandlingstema: string;
-    opprettnysak_behandlingstema: string;
-    behandlingstype: string;
-    opprettnysak_behandlingstype: string;
-    hovedpart: string;
-    soknadsland: string;
-    soknadslandFlereLandUkjentHvilke: string;
-    periodeFraOgMed: string;
-    periodeTilOgMed: string;
-    formNavn: string;
-  };
-  formErrors: any;
-  settFeltInnhold: () => void;
-  settJournalforingHensikt: () => void;
-  submitFailed: boolean;
-  avbrytJournalforing: () => void;
-  kanSubmittes: boolean;
-  handleSubmit: () => void;
-  submitJournalforing: () => void;
+let form: UseFormReturn<FieldValues>;
+
+function TestWrapper({ defaultValues }: { defaultValues: FieldValues }) {
+  const methods = useForm({ defaultValues });
+  form = methods;
+  return (
+    <FormProvider {...methods}>
+      <OpprettSak />
+    </FormProvider>
+  );
 }
 
-describe("OpprettSak - journalføring", () => {
-  let props: OpprettSakProps;
+const renderOpprettSak = async (verdier: FieldValues = {}) => {
+  const result = renderWithProviders(
+    <TestWrapper defaultValues={{ hovedpart: BRUKER, opprettBehandling: true, soknadsland: [], ...verdier }} />,
+  );
+  // Vent på at sakstyper er hentet
+  await screen.findByRole("option", { name: "EU/EØS-land" });
+  return result;
+};
 
-  beforeEach(() => {
-    props = {
-      journalpostID: "1234",
-      hoveddokumentID: "12345",
-      vedlegg: [],
-      hentOgVisAvsender: vi.fn(),
-      hentOgVisBruker: vi.fn(),
-      hentOgVisVirksomhet: vi.fn(),
-      fagsakListe: [],
-      behandlingstemaer: [],
-      formValues: {
-        saksnummer: "-1",
-        avsenderType: "",
-        journalforingGjelder: BRUKER,
-        opprettBehandling: true,
-      },
-      feltNavn: {
-        sakstype: "sakstype",
-        sakstema: "sakstema",
-        behandlingstema: "behandlingstema",
-        opprettnysak_behandlingstema: "opprettnysak_behandlingstema",
-        behandlingstype: "behandlingstype",
-        opprettnysak_behandlingstype: "opprettnysak_behandlingstype",
-        hovedpart: "journalforingGjelder",
-        soknadsland: "journalforingSoknadsland",
-        soknadslandFlereLandUkjentHvilke: "journalforingSoknadslandFlereLandUkjentHvilke",
-        periodeFraOgMed: "journalforingPeriodeFraOgMed",
-        periodeTilOgMed: "journalforingPeriodeTilOgMed",
-        formNavn: "journalforing",
-      },
-      formErrors: {},
-      settFeltInnhold: vi.fn(),
-      settJournalforingHensikt: vi.fn(),
-      submitFailed: false,
-      avbrytJournalforing: vi.fn(),
-      kanSubmittes: true,
-      handleSubmit: vi.fn(),
-      submitJournalforing: vi.fn(),
-    };
-  });
+describe("OpprettSak", () => {
+  it.each([UTSENDT_SELVSTENDIG, UTSENDT_ARBEIDSTAKER, ARBEID_NORGE_BOSATT_ANNET_LAND])(
+    "Opprett Sak. Skal ha fra/til dato og liste over land (%s)",
+    async (behandlingstema) => {
+      await renderOpprettSak({
+        sakstype: EU_EOS,
+        sakstema: MEDLEMSKAP_LOVVALG,
+        behandlingstema,
+        behandlingstype: FØRSTEGANG,
+      });
 
-  it("Opprett Sak. Skal ha fra/til dato og liste over land", () => {
-    const behandlingstemaer = [UTSENDT_SELVSTENDIG, UTSENDT_ARBEIDSTAKER, ARBEID_NORGE_BOSATT_ANNET_LAND];
-    behandlingstemaer.forEach((behandlingstema) => {
-      props.formValues.opprettnysak_behandlingstema = behandlingstema;
-      props.formValues.opprettnysak_behandlingstype = MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG;
-      props.formValues.sakstype = MKV.Koder.sakstyper.EU_EOS;
-      props.formValues.sakstema = MKV.Koder.sakstemaer.MEDLEMSKAP_LOVVALG;
-      props.formValues.journalforingGjelder = MKV.Koder.aktoersroller.BRUKER;
-      props.formValues.journalforingSoknadsland = behandlingstema;
+      expect(screen.getByLabelText("Fra")).toBeInTheDocument();
+      expect(screen.getByLabelText("Til")).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: LAND_LABEL })).toBeInTheDocument(); // MultiSelect har tom label
+      expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    },
+  );
 
-      const { getByLabelText, queryByRole, getByRole } = renderWithProviders(<WrappedOpprettSak {...props} />);
-
-      expect(getByLabelText("Fra")).toBeInTheDocument();
-      expect(getByLabelText("Til")).toBeInTheDocument();
-      expect(getByRole("combobox", { name: "I hvilke land skal arbeidet/næringen utføres i?" })).toBeInTheDocument(); // MultiSelect har tom label
-      expect(queryByRole("radio")).not.toBeInTheDocument();
-
-      cleanup(); // Må gjøre cleanup pga. flere render kall i en testmetode
+  it("Opprett sak, skal ikke ha tilvalg", async () => {
+    await renderOpprettSak({
+      sakstype: TRYGDEAVTALE,
+      sakstema: MEDLEMSKAP_LOVVALG,
+      behandlingstema: YRKESAKTIV,
     });
-  });
 
-  it("Opprett sak, skal ikke ha tilvalg", () => {
-    const behandlingstemaer = [YRKESAKTIV];
-    behandlingstemaer.forEach((behandlingstema) => {
-      props.formValues.opprettnysak_behandlingstema = behandlingstema;
-      props.formValues.sakstema = MKV.Koder.sakstemaer.MEDLEMSKAP_LOVVALG;
-      props.formValues.sakstype = MKV.Koder.sakstyper.TRYGDEAVTALE;
-      props.formValues.journalforingGjelder = MKV.Koder.aktoersroller.BRUKER;
-
-      const { queryByLabelText, queryByRole } = renderWithProviders(<WrappedOpprettSak {...props} />);
-
-      expect(queryByLabelText("Fra")).not.toBeInTheDocument();
-      expect(queryByLabelText("Til")).not.toBeInTheDocument();
-      expect(
-        queryByRole("combobox", { name: "I hvilke land skal arbeidet/næringen utføres i?" }),
-      ).not.toBeInTheDocument();
-      expect(queryByRole("radio")).not.toBeInTheDocument();
-
-      cleanup(); // Må gjøre cleanup pga. flere render kall i en testmetode
-    });
+    expect(screen.queryByLabelText("Fra")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Til")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: LAND_LABEL })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("Opprett sak. Skal ha fra/til dato, valg av land, radio knapper", async () => {
-    props.formValues.opprettnysak_behandlingstema = ARBEID_FLERE_LAND;
-    props.formValues.opprettnysak_behandlingstype = MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG;
-    props.formValues.journalforingSoknadsland = ARBEID_FLERE_LAND;
-    props.formValues.sakstema = MKV.Koder.sakstemaer.MEDLEMSKAP_LOVVALG;
-    props.formValues.sakstype = MKV.Koder.sakstyper.EU_EOS;
-    props.formValues.journalforingGjelder = MKV.Koder.aktoersroller.BRUKER;
+    await renderOpprettSak({
+      sakstype: EU_EOS,
+      sakstema: MEDLEMSKAP_LOVVALG,
+      behandlingstema: ARBEID_FLERE_LAND,
+      behandlingstype: FØRSTEGANG,
+    });
 
-    const { getByLabelText, getAllByRole, getByRole } = await renderWithProvidersAsync(
-      <WrappedOpprettSak {...props} />,
-    );
-
-    expect(getByLabelText("Fra")).toBeInTheDocument();
-    expect(getByLabelText("Til")).toBeInTheDocument();
-    expect(getByRole("combobox", { name: "I hvilke land skal arbeidet/næringen utføres i?" })).toBeInTheDocument(); // MultiSelect har tom label
-    expect(getAllByRole("radio")).toHaveLength(2);
+    expect(screen.getByLabelText("Fra")).toBeInTheDocument();
+    expect(screen.getByLabelText("Til")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: LAND_LABEL })).toBeInTheDocument(); // MultiSelect har tom label
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
   });
 
-  it("Sakstype-dropdown er readOnly når utenlandsk trygdemyndighet er utenfor tillatte landkombinasjoner", () => {
+  it("Sakstype-dropdown er readOnly når utenlandsk trygdemyndighet er utenfor tillatte landkombinasjoner", async () => {
     // "AF" er ikke trygdeavtaleland/EU-EØS-land, så sakstype låses (settes automatisk i avsenderflyten)
-    props.formValues.sakstype = MKV.Koder.sakstyper.EU_EOS;
-    props.formValues.utenlandskTrygdemyndighetLandkode = "AF";
-
-    const { getByLabelText } = renderWithProviders(<WrappedOpprettSak {...props} />);
+    await renderOpprettSak({ sakstype: EU_EOS, utenlandskTrygdemyndighetLandkode: "AF" });
 
     // Låseikonet legger "Skrivebeskyttet" i label-teksten, derfor regex
-    const sakstypeSelect = getByLabelText(/Sakstype/);
+    const sakstypeSelect = screen.getByLabelText(/Sakstype/);
     expect(sakstypeSelect).not.toBeDisabled();
     expect(sakstypeSelect.closest(".aksel-form-field")).toHaveClass("aksel-form-field--readonly");
   });
 
-  it("Sakstype-dropdown er IKKE readOnly uten utenlandsk trygdemyndighet", () => {
-    props.formValues.sakstype = MKV.Koder.sakstyper.EU_EOS;
+  it("Sakstype-dropdown er IKKE readOnly uten utenlandsk trygdemyndighet", async () => {
+    await renderOpprettSak({ sakstype: EU_EOS });
 
-    const { getByLabelText } = renderWithProviders(<WrappedOpprettSak {...props} />);
-
-    const sakstypeSelect = getByLabelText("Sakstype");
+    const sakstypeSelect = screen.getByLabelText("Sakstype");
     expect(sakstypeSelect).not.toBeDisabled();
     expect(sakstypeSelect.closest(".aksel-form-field")).not.toHaveClass("aksel-form-field--readonly");
   });
-});
 
-describe("OpprettSak - opprett ny sak", () => {
-  let props: OpprettSakProps;
+  it("velger førstegangsbehandling automatisk og nullstiller etterfølgende felter når sakstype endres", async () => {
+    const user = userEvent.setup();
+    await renderOpprettSak({ sakstype: EU_EOS, sakstema: MEDLEMSKAP_LOVVALG });
 
-  beforeEach(() => {
-    props = {
-      journalpostID: "1234",
-      hoveddokumentID: "12345",
-      vedlegg: [],
-      hentOgVisAvsender: vi.fn(),
-      hentOgVisBruker: vi.fn(),
-      hentOgVisVirksomhet: vi.fn(),
-      fagsakListe: [],
-      behandlingstemaer: [],
-      formValues: {
-        saksnummer: "-1",
-        avsenderType: "",
-        journalforingGjelder: BRUKER,
-        opprettBehandling: true,
-      },
-      feltNavn: {
-        sakstype: "sakstype",
-        sakstema: "sakstema",
-        behandlingstema: "behandlingstema",
-        opprettnysak_behandlingstema: "behandlingstema",
-        behandlingstype: "behandlingstype",
-        opprettnysak_behandlingstype: "behandlingstype",
-        soknadsland: "soknadsland",
-        soknadslandFlereLandUkjentHvilke: "soknadslandFlereLandUkjentHvilke",
-        periodeFraOgMed: "periodeFraOgMed",
-        periodeTilOgMed: "periodeTilOgMed",
-        hovedpart: "hovedpart",
-        formNavn: "opprett_ny_sak",
-      },
-      formErrors: {},
-      settFeltInnhold: vi.fn(),
-      settJournalforingHensikt: vi.fn(),
-      submitFailed: false,
-      avbrytJournalforing: vi.fn(),
-      kanSubmittes: true,
-      handleSubmit: vi.fn(),
-      submitJournalforing: vi.fn(),
-    };
-  });
+    await screen.findByRole("option", { name: "Yrkesaktiv" });
+    await user.selectOptions(screen.getByLabelText("Behandlingstema"), YRKESAKTIV);
+    await waitFor(() => expect(form.getValues("behandlingstype")).toBe(FØRSTEGANG));
 
-  it("Opprett Sak. Skal ha fra/til dato og liste over land", () => {
-    const behandlingstemaer = [UTSENDT_SELVSTENDIG, UTSENDT_ARBEIDSTAKER, ARBEID_NORGE_BOSATT_ANNET_LAND];
-    behandlingstemaer.forEach((behandlingstema) => {
-      props.formValues.behandlingstema = behandlingstema;
-      props.formValues.behandlingstype = MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG;
-      props.formValues.sakstema = MKV.Koder.sakstemaer.MEDLEMSKAP_LOVVALG;
-      props.formValues.sakstype = MKV.Koder.sakstyper.EU_EOS;
-      props.formValues.journalforingGjelder = MKV.Koder.aktoersroller.BRUKER;
-      props.formValues.journalforingSoknadsland = behandlingstema;
+    await user.selectOptions(screen.getByLabelText("Sakstype"), TRYGDEAVTALE);
 
-      const { getByLabelText, queryByRole, getByRole } = renderWithProviders(<WrappedOpprettSak {...props} />);
-
-      expect(getByLabelText("Fra")).toBeInTheDocument();
-      expect(getByLabelText("Til")).toBeInTheDocument();
-      expect(getByRole("combobox", { name: "I hvilke land skal arbeidet/næringen utføres i?" })).toBeInTheDocument(); // MultiSelect har tom label
-      expect(queryByRole("radio")).not.toBeInTheDocument();
-
-      cleanup(); // Må gjøre cleanup pga. flere render kall i en testmetode
-    });
-  });
-
-  it("Opprett sak, skal ikke ha tilvalg", () => {
-    const behandlingstemaer = [YRKESAKTIV];
-    behandlingstemaer.forEach((behandlingstema) => {
-      props.formValues.behandlingstema = behandlingstema;
-      props.formValues.sakstema = MKV.Koder.sakstemaer.MEDLEMSKAP_LOVVALG;
-      props.formValues.sakstype = MKV.Koder.sakstyper.TRYGDEAVTALE;
-      props.formValues.journalforingGjelder = MKV.Koder.aktoersroller.BRUKER;
-
-      const { queryByLabelText, queryByRole } = renderWithProviders(<WrappedOpprettSak {...props} />);
-
-      expect(queryByLabelText("Fra")).not.toBeInTheDocument();
-      expect(queryByLabelText("Til")).not.toBeInTheDocument();
-      expect(queryByRole("textbox", { name: "" })).not.toBeInTheDocument();
-      expect(queryByRole("radio")).not.toBeInTheDocument();
-
-      cleanup(); // Må gjøre cleanup pga. flere render kall i en testmetode
-    });
-  });
-
-  it("Opprett sak. Skal ha fra/til dato, valg av land, radio knapper", async () => {
-    props.formValues.behandlingstema = ARBEID_FLERE_LAND;
-    props.formValues.behandlingstype = MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG;
-    props.formValues.journalforingSoknadsland = ARBEID_FLERE_LAND;
-    props.formValues.sakstema = MKV.Koder.sakstemaer.MEDLEMSKAP_LOVVALG;
-    props.formValues.sakstype = MKV.Koder.sakstyper.EU_EOS;
-    props.formValues.journalforingGjelder = MKV.Koder.aktoersroller.BRUKER;
-
-    const { getByLabelText, getAllByRole, getByRole } = await renderWithProvidersAsync(
-      <WrappedOpprettSak {...props} />,
-    );
-
-    expect(getByLabelText("Fra")).toBeInTheDocument();
-    expect(getByLabelText("Til")).toBeInTheDocument();
-    expect(getByRole("combobox", { name: "I hvilke land skal arbeidet/næringen utføres i?" })).toBeInTheDocument(); // MultiSelect har tom label
-    expect(getAllByRole("radio")).toHaveLength(2);
+    expect(form.getValues("sakstype")).toBe(TRYGDEAVTALE);
+    expect(form.getValues("sakstema")).toBeNull();
+    expect(form.getValues("behandlingstema")).toBeNull();
+    expect(form.getValues("behandlingstype")).toBeNull();
   });
 });

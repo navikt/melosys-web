@@ -11,11 +11,14 @@ type Props<TFieldValues extends FieldValues> = Omit<
   FellesInputFnrDnrOrgnrSaksnrProps,
   "name" | "value" | "onChange" | "onBlur" | "error"
 > &
-  ReactHookFormControllerProps<TFieldValues>;
+  ReactHookFormControllerProps<TFieldValues> & {
+    onChange?: (ident: string) => void;
+  };
 
 function FellesInputFnrDnrOrgnrSaksnr<TFieldValues extends FieldValues = FieldValues>({
   name,
   control,
+  onChange,
   ...rest
 }: Props<TFieldValues>) {
   return (
@@ -27,7 +30,10 @@ function FellesInputFnrDnrOrgnrSaksnr<TFieldValues extends FieldValues = FieldVa
           {...rest}
           name={field.name}
           value={field.value ?? ""}
-          onChange={field.onChange}
+          onChange={(ident) => {
+            field.onChange(ident);
+            if (onChange) onChange(ident);
+          }}
           onBlur={field.onBlur}
           error={getErrorMessage(field, formState)}
         />

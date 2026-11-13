@@ -1,92 +1,61 @@
-import React, { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
-import { change } from "redux-form";
+import { useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
 import { HStack } from "@navikt/ds-react";
 import { KTObject } from "@navikt/melosys-kodeverk";
-import { AnyAction } from "redux";
 
 import * as Nav from "../../navFrontend";
-import * as KV from "../../kodeverk";
-import * as Skjema from "../skjema";
-import { JOURNALFORING_HENSIKT } from "../../constants";
+import * as Forms from "../forms";
 import { EnkelNavBox } from "../enkelNavBox";
 import { Spinner } from "../spinner";
 import { FagsakOppsummering } from "../../services/modules/types";
 
-import OpprettSak from "./opprettSak";
 import EnkeltSak from "./enkeltSak";
+import OpprettSak from "./opprettSak";
 import KnyttTilSak from "./knyttTilSak";
+import { OPPRETT_NY_SAK } from "./utils";
 
 import "./fagsakVelger.less";
 
 const EKSISTERENDE = "Eksisterende sak";
 const OPPRETT = "Opprett ny sak";
 
-const { JournalforingValues: FormValuesJournalforing, OpprettNySakValues: FormValuesOpprettNySak } = KV.Form;
-
-export interface FagsakVelgerProps {
+interface FagsakVelgerProps {
   fagsakListe: FagsakOppsummering[];
-  settJournalforingHensikt?: (hensikt: string) => Promise<void>;
   landkoder: KTObject[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  formValues: any;
-  erJournalføring: boolean;
-  nullstillFormVerdier?: () => void;
+  nullstillFormVerdier: () => void;
+  erJournalføring?: boolean;
   fagsakerHentes?: boolean;
 }
 
+/** Må brukes inne i en FormProvider. */
 function FagsakVelger({
   fagsakListe,
-  settJournalforingHensikt,
   landkoder,
-  formValues,
-  erJournalføring,
   nullstillFormVerdier,
+  erJournalføring = false,
   fagsakerHentes = false,
 }: FagsakVelgerProps) {
   const [valgtVisning, setValgtVisning] = useState(EKSISTERENDE);
-  const feltNavn = erJournalføring ? FormValuesJournalforing : FormValuesOpprettNySak;
-  const dispatch = useDispatch();
+  const { setValue } = useFormContext();
   const ingenSakerFinnes = fagsakListe.length === 0 && !fagsakerHentes;
 
   useEffect(() => {
-    if (nullstillFormVerdier) {
-      nullstillFormVerdier();
-    }
+    nullstillFormVerdier();
   }, [valgtVisning]);
 
   useEffect(() => {
     if (valgtVisning === OPPRETT || ingenSakerFinnes) {
-      dispatch(change(feltNavn.formNavn, feltNavn.saksnummer, "-1") as unknown as AnyAction);
+      setValue("saksnummer", OPPRETT_NY_SAK);
     } else if (valgtVisning === EKSISTERENDE) {
-      dispatch(change(feltNavn.formNavn, feltNavn.saksnummer, "") as unknown as AnyAction);
+      setValue("saksnummer", "");
     }
   }, [ingenSakerFinnes, valgtVisning]);
 
-  const notifier = async (saksnummer: string) => {
-    if (erJournalføring && settJournalforingHensikt) {
-      const hensikt = saksnummer === "-1" ? JOURNALFORING_HENSIKT.OPPRETT : JOURNALFORING_HENSIKT.KNYTT;
-      await settJournalforingHensikt(hensikt);
-    }
-  };
-
-  const radioValg = fagsakListe.reduce<
-    Array<{
-      value: string;
-      innhold: React.ReactNode;
-      footer: React.ReactNode;
-    }>
-  >(
-    (samling, sak) => [
-      ...samling,
-      {
-        value: sak.saksnummer,
-        innhold: <EnkeltSak sak={sak} landkoder={landkoder} />,
-        footer: <KnyttTilSak sak={sak} erJournalføring={erJournalføring} feltNavn={feltNavn} formValues={formValues} />,
-      },
-    ],
-    [],
-  );
+  const radioValg = fagsakListe.map((sak) => ({
+    value: sak.saksnummer,
+    innhold: <EnkeltSak sak={sak} landkoder={landkoder} />,
+    footer: <KnyttTilSak sak={sak} erJournalføring={erJournalføring} />,
+  }));
 
   return (
     <div className="fagsakVelger">
@@ -94,7 +63,7 @@ function FagsakVelger({
       {ingenSakerFinnes ? (
         <>
           <Nav.Alert variant="info">Ingen eksisterende saker funnet. Du må opprette en ny sak.</Nav.Alert>
-          <OpprettSak formValues={formValues} feltNavn={feltNavn} />
+          <OpprettSak />
         </>
       ) : (
         <Nav.RadioGroup
@@ -119,16 +88,15 @@ function FagsakVelger({
       )}
 
       {!fagsakerHentes && valgtVisning === EKSISTERENDE && (
-        <Skjema.CustomRadioPanelGruppe
-          feltNavn="saksnummer"
+        <Forms.CustomRadioPanelGruppe
+          name="saksnummer"
           radios={radioValg}
-          notify={notifier}
           begrensVisteRadios
           onChange={nullstillFormVerdier}
           className="marginMellomCustomRadioPaneler"
         />
       )}
-      {!fagsakerHentes && valgtVisning === OPPRETT && <OpprettSak formValues={formValues} feltNavn={feltNavn} />}
+      {!fagsakerHentes && valgtVisning === OPPRETT && <OpprettSak />}
     </div>
   );
 }

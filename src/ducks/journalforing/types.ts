@@ -15,14 +15,6 @@ export interface Sak {
   behandlingOversikter: BehandlingOversikt[];
 }
 
-export interface FeltNavn {
-  formNavn: string;
-  opprettBehandling: string;
-  behandlingstema: string;
-  behandlingstype: string;
-  hovedpart: string;
-}
-
 export interface Data {
   data?: ErrorResponse;
 }

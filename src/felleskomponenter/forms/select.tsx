@@ -30,6 +30,7 @@ const Select = forwardRef<HTMLSelectElement, SelectComponentProps & UseControlle
       name,
       readOnly,
       control,
+      shouldUnregister,
       label,
       emptyFieldDisabled,
       onChange,
@@ -45,6 +46,7 @@ const Select = forwardRef<HTMLSelectElement, SelectComponentProps & UseControlle
       <Controller
         name={name}
         control={control}
+        shouldUnregister={shouldUnregister}
         render={({ field, formState }) => (
           <SelectInnerComponent
             {...field}

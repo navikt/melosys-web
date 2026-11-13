@@ -22,8 +22,8 @@ import { fagsakOperations } from "../../ducks/fagsaker";
 import Knapperad from "../../felleskomponenter/knapperad";
 import { Feilmeldinger } from "../../felleskomponenter/feilmeldinger";
 import { hentSammensattNavn } from "../../graphql/navn";
-import FagsakVelger from "../../felleskomponenter/fagsakVelger/rhf/fagsakVelger";
-import { skalViseSoknadsperiodeOgLand } from "../../felleskomponenter/fagsakVelger/opprettSak";
+import { FagsakVelger } from "../../felleskomponenter/fagsakVelger";
+import { OPPRETT_NY_SAK, skalViseSoknadsperiodeOgLand } from "../../felleskomponenter/fagsakVelger/utils";
 
 import IdentOgNavn from "./komponenter/identOgNavn";
 
@@ -236,7 +236,7 @@ function OpprettNySak({
           : undefined,
     };
 
-    if (saksnummer !== "-1") {
+    if (saksnummer !== OPPRETT_NY_SAK) {
       await lagNyBehandlingForSak(saksnummer, fellesData);
     } else {
       await lagNySak(dataForOpprettSak(skjema as OpprettNySakFormData, fellesData));

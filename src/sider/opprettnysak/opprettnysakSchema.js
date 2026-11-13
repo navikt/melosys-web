@@ -4,7 +4,7 @@ import MKV from "../../melosyskodeverk";
 import * as Utils from "../../utils";
 import * as KV from "../../kodeverk";
 
-import { skalViseSoknadsperiodeOgLand } from "../../felleskomponenter/fagsakVelger/opprettSak";
+import { OPPRETT_NY_SAK, skalViseSoknadsperiodeOgLand } from "../../felleskomponenter/fagsakVelger/utils";
 
 const {
   MAA_FYLLES_UT,
@@ -31,7 +31,7 @@ const DU_KAN_IKKE_OPPRETTE = {
   melding: "Du kan ikke opprette en ny behandling på valgt sak",
 };
 
-const skalOppretteNySak = (saksnummer) => saksnummer === "-1";
+const skalOppretteNySak = (saksnummer) => saksnummer === OPPRETT_NY_SAK;
 
 const kreverPeriode = (saksnummer, sakstype, sakstema, behandlingstema, behandlingstype) =>
   skalOppretteNySak(saksnummer) && skalViseSoknadsperiodeOgLand(sakstype, sakstema, behandlingstema, behandlingstype);

@@ -1,6 +1,6 @@
 import { ControllerRenderProps, UseFormStateReturn } from "react-hook-form";
 
-const extractMessage = (message: unknown): string | undefined => {
+export const extractMessage = (message: unknown): string | undefined => {
   if (typeof message === "string") return message;
   if (message && typeof message === "object" && "melding" in message) {
     return (message as { melding: string }).melding;

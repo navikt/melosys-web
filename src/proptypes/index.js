@@ -15,7 +15,6 @@ import { Fagsak } from "./fagsak";
 import { FagsakSokListe } from "./fagsakSokListe";
 import { RegisterAdresse } from "./adresser";
 import { Inntekt, InntektListe, InntekterPrAarMaaned } from "./inntekt";
-import { Journalforing, JournalforingSkjemaVerdier } from "./journalforing";
 import { Kodeverk } from "./kodeverk";
 import { Vurdering, Lovvalgsbestemmelse, Lovvalgsbestemmelser, Feilmelding, Feilmeldinger } from "./vurdering";
 import { MedlemskapEnkeltPeriode, MedlemskapPerioder, Medlemskap } from "./medlemskap";
@@ -61,9 +60,7 @@ export {
   Inntekt,
   InntekterPrAarMaaned,
   InntektListe,
-  Journalforing,
   JournalforingOppgave,
-  JournalforingSkjemaVerdier,
   Kodeverk,
   Lovvalgsbestemmelse,
   Lovvalgsbestemmelser,

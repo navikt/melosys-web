@@ -24,7 +24,8 @@ vi.mock("../../melosyskodeverk", () => ({
 }));
 
 // Mock skalViseSoknadsperiodeOgLand
-vi.mock("../../felleskomponenter/fagsakVelger/opprettSak", () => ({
+vi.mock("../../felleskomponenter/fagsakVelger/utils", () => ({
+  OPPRETT_NY_SAK: "-1",
   skalViseSoknadsperiodeOgLand: (
     sakstype: string,
     sakstema: string,

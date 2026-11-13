@@ -1,42 +1,36 @@
-import { useEffect } from "react";
-import { useSelector } from "react-redux";
-import { getFormValues } from "redux-form";
+import { useFormContext, useWatch } from "react-hook-form";
+
 import MKV from "../../../../melosyskodeverk";
-import * as Skjema from "../../../../felleskomponenter/skjema";
+import * as Forms from "../../../../felleskomponenter/forms";
 import * as Nav from "../../../../navFrontend";
 import * as KV from "../../../../kodeverk";
+import KontrollertRadioGroup from "../kontrollertRadioGroup";
 
 interface AvsenderVelgerForVirksomhetProps {
-  tomAvsender: () => void;
-  kopierVirksomhetTilAvsender: () => void;
   mottaksKanalErElektronisk: boolean;
 }
 
-export function AvsenderVelgerForVirksomhet({
-  tomAvsender,
-  kopierVirksomhetTilAvsender,
-  mottaksKanalErElektronisk,
-}: AvsenderVelgerForVirksomhetProps) {
-  const formValues = useSelector((state: any) => getFormValues(KV.Form.JOURNALFORING)(state)) as any;
+export function AvsenderVelgerForVirksomhet({ mottaksKanalErElektronisk }: AvsenderVelgerForVirksomhetProps) {
+  const { setValue, getValues } = useFormContext();
+  const avsenderType = useWatch({ name: "avsenderType" });
 
-  useEffect(() => {
-    if (formValues.avsenderType === MKV.Koder.avsendertyper.ORGANISASJON) {
-      kopierVirksomhetTilAvsender();
-    } else {
-      tomAvsender();
-    }
-  }, [formValues.avsenderType]);
+  const avsenderTypeEndret = (nyAvsenderType: string) => {
+    const erVirksomhet = nyAvsenderType === MKV.Koder.avsendertyper.ORGANISASJON;
+    setValue("avsenderID", erVirksomhet ? getValues("virksomhetOrgnr") : null);
+    setValue("avsenderNavn", erVirksomhet ? getValues("virksomhetNavn") : null);
+  };
 
   return (
-    <Skjema.RadioGroup
+    <KontrollertRadioGroup
       legend="Hvem er avsender?"
       name="avsenderType"
       size="medium"
       readOnly={mottaksKanalErElektronisk}
+      onChange={avsenderTypeEndret}
     >
       <Nav.Radio value={MKV.Koder.avsendertyper.ORGANISASJON}>Virksomhet</Nav.Radio>
       <Nav.Radio value={KV.AvsenderTyper.FRITEKST}>Fritekst</Nav.Radio>
-      {formValues.avsenderType === KV.AvsenderTyper.FRITEKST && <Skjema.Input label="" feltNavn="avsenderNavn" />}
-    </Skjema.RadioGroup>
+      {avsenderType === KV.AvsenderTyper.FRITEKST && <Forms.Input label="" hideLabel name="avsenderNavn" />}
+    </KontrollertRadioGroup>
   );
 }

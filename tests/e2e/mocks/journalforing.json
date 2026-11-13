@@ -1,0 +1,98 @@
+{
+  "journalpostID": "923316",
+  "oppgaveID": "27",
+  "journalpost": {
+    "avsenderID": "30856910039",
+    "avsenderNavn": null,
+    "avsenderType": "PERSON",
+    "behandlingsInformasjon": null,
+    "brukerID": "30856910039",
+    "erHovedpartAvsender": true,
+    "hoveddokument": {
+      "dokumentID": "634206",
+      "logiskeVedlegg": ["Logisk vedlegg til Dokument"],
+      "tittel": "Tittel til Dokument"
+    },
+    "mottaksKanalErEessi": false,
+    "mottaksKanalErElektronisk": false,
+    "mottattDato": "2026-11-10T00:00:00Z",
+    "vedlegg": [
+      {
+        "dokumentID": "188940",
+        "logiskeVedlegg": [],
+        "tittel": "Vedlegg til Dokument"
+      }
+    ],
+    "virksomhetOrgnr": null
+  },
+  "aktivSak": {
+    "saksnummer": "MEL-9003",
+    "navn": "TRIVIELL KARAFFEL",
+    "sakstema": {
+      "kode": "MEDLEMSKAP_LOVVALG",
+      "term": "Medlemskap og lovvalg"
+    },
+    "sakstype": {
+      "kode": "EU_EOS",
+      "term": "EU/EØS-land"
+    },
+    "saksstatus": {
+      "kode": "OPPRETTET",
+      "term": "Saken er opprettet"
+    },
+    "land": {
+      "landkoder": ["NO"],
+      "flereLandUkjentHvilke": false
+    },
+    "periode": {
+      "fom": "2027-01-01",
+      "tom": "2027-12-31"
+    },
+    "opprettetDato": "2026-11-05T11:24:57.195493Z",
+    "behandlingOversikter": [
+      {
+        "behandlingID": 9003,
+        "tittel": "Førstegangsbehandling",
+        "behandlingsstatus": {
+          "kode": "UNDER_BEHANDLING",
+          "term": "Behandlingen pågår"
+        },
+        "behandlingstype": {
+          "kode": "FØRSTEGANG",
+          "term": "Førstegangsbehandling"
+        },
+        "behandlingstema": {
+          "kode": "ARBEID_KUN_NORGE",
+          "term": "Arbeid kun i Norge"
+        },
+        "soknadsperiode": {
+          "fom": "2027-01-01",
+          "tom": "2027-12-31"
+        },
+        "opprettetDato": "2026-11-05T11:24:57.207778Z",
+        "behandlingsresultattype": {
+          "kode": "IKKE_FASTSATT",
+          "term": "Ikke fastsatt"
+        },
+        "svarFrist": null
+      }
+    ],
+    "hovedpartRolle": "BRUKER"
+  },
+  "sed": {
+    "avsenderID": "DE:DRV",
+    "avsenderNavn": "Deutsche Rentenversicherung",
+    "avsenderType": "INSTITUSJON",
+    "mottaksKanalErEessi": true,
+    "behandlingsInformasjon": {
+      "sakstype": {
+        "kode": "EU_EOS",
+        "term": "EU/EØS-land"
+      },
+      "behandlingstema": {
+        "kode": "UTSENDT_ARBEIDSTAKER",
+        "term": "Utsendt arbeidstaker / skip / direkte til artikkel 16"
+      }
+    }
+  }
+}

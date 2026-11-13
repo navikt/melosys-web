@@ -1,50 +1,51 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-
-vi.mock("react-redux", () => ({
-  connect: () => (comp: any) => comp,
-}));
-
-vi.mock("redux-form", () => ({
-  formValueSelector: () => () => "",
-}));
-
-vi.mock("../../../../kodeverk", () => ({
-  Form: { JOURNALFORING: "journalforing" },
-}));
-
-vi.mock("../../../../felleskomponenter/skjema", () => ({
-  FellesInputFnrDnrOrgnrSaksnr: ({ label, feltNavn }: any) => <input aria-label={label} data-name={feltNavn} />,
-}));
-
-vi.mock("../../../../navFrontend", () => ({
-  BodyLong: ({ children }: any) => <span>{children}</span>,
-}));
-
-vi.mock("../../../../utils", () => ({
-  organisasjon: { erOrgnrGyldig: () => false },
-  person: { erGyldigFnrEllerDnr: () => false },
-}));
+import userEvent from "@testing-library/user-event";
+import { FieldValues, FormProvider, useForm, UseFormReturn } from "react-hook-form";
 
 import AvsenderAnnenPersonEllerVirksomhet from "./avsenderAnnenPersonEllerVirksomhet";
 
+let form: UseFormReturn<FieldValues>;
+
+function TestWrapper({
+  avsenderNavn = null,
+  hentOgVisAvsender = vi.fn(),
+}: {
+  avsenderNavn?: string | null;
+  hentOgVisAvsender?: (ident: string) => void;
+}) {
+  const methods = useForm<FieldValues>({ defaultValues: { avsenderID: null, avsenderNavn } });
+  form = methods;
+  return (
+    <FormProvider {...methods}>
+      <AvsenderAnnenPersonEllerVirksomhet hentOgVisAvsender={hentOgVisAvsender} />
+    </FormProvider>
+  );
+}
+
 describe("AvsenderAnnenPersonEllerVirksomhet", () => {
   it("rendrer input-felt med riktig label", () => {
-    render(<AvsenderAnnenPersonEllerVirksomhet {...({ hentOgVisAvsender: vi.fn(), avsenderNavn: "" } as any)} />);
-    expect(screen.getByLabelText("F.nr./d-nr. eller org.nr.")).toBeDefined();
+    render(<TestWrapper />);
+    expect(screen.getByLabelText("F.nr./d-nr. eller org.nr.")).toBeInTheDocument();
   });
 
   it("rendrer Navn-label", () => {
-    render(<AvsenderAnnenPersonEllerVirksomhet {...({ hentOgVisAvsender: vi.fn(), avsenderNavn: "" } as any)} />);
-    expect(screen.getByText(/Navn:/)).toBeDefined();
+    render(<TestWrapper />);
+    expect(screen.getByText(/Navn:/)).toBeInTheDocument();
   });
 
-  it("viser avsenderNavn når satt", () => {
-    render(
-      <AvsenderAnnenPersonEllerVirksomhet
-        {...({ hentOgVisAvsender: vi.fn(), avsenderNavn: "Test Firma AS" } as any)}
-      />,
-    );
-    expect(screen.getByText("Test Firma AS")).toBeDefined();
+  it("viser avsenderNavn fra skjemaet", () => {
+    render(<TestWrapper avsenderNavn="Test Firma AS" />);
+    expect(screen.getByText("Test Firma AS")).toBeInTheDocument();
+  });
+
+  it("lagrer avsenderID og slår opp avsender når identen endres", async () => {
+    const hentOgVisAvsender = vi.fn();
+    render(<TestWrapper hentOgVisAvsender={hentOgVisAvsender} />);
+
+    await userEvent.type(screen.getByLabelText("F.nr./d-nr. eller org.nr."), "999 999 999");
+
+    expect(form.getValues("avsenderID")).toBe("999999999");
+    expect(hentOgVisAvsender).toHaveBeenLastCalledWith("999999999");
   });
 });
