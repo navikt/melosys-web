@@ -79,7 +79,7 @@ exports[`VurderingArtikkel13_x_Vedtak > snapshot test 1`] = `
             class="aksel-textarea__input aksel-body-short aksel-body-short--small"
             readonly
             tabindex="-1"
-            style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0); width: auto;"
+            style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0px); width: auto;"
           >
           </textarea>
           <span
@@ -125,7 +125,7 @@ exports[`VurderingArtikkel13_x_Vedtak > snapshot test 1`] = `
             class="aksel-textarea__input aksel-body-short aksel-body-short--small"
             readonly
             tabindex="-1"
-            style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0); width: auto;"
+            style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0px); width: auto;"
           >
           </textarea>
           <span
