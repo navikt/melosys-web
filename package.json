@@ -17,7 +17,7 @@
     "@apollo/client": "^4.3.7",
     "@azure/msal-browser": "^4.13.0",
     "@azure/msal-react": "^3.0.12",
-    "@hookform/resolvers": "^6.0.2",
+    "@hookform/resolvers": "^7.0.5",
     "@navikt/aksel-icons": "^8.22.1",
     "@navikt/ds-css": "^8.22.1",
     "@navikt/ds-react": "^8.22.1",
