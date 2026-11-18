@@ -67,6 +67,8 @@ class Stegvelger extends Component {
 
   stegovergangId = 0;
 
+  oppfriskStartetPaaSteg = null;
+
   async componentDidMount() {
     this.aktiv = true;
     const { behandlingID, sakstype } = this.props;
@@ -127,12 +129,21 @@ class Stegvelger extends Component {
     };
 
     if (oppfriskStartet) {
+      this.oppfriskStartetPaaSteg = aktivtStegNummer;
       haandterOppfrisk(false);
       return;
     }
 
     if (oppfriskFerdig) {
-      haandterOppfrisk(true);
+      // Oppfrisk tilbakestiller behandlingsresultatet. Startet den etter første steg, må stegene gjennomgås
+      // på nytt. Startet den på første steg, kan saksbehandler allerede ha gått videre og skal ikke kastes tilbake.
+      const startetEtterForsteSteg = this.oppfriskStartetPaaSteg > 0;
+      this.oppfriskStartetPaaSteg = null;
+      if (startetEtterForsteSteg) {
+        this.resetTilForsteSteg(true);
+      } else {
+        haandterOppfrisk(true);
+      }
       return;
     }
 

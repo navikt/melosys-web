@@ -349,3 +349,45 @@ describe("Stegvelger - lagring av lovvalgsperioder ved stegbytte", () => {
     expect(instance.props.lagreLovvalgsperioderHandler).toHaveBeenCalled();
   });
 });
+
+describe("Stegvelger - oppdatering av registeropplysninger", () => {
+  const steg = [STEG.INNGANG, STEG.VURDERING_PERIODE, STEG.VURDERING_TRYGDEAVGIFT, STEG.VEDTAK].map(
+    (id, stegPosisjon) => ({ id, stegPosisjon }),
+  );
+
+  const lagInstans = (aktivtStegNummer: number) => {
+    const UnconnectedStegvelger = Stegvelger.WrappedComponent || Stegvelger;
+    const instance = new (UnconnectedStegvelger as any)({});
+    instance.state = { aktivtStegNummer, aktuelleSteg: steg };
+    instance.resetTilForsteSteg = vi.fn();
+    instance.oppdaterAktuelleSteg = vi.fn();
+    return instance;
+  };
+
+  const lagProps = (behandlingOppfriskes: boolean) => ({
+    behandlingOppfriskes,
+    oppsummering: { behandlingsstatus: { kode: "UNDER_BEHANDLING" } },
+  });
+
+  const oppfrisk = (instance: any, stegNårFerdig: number) => {
+    instance.props = lagProps(true);
+    instance.componentDidUpdate(lagProps(false), instance.state);
+    instance.state = { ...instance.state, aktivtStegNummer: stegNårFerdig };
+    instance.props = lagProps(false);
+    instance.componentDidUpdate(lagProps(true), instance.state);
+  };
+
+  it("går tilbake til første steg når oppfrisk startes etter første steg", () => {
+    const instance = lagInstans(2);
+    oppfrisk(instance, 2);
+    expect(instance.resetTilForsteSteg).toHaveBeenLastCalledWith(true);
+  });
+
+  it("beholder steget når oppfrisk startet på første steg blir ferdig etter at saksbehandler har gått videre", () => {
+    const instance = lagInstans(0);
+    oppfrisk(instance, 1);
+    expect(instance.resetTilForsteSteg).toHaveBeenCalledTimes(1);
+    expect(instance.resetTilForsteSteg).toHaveBeenCalledWith(false);
+    expect(instance.oppdaterAktuelleSteg).toHaveBeenLastCalledWith(1, true);
+  });
+});
