@@ -27,6 +27,7 @@ export interface Resultat {
   innledningFritekst?: string;
   begrunnelseFritekst?: string;
   nyVurderingBakgrunn?: string | null;
+  erTrygdeavgiftGyldig?: boolean;
 }
 
 export interface Steg {

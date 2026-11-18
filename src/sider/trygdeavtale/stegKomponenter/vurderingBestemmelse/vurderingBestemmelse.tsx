@@ -24,12 +24,17 @@ import { IngenFlytMelding, UnntakHjelpetekst } from "../../../../felleskomponent
 import { lovvalgsperioderOperations, lovvalgsperioderSelectors } from "../../../../ducks/lovvalgsperioder";
 import { behandlingerSelectors } from "../../../../ducks/behandlinger";
 import { Box } from "@navikt/ds-react";
+import { Periode } from "../felles/periode";
+import { useFeatureToggle } from "../../../../featuretoggle";
+import { MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
+import { erAvsluttetFørForskuddsfaktureringAvtaleland } from "../../avsluttetFørForskuddsfaktureringAvtaleland";
 
 const { NEI_ANMODE_OM_UNNTAK, NEI_AVSLAG, JA_FATTE_VEDTAK } = KV.Koder.AvtalelandUtfall;
 
 const mapStateToProps = (state: RootState) => ({
   lovvalgsperiode: lovvalgsperioderSelectors.LovvalgsperiodeSelector(state),
   behandlingID: behandlingerSelectors.BehandlingIDSelector(state),
+  oppsummering: behandlingerSelectors.OppsummeringSelector(state),
 });
 
 const mapDispatchToProps = (dispatch: ThunkDispatch<RootState, unknown, Action>) => ({
@@ -70,8 +75,10 @@ function VurderingBestemmelse({
   lovvalgsperiode,
   slettLovvalgsperiode,
   behandlingID,
+  oppsummering,
 }: PropsFromRedux & Props) {
   const [updatePending, setUpdatePending] = useState(false);
+  const [periodeErGyldig, setPeriodeErGyldig] = useState(false);
   const {
     control,
     setValue,
@@ -88,6 +95,11 @@ function VurderingBestemmelse({
   const formValues = useWatch({ control }) as FormValues;
 
   const skalLagreVedtaksvalg = formValues?.vedtak !== NEI_ANMODE_OM_UNNTAK && formValues?.vedtak !== NEI_AVSLAG;
+  const forskuddsfakturering = useFeatureToggle(MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING);
+  const periodeIBestemmelse =
+    forskuddsfakturering && !erAvsluttetFørForskuddsfaktureringAvtaleland(redigerbart, oppsummering);
+  // Perioden hører til vedtaket, så den vises bare når saksbehandleren skal fatte vedtak.
+  const visPeriode = periodeIBestemmelse && formValues?.vedtak === JA_FATTE_VEDTAK;
 
   useEffect(() => {
     if (redigerbart && aktivtSteg) {
@@ -166,6 +178,18 @@ function VurderingBestemmelse({
           </Nav.Column>
         </Nav.Row>
       )}
+      {visPeriode && (
+        <Nav.Row>
+          <Nav.Column xs="10">
+            <Periode
+              resultat={resultat}
+              redigerbart={redigerbart && !updatePending}
+              oppdaterFlyt={oppdaterFlyt}
+              onGyldigEndret={setPeriodeErGyldig}
+            />
+          </Nav.Column>
+        </Nav.Row>
+      )}
       {formValues?.vedtak === NEI_ANMODE_OM_UNNTAK && (
         <Nav.Row>
           <Nav.Column xs="10" className="unntakHjelpetektsWrapper">
@@ -189,7 +213,12 @@ function VurderingBestemmelse({
       <Mui.StegKnapper
         bekreftKnappProps={{
           onClick: fortsett,
-          disabled: steg.status !== StegStatus.FERDIG || !formIsValid || !redigerbart || updatePending,
+          disabled:
+            steg.status !== StegStatus.FERDIG ||
+            !formIsValid ||
+            (visPeriode && !periodeErGyldig) ||
+            !redigerbart ||
+            updatePending,
         }}
         tilbakeKnappProps={{ onClick: tilbake, disabled: !redigerbart }}
       />

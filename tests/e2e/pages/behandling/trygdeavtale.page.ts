@@ -3,6 +3,10 @@ import { expect, Locator, Page } from "@playwright/test";
 const INNGANG = "Oppgi opplysninger fra søknaden";
 const VIRKSOMHET = "Virksomhet";
 const BESTEMMELSE = "Bestemmelse og vurdering";
+const TRYGDEAVGIFT = "Trygdeavgift";
+// Perioden har egne klassenavn i vedtakssteget (gammel flyt) og i bestemmelsessteget (forskuddsfakturering).
+const PERIODE_DATOFELT = ".vurderingVedtak__datofelt, .trygdeavtalePeriode__datofelt";
+const PERIODE = ".vurderingVedtak__datofelt_wrapper, .trygdeavtalePeriode__datofelt_wrapper";
 const FAMILIE = "Familie";
 const VEDTAK = "Omfattet av norsk trygdelovgivning - trygdeavtale";
 const INGEN_FLYT_MELDING = "Du kan ikke gå videre, men:";
@@ -78,6 +82,10 @@ export class TrygdeavtalePage {
     await this.verifiserSteg(INNGANG);
   }
 
+  async verifiserStegliste(steg: string[]): Promise<void> {
+    await expect(this.page.locator("ul.stegLinje .stegIkon"), "Feil steg i steglisten").toHaveText(steg);
+  }
+
   // === Inngang ===
 
   async fyllPeriode(fom: string, tom: string): Promise<void> {
@@ -109,6 +117,11 @@ export class TrygdeavtalePage {
   async bekreftInngang(): Promise<void> {
     await this.bekreftOgFortsettKnapp.click();
     await this.verifiserSteg(VIRKSOMHET);
+  }
+
+  // Avtaleland starter oppfriskingen uten å spørre først.
+  async bekreftInngangMedOppfrisking(): Promise<void> {
+    await this.bekreftOgFortsettKnapp.click();
   }
 
   // === Virksomhet ===
@@ -173,10 +186,47 @@ export class TrygdeavtalePage {
     await this.verifiserSteg(FAMILIE);
   }
 
+  /** Med forskuddsfakturering kommer Trygdeavgift etter Bestemmelse */
+  async bekreftBestemmelseTilTrygdeavgift(): Promise<void> {
+    await this.bekreftOgFortsettKnapp.click();
+    await this.verifiserSteg(TRYGDEAVGIFT);
+  }
+
   async gåTilFamilie(): Promise<void> {
     await this.bekreftInngang();
     await this.bekreftVirksomhet();
     await this.bekreftBestemmelse();
+  }
+
+  // === Trygdeavgift ===
+
+  async velgSkattepliktig(erSkattepliktig: boolean): Promise<void> {
+    const radio = this.aktivtSteg
+      .getByRole("radiogroup", { name: "Skattepliktig" })
+      .getByRole("radio", { name: erSkattepliktig ? "Ja" : "Nei" });
+    await radio.check();
+    await expect(radio, "Skattepliktig ble ikke valgt").toBeChecked();
+  }
+
+  async leggInnArbeidsinntektOgVentPåBeregning(bruttoinntekt: string): Promise<void> {
+    await this.aktivtSteg.getByRole("combobox", { name: "Inntektskilde" }).selectOption({ label: "Arbeidsinntekt" });
+    const felt = this.aktivtSteg.getByRole("textbox", { name: "Bruttoinntekt" });
+    await felt.fill(bruttoinntekt);
+    await felt.press("Tab");
+    await expect(
+      this.aktivtSteg.getByRole("heading", { name: "Foreløpig beregnet trygdeavgift" }),
+      "Trygdeavgiften ble ikke beregnet",
+    ).toBeVisible();
+  }
+
+  async verifiserBeregnetAvgift(rad: string): Promise<void> {
+    await expect(this.aktivtSteg.getByRole("row", { name: rad }), "Fant ikke beregnet trygdeavgift").toBeVisible();
+  }
+
+  async bekreftTrygdeavgift(): Promise<void> {
+    await expect(this.bekreftOgFortsettKnapp, "«Bekreft og fortsett» er ikke aktiv").toBeEnabled();
+    await this.bekreftOgFortsettKnapp.click();
+    await this.verifiserSteg(FAMILIE);
   }
 
   // === Familie ===
@@ -225,19 +275,25 @@ export class TrygdeavtalePage {
     await this.verifiserSteg(VEDTAK);
   }
 
-  // === Vedtak ===
+  // === Periode (i Vedtak, eller i Bestemmelse når forskuddsfakturering er på) ===
 
   async endreTilDato(dato: string): Promise<void> {
     await this.aktivtSteg.getByRole("button", { name: "Endre", exact: true }).click();
-    const felt = this.aktivtSteg.locator(".vurderingVedtak__datofelt").getByRole("textbox");
+    const felt = this.aktivtSteg.locator(PERIODE_DATOFELT).getByRole("textbox");
     await felt.fill(dato);
     await felt.press("Tab");
     await this.aktivtSteg.getByRole("button", { name: "Lagre", exact: true }).click();
   }
 
   async verifiserPeriode(fom: string, tom: string): Promise<void> {
-    await expect(this.aktivtSteg.locator(".vurderingVedtak__datofelt_wrapper")).toContainText(`${fom} - ${tom}`);
+    await expect(this.aktivtSteg.locator(PERIODE)).toContainText(`${fom} - ${tom}`);
   }
+
+  async verifiserIngenPeriode(): Promise<void> {
+    await expect(this.aktivtSteg.locator(PERIODE)).toHaveCount(0);
+  }
+
+  // === Vedtak ===
 
   async velgKopiTilArbeidsgiver(kopi: boolean): Promise<void> {
     await this.kopiTilArbeidsgiver.setChecked(kopi);

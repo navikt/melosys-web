@@ -1,5 +1,6 @@
 import { Page } from "@playwright/test";
 import fixture from "./trygdeavtale.json" with { type: "json" };
+import trygdeavgiftFixture from "./trygdeavtale-trygdeavgift.json" with { type: "json" };
 import { mockGraphql, svarJson } from "./mockUtils";
 
 /**
@@ -14,6 +15,13 @@ import { mockGraphql, svarJson } from "./mockUtils";
  * - Familie er ferdig når hvert familiemedlem er omfattet, eller ikke omfattet med begrunnelse.
  *   Begrunnelse og fritekst nullstilles for den som er omfattet.
  * - Vedtak er ferdig når lovvalgsperioden har en til-dato. Til-datoen følger søknadsperioden til Vedtak-steget finnes.
+ *
+ * Med `forskuddsfakturering: true` er togglen melosys.avtaleland.forskuddsfakturering på (MELOSYS-8397):
+ * - Trygdeavgift kommer etter Bestemmelse, og er ferdig når `erTrygdeavgiftGyldig` er true. Familie og Vedtak finnes
+ *   bare da. En endret periode eller bestemmelse nullstiller statusen.
+ * - Til-datoen følger søknadsperioden til Bestemmelse-steget finnes
+ * - melosys-web lagrer lovvalgsperioden med POST /api/lovvalgsperioder/{id}. Trygdeavgiftsberegningen er tom til den
+ *   beregnes med PUT, deretter beregnet med 50 000 kr arbeidsinntekt per måned i 2026.
  */
 
 export interface Familiemedlem {
@@ -34,6 +42,7 @@ export interface Resultat {
   lovvalgsperiodeTom?: string | null;
   innledningFritekst?: string | null;
   begrunnelseFritekst?: string | null;
+  erTrygdeavgiftGyldig?: boolean;
   [felt: string]: unknown;
 }
 
@@ -46,12 +55,22 @@ export interface MottatteOpplysningerRequest {
   data: { periode: Periode; soeknadsland: { landkoder: string[]; flereLandUkjentHvilke: boolean } };
 }
 
+export interface Kall {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
 export interface TrygdeavtaleMock {
   url: string;
+  /** Alle kall til API-et og flyt-tjenesten, med body for kall som ikke er GET, i rekkefølge */
+  kall: Kall[];
   /** Alle `resultat` sendt med PUT til flyt-tjenesten, i rekkefølge */
   flytLagringer: Resultat[];
   /** Alle lagringer av mottatte opplysninger, i rekkefølge */
   mottatteOpplysningerLagringer: MottatteOpplysningerRequest[];
+  /** Alle lovvalgsperioder sendt med POST /api/lovvalgsperioder/{id}, i rekkefølge */
+  lovvalgsperiodeLagringer: Record<string, unknown>[][];
   /** Antall ganger registeropplysninger er hentet på nytt */
   antallOppfriskninger: () => number;
   /** Body sendt ved «Fatt vedtak», eller undefined */
@@ -67,9 +86,13 @@ interface Options {
   resultat?: Partial<Resultat>;
   /** To barn og en ektefelle i søknaden */
   familie?: boolean;
+  /** Togglen melosys.avtaleland.forskuddsfakturering er på */
+  forskuddsfakturering?: boolean;
 }
 
+const FORSKUDDSFAKTURERING_TOGGLE = "melosys.avtaleland.forskuddsfakturering";
 const TILLEGGSBESTEMMELSE_FOR = ["CAN_ART6_2", "CAN_ART7"];
+const PERIODEFELTER = ["lovvalgsperiodeFom", "lovvalgsperiodeTom", "bestemmelse"] as const;
 
 const erFamiliemedlemGyldig = (valg: { uuid: string } | null, medlem: Familiemedlem | null | undefined) => {
   if (!valg && !medlem) return true;
@@ -84,11 +107,14 @@ const erFamiliemedlemGyldig = (valg: { uuid: string } | null, medlem: Familiemed
 
 export async function mockTrygdeavtale(
   page: Page,
-  { utfylt = false, resultat = {}, familie = false }: Options = {},
+  { utfylt = false, resultat = {}, familie = false, forskuddsfakturering = false }: Options = {},
 ): Promise<TrygdeavtaleMock> {
   const { saksnummer, behandlingID, graphql, behandling, flyt, muligeMottakere } = fixture;
   const { barnValg, ektefelleValg } = familie ? flyt.familie : { barnValg: [], ektefelleValg: null };
   const getResponser: Record<string, unknown> = structuredClone(fixture.get);
+  (getResponser["/api/featuretoggle"] as Record<string, boolean>)[FORSKUDDSFAKTURERING_TOGGLE] = forskuddsfakturering;
+  const lovvalgsperioderPath = `/api/lovvalgsperioder/${behandlingID}`;
+  const beregningPath = `/api/behandlinger/${behandlingID}/trygdeavgift/beregning`;
   const mottatteOpplysningerPath = `/api/mottatteopplysninger/${behandlingID}`;
   const mottatteOpplysninger = getResponser[mottatteOpplysningerPath] as MottatteOpplysningerRequest;
   const flytPath = `/trygdeavtale-flyt/${behandlingID}`;
@@ -103,8 +129,11 @@ export async function mockTrygdeavtale(
 
   const flytLagringer: Resultat[] = [];
   const mottatteOpplysningerLagringer: MottatteOpplysningerRequest[] = [];
+  const lovvalgsperiodeLagringer: Record<string, unknown>[][] = [];
   const ikkeMockedeKall: string[] = [];
+  const kall: Kall[] = [];
   let fattetVedtak: Record<string, unknown> | undefined;
+  let beregning: unknown = trygdeavgiftFixture.tom;
 
   const lagFlyt = () => {
     const { periode, soeknadsland } = mottatteOpplysninger.data;
@@ -113,9 +142,16 @@ export async function mockTrygdeavtale(
     const inngangFerdig = Boolean(periode.fom) && flyt.data.landValg.some(({ kode }) => kode === landkode);
     const virksomhetFerdig = inngangFerdig && Boolean(lagretResultat.virksomhet);
     const erInnvilgelse = lagretResultat.vedtak === "JA_FATTE_VEDTAK";
-    const bestemmelseFerdig = virksomhetFerdig && erInnvilgelse && Boolean(lagretResultat.bestemmelse);
+    // Med forskuddsfakturering krever Bestemmelse også en til-dato.
+    const bestemmelseFerdig =
+      virksomhetFerdig &&
+      erInnvilgelse &&
+      Boolean(lagretResultat.bestemmelse) &&
+      (!forskuddsfakturering || Boolean(lagretResultat.lovvalgsperiodeTom ?? periode.tom));
+    const trygdeavgiftFerdig = !forskuddsfakturering || (bestemmelseFerdig && !!lagretResultat.erTrygdeavgiftGyldig);
     const familieFerdig =
       bestemmelseFerdig &&
+      trygdeavgiftFerdig &&
       erFamiliemedlemGyldig(ektefelleValg, lagretResultat.ektefelle) &&
       barnValg.every((valg) =>
         erFamiliemedlemGyldig(
@@ -123,14 +159,18 @@ export async function mockTrygdeavtale(
           lagretResultat.barn?.find(({ uuid }) => uuid === valg.uuid),
         ),
       );
-    const lovvalgsperiodeTom = familieFerdig ? (lagretResultat.lovvalgsperiodeTom ?? periode.tom) : periode.tom;
+    // Til-datoen følger søknadsperioden til steget med perioden finnes: Bestemmelse med togglen på, ellers Vedtak.
+    const periodeStegFinnes = forskuddsfakturering ? virksomhetFerdig : familieFerdig;
+    const lovvalgsperiodeTom = periodeStegFinnes ? (lagretResultat.lovvalgsperiodeTom ?? periode.tom) : periode.tom;
     const status = (ferdig: boolean) => (ferdig ? "FERDIG" : "IKKE_FERDIG");
 
     const steg = [{ navn: "INNGANG", status: status(inngangFerdig), nummer: 0 }];
-    if (inngangFerdig) steg.push({ navn: "AVKLAR_VIRKSOMHET", status: status(virksomhetFerdig), nummer: 1 });
-    if (virksomhetFerdig) steg.push({ navn: "BESTEMMELSE", status: status(bestemmelseFerdig), nummer: 2 });
-    if (bestemmelseFerdig) steg.push({ navn: "FAMILIE", status: status(familieFerdig), nummer: 3 });
-    if (familieFerdig) steg.push({ navn: "VEDTAK", status: status(Boolean(lovvalgsperiodeTom)), nummer: 4 });
+    const leggTil = (navn: string, ferdig: boolean) => steg.push({ navn, status: status(ferdig), nummer: steg.length });
+    if (inngangFerdig) leggTil("AVKLAR_VIRKSOMHET", virksomhetFerdig);
+    if (virksomhetFerdig) leggTil("BESTEMMELSE", bestemmelseFerdig);
+    if (forskuddsfakturering && bestemmelseFerdig) leggTil("TRYGDEAVGIFT", trygdeavgiftFerdig);
+    if (bestemmelseFerdig && trygdeavgiftFerdig) leggTil("FAMILIE", familieFerdig);
+    if (familieFerdig) leggTil("VEDTAK", Boolean(lovvalgsperiodeTom));
 
     return {
       steg,
@@ -158,6 +198,7 @@ export async function mockTrygdeavtale(
       const request = route.request();
       const { pathname } = new URL(request.url());
       const method = request.method();
+      kall.push({ method, path: pathname, body: method === "GET" ? undefined : request.postDataJSON() });
 
       if (pathname === flytPath && method === "GET") {
         return svarJson(route, lagFlyt());
@@ -166,8 +207,28 @@ export async function mockTrygdeavtale(
       if (pathname === flytPath && method === "PUT") {
         const { resultat: lagring } = request.postDataJSON() as { resultat: Resultat };
         flytLagringer.push(lagring);
-        lagretResultat = structuredClone(lagring);
+        const forrige = lagFlyt().resultat;
+        const periodeErEndret = PERIODEFELTER.some((felt) => (lagring[felt] ?? null) !== (forrige[felt] ?? null));
+        lagretResultat = structuredClone(
+          forskuddsfakturering && periodeErEndret ? { ...lagring, erTrygdeavgiftGyldig: false } : lagring,
+        );
         return svarJson(route, lagFlyt());
+      }
+
+      if (forskuddsfakturering && method === "POST" && pathname === lovvalgsperioderPath) {
+        const perioder = request.postDataJSON() as Record<string, unknown>[];
+        lovvalgsperiodeLagringer.push(perioder);
+        getResponser[lovvalgsperioderPath] = perioder.map((periode) => ({ ...periode, periodeID: "1" }));
+        return svarJson(route, perioder);
+      }
+
+      if (forskuddsfakturering && method === "GET" && pathname === beregningPath) {
+        return svarJson(route, beregning);
+      }
+
+      if (forskuddsfakturering && method === "PUT" && pathname === beregningPath) {
+        beregning = trygdeavgiftFixture.beregnet;
+        return svarJson(route, beregning);
       }
 
       if (pathname === `${flytPath}/oppfrisk` && method === "PUT") {
@@ -217,8 +278,10 @@ export async function mockTrygdeavtale(
 
   return {
     url: `/melosys/TRYGDEAVTALE/saksbehandling/${saksnummer}?behandlingID=${behandlingID}`,
+    kall,
     flytLagringer,
     mottatteOpplysningerLagringer,
+    lovvalgsperiodeLagringer,
     antallOppfriskninger: () => antallOppfriskninger,
     fattetVedtak: () => fattetVedtak,
     ikkeMockedeKall,

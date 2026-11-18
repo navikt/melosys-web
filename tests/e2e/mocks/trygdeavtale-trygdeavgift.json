@@ -1,0 +1,79 @@
+{
+  "tom": {
+    "trygdeavgiftsperioder": [],
+    "trygdeavgiftsgrunnlag": {
+      "skatteforholdsperioder": [],
+      "inntektskilder": []
+    },
+    "beregningsforklaringer": []
+  },
+  "beregnet": {
+    "trygdeavgiftsperioder": [
+      {
+        "fom": "2026-01-01",
+        "tom": "2026-12-31",
+        "trygdedekning": "FULL_DEKNING_FTRL",
+        "inntektskildetype": "ARBEIDSINNTEKT",
+        "avgiftssats": 7.6,
+        "avgiftPerMd": 3800,
+        "beregningsregel": "ORDINÆR",
+        "harSammenslåtteInntektskilder": false,
+        "avgiftsdel": null
+      }
+    ],
+    "trygdeavgiftsgrunnlag": {
+      "skatteforholdsperioder": [
+        {
+          "fomDato": "2026-01-01",
+          "tomDato": "2026-12-31",
+          "skatteplikttype": "IKKE_SKATTEPLIKTIG"
+        }
+      ],
+      "inntektskilder": [
+        {
+          "type": "ARBEIDSINNTEKT",
+          "arbeidsgiversavgiftBetales": false,
+          "avgiftspliktigInntekt": 50000,
+          "fomDato": "2026-01-01",
+          "tomDato": "2026-12-31",
+          "erMaanedsbelop": true
+        }
+      ]
+    },
+    "beregningsforklaringer": [
+      {
+        "aar": 2026,
+        "inntektsgruppe": "SAMLET",
+        "valgtRegel": "ORDINÆR",
+        "aarsak": "BEREGNET",
+        "inntektsgrunnlag": [
+          {
+            "inntektskilde": "ARBEIDSINNTEKT",
+            "fom": "2026-01-01",
+            "tom": "2026-12-31",
+            "maanedsbeloep": 50000,
+            "antallMaaneder": 12,
+            "sumBeloep": 600000
+          }
+        ],
+        "ekskluderteInntekter": [],
+        "sumAarligInntekt": 600000,
+        "minstebeloep": 99650,
+        "inntektOverMinstebeloep": 500350,
+        "maksimalAvgift25Prosent": 125087,
+        "ordinaerAvgift": 45600,
+        "ordinaerAvgiftPoster": [
+          {
+            "inntektskilde": "ARBEIDSINNTEKT",
+            "grunnlag": 600000,
+            "sats": 7.6,
+            "beloep": 45600
+          }
+        ],
+        "ordinaerAvgiftPerDel": [],
+        "fastsattAvgift": 45600,
+        "fastsattAvgiftPerMaaned": 3800
+      }
+    ]
+  }
+}

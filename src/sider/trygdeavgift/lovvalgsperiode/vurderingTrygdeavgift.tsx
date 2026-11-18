@@ -47,11 +47,13 @@ interface Props {
   tilbake: () => void;
   aktivtSteg: boolean;
   oppdaterStatus: (isValid: boolean) => void;
+  // Bare Avtaleland: steget er FERDIG i melosys-trygdeavtale, og siste lagring av lovvalgsperioden virket.
+  gyldigTrygdeavtaleSteg?: boolean;
 }
 
 const { NY_VURDERING, MANGLENDE_INNBETALING_TRYGDEAVGIFT } = MKV.Koder.behandlinger.behandlingstyper;
 
-export function VurderingTrygdeavgift({ bekreft, tilbake, aktivtSteg, oppdaterStatus }: Props) {
+export function VurderingTrygdeavgift({ bekreft, tilbake, aktivtSteg, oppdaterStatus, gyldigTrygdeavtaleSteg }: Props) {
   const redigerbart = useSelector(redigerbartSelectors.RedigerbartSelector);
   const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector);
   const behandlingstype = useSelector(behandlingerSelectors.BehandlingstypeKodeSelector);
@@ -60,6 +62,7 @@ export function VurderingTrygdeavgift({ bekreft, tilbake, aktivtSteg, oppdaterSt
   const tidligereLovvalgsperioder = useSelector(lovvalgsperioderSelectors.LovvalgsperioderSelector);
   const lovvalgsperioderStatus = useSelector(lovvalgsperioderSelectors.LovvalgsperioderStatusSelector);
   const erEuEøs = sakstype === MKV.Koder.sakstyper.EU_EOS;
+  const erAvtaleland = sakstype === MKV.Koder.sakstyper.TRYGDEAVTALE;
 
   const skalIkkeViseTidligerePerioderToggle =
     useFeatureToggle(MELOSYS_FAKTURERINGSKOMPONENTEN_IKKE_TIDLIGERE_PERIODER) ?? false;
@@ -348,6 +351,9 @@ export function VurderingTrygdeavgift({ bekreft, tilbake, aktivtSteg, oppdaterSt
 
   const visFeilFraLagring = feil && formIsValid && !feilMeldingBlokkerer(aktivFeilmeldingType);
 
+  const gyldigSteg = redigerbart && stegErGyldig && harBeregnetForeløpigTrygdeavgift;
+  const tilbakeKnappProps = { onClick: tilbake, disabled: !redigerbart };
+
   return (
     <div className="vurderingTrygdeavgift">
       <Nav.Heading level="1" className="stegvelgertittel">
@@ -440,13 +446,18 @@ export function VurderingTrygdeavgift({ bekreft, tilbake, aktivtSteg, oppdaterSt
         </Nav.Alert>
       )}
 
-      <Mui.StegKnapper
-        bekreftKnappProps={{
-          onClick: bekreft,
-          disabled: !redigerbart || !stegErGyldig || !harBeregnetForeløpigTrygdeavgift,
-        }}
-        tilbakeKnappProps={{ onClick: tilbake, disabled: !redigerbart }}
-      />
+      {erAvtaleland ? (
+        // melosys-trygdeavtale legger til neste steg først når dette steget er FERDIG.
+        <Mui.StegKnapper
+          bekreftKnappProps={{ onClick: bekreft, disabled: !gyldigSteg || !gyldigTrygdeavtaleSteg }}
+          tilbakeKnappProps={tilbakeKnappProps}
+        />
+      ) : (
+        <Mui.StegKnapper
+          bekreftKnappProps={{ onClick: bekreft, disabled: !gyldigSteg }}
+          tilbakeKnappProps={tilbakeKnappProps}
+        />
+      )}
     </div>
   );
 }

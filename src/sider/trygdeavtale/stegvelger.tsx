@@ -13,7 +13,11 @@ import StegLinje from "../../felleskomponenter/stegLinje";
 import StegFane from "../../felleskomponenter/stegFane";
 import { FANE_STATUS } from "../../felleskomponenter/stegvelger";
 import MottatteOpplysningerFeilmeldinger from "../../felleskomponenter/mottatteOpplysningerFeilmeldinger";
-import { Innsynsmelding, NyVurderingMelding } from "../../felleskomponenter/alertmeldinger";
+import {
+  Innsynsmelding,
+  LovvalgsperiodeIkkeLagretMelding,
+  NyVurderingMelding,
+} from "../../felleskomponenter/alertmeldinger";
 import { Feilmeldinger } from "../../felleskomponenter/feilmeldinger";
 
 import { mottatteOpplysningerSelectors } from "../../ducks/mottatteOpplysninger";
@@ -22,6 +26,14 @@ import { behandlingerSelectors } from "../../ducks/behandlinger";
 import { vedtakOperations } from "../../ducks/vedtak";
 import { formSelectors } from "../../ducks/form";
 import { redigerbartSelectors } from "../../ducks/redigerbart";
+import {
+  lovvalgsperioderOperations,
+  lovvalgsperioderSelectors,
+  lovvalgsperioderTypes,
+} from "../../ducks/lovvalgsperioder";
+import { erLovvalgsperiodeEndret, lovvalgsperiodeFraFlyt } from "./lovvalgsperiodeFraFlyt";
+import { StegNavn } from "../../kodeverk/koder";
+import { STATUS } from "../../services";
 
 import "./stegvelger.less";
 import { modalerSelectors } from "../../ducks/modaler";
@@ -48,6 +60,7 @@ const stegMap = {
   INNGANG: { tittel: "Inngang", komponent: Steg.VurderingInngang },
   AVKLAR_VIRKSOMHET: { tittel: "Virksomhet", komponent: Steg.VurderingAvklarVirksomhet },
   BESTEMMELSE: { tittel: "Bestemmelse", komponent: Steg.VurderingBestemmelse },
+  TRYGDEAVGIFT: { tittel: "Trygdeavgift", komponent: Steg.VurderingTrygdeavgift },
   FAMILIE: { tittel: "Familie", komponent: Steg.VurderingFamilie },
   VEDTAK: { tittel: "Vedtak", komponent: Steg.VurderingVedtak },
 };
@@ -60,12 +73,17 @@ const mapStateToProps = (state: RootState) => ({
   soknadFormValues: formSelectors.SoknadFormValuesSelector(state),
   redigerbart: redigerbartSelectors.RedigerbartSelector(state),
   behandlingUnderOppfriskning: modalerSelectors.BehandlingUnderOppfriskningSelector(state),
+  lovvalgsperioder: lovvalgsperioderSelectors.LovvalgsperioderSelector(state),
+  lovvalgsperioderStatus: lovvalgsperioderSelectors.LovvalgsperioderStatusSelector(state),
 });
 
 const mapDispatchToProps = (dispatch: ThunkDispatch<RootState, unknown, Action>) => ({
   lagreAllData: () => dispatch(datalastingOperations.lagreAllData()),
   fattVedtak: (behandlingID: number, body: Api.Saksflyt.Vedtak.FattVedtakTrygdeavtaleReqDto) =>
     dispatch(vedtakOperations.fatt(behandlingID, body)),
+  lagreLovvalgsperioder: (behandlingID: number, lovvalgsperioder: Api.Lovvalgsperioder.Lovvalgsperiode[]) =>
+    dispatch(lovvalgsperioderOperations.send(behandlingID, lovvalgsperioder)),
+  hentLovvalgsperioder: (behandlingID: number) => dispatch(lovvalgsperioderOperations.hent(behandlingID)),
 });
 
 const connector = connect(mapStateToProps, mapDispatchToProps);
@@ -77,6 +95,9 @@ interface State {
   aktuelleSteg: AktueltSteg[];
   visMottatteOpplysningerFeilmeldinger: boolean;
   endreFokus: boolean;
+  flyt?: Api.Trygdeavtale.FlytResDto;
+  lagringAvLovvalgsperiodeFeilet: boolean;
+  inngangErEndret: boolean;
 }
 
 class Stegvelger extends Component<PropsFromRedux, State> {
@@ -93,6 +114,8 @@ class Stegvelger extends Component<PropsFromRedux, State> {
       aktuelleSteg: [],
       visMottatteOpplysningerFeilmeldinger: false,
       endreFokus: false,
+      lagringAvLovvalgsperiodeFeilet: false,
+      inngangErEndret: false,
     };
   }
 
@@ -100,8 +123,8 @@ class Stegvelger extends Component<PropsFromRedux, State> {
     this.hentFlytOgOppdaterAktuelleSteg();
   }
 
-  componentDidUpdate(prevProps: Readonly<PropsFromRedux>) {
-    const { behandlingUnderOppfriskning, soknadFormValues } = this.props;
+  componentDidUpdate(prevProps: Readonly<PropsFromRedux>, prevState: Readonly<State>) {
+    const { behandlingUnderOppfriskning, lovvalgsperioderStatus, soknadFormValues } = this.props;
     const soknadValues = soknadFormValues;
     const prevSoknadValues = prevProps.soknadFormValues;
 
@@ -120,6 +143,21 @@ class Stegvelger extends Component<PropsFromRedux, State> {
       this.oppfriskFlyt();
     }
 
+    // Et flytsvar kan komme mens lovvalgsperiodene hentes, for eksempel når vedtakssteget henter dem på nytt. Da
+    // sammenlignes det på nytt når de er hentet.
+    const lovvalgsperioderErHentet =
+      lovvalgsperioderStatus === STATUS.OK && prevProps.lovvalgsperioderStatus !== STATUS.OK;
+    if (this.state.flyt !== prevState.flyt || lovvalgsperioderErHentet) {
+      this.køLagringAvLovvalgsperiode();
+    }
+
+    const lagretStatusErEndret =
+      this.state.flyt?.resultat.erTrygdeavgiftGyldig !== prevState.flyt?.resultat.erTrygdeavgiftGyldig;
+    const lagringsfeilErEndret = this.state.lagringAvLovvalgsperiodeFeilet !== prevState.lagringAvLovvalgsperiodeFeilet;
+    if (this.state.aktivtStegIndex !== prevState.aktivtStegIndex || lagretStatusErEndret || lagringsfeilErEndret) {
+      this.sendTrygdeavgiftStatus();
+    }
+
     const { endreFokus, aktuelleSteg, aktivtStegIndex } = this.state;
     if (endreFokus) {
       const aktueltStegId = aktuelleSteg[aktivtStegIndex].id;
@@ -131,7 +169,7 @@ class Stegvelger extends Component<PropsFromRedux, State> {
   hentFlytOgOppdaterAktuelleSteg = () => {
     const { behandlingID } = this.props;
     Api.Trygdeavtale.hentFlyt(behandlingID).then((response) =>
-      this.setState({ aktuelleSteg: this.mapFlytResDtoOmTilAktuelleSteg(response) }),
+      this.setState({ flyt: response, aktuelleSteg: this.mapFlytResDtoOmTilAktuelleSteg(response) }),
     );
   };
 
@@ -139,20 +177,90 @@ class Stegvelger extends Component<PropsFromRedux, State> {
     const { behandlingID } = this.props;
     Api.Trygdeavtale.oppfriskFlyt(behandlingID).then((response) => {
       const nyeSteg = this.mapFlytResDtoOmTilAktuelleSteg(response);
-      this.setState({ aktuelleSteg: nyeSteg });
+      this.setState({ flyt: response, aktuelleSteg: nyeSteg });
       this.oppdaterAktivtSteg(nyeSteg.length - 1);
     });
   };
 
   oppdaterFlyt = (resultat: Api.Trygdeavtale.Resultat, callBack?: () => void) => {
     const { behandlingID } = this.props;
-    Api.Trygdeavtale.sendFlyt(behandlingID, resultat).then((response) => {
-      this.setState({ aktuelleSteg: this.mapFlytResDtoOmTilAktuelleSteg(response) });
+    // Etter en feilet lagring er trygdeavgiftssteget ugyldig, også når et annet steg sender svaret sitt.
+    const body = this.state.lagringAvLovvalgsperiodeFeilet ? { ...resultat, erTrygdeavgiftGyldig: false } : resultat;
+    Api.Trygdeavtale.sendFlyt(behandlingID, body).then((response) => {
+      this.setState({ flyt: response, aktuelleSteg: this.mapFlytResDtoOmTilAktuelleSteg(response) });
       if (callBack) callBack();
     });
   };
 
+  lagringskø: Promise<void> = Promise.resolve();
+
+  // Lagringene legges i kø, så to lagringer aldri sender kall samtidig, som i FTRL.
+  køLagringAvLovvalgsperiode = () => {
+    this.lagringskø = this.lagringskø.catch(() => undefined).then(this.lagreLovvalgsperiodeHvisEndret);
+  };
+
+  lagreLovvalgsperiodeHvisEndret = async () => {
+    const {
+      behandlingID,
+      redigerbart,
+      lovvalgsperioder,
+      lovvalgsperioderStatus,
+      lagreLovvalgsperioder,
+      hentLovvalgsperioder,
+    } = this.props;
+    const { flyt, lagringAvLovvalgsperiodeFeilet } = this.state;
+    if (!redigerbart || !flyt?.steg.some((steg) => steg.navn === StegNavn.TRYGDEAVGIFT)) return;
+    // Sammenligningen trenger perioden og MEDL-koblingen fra melosys-api. Etter en feilet lagring eller henting leses
+    // de på nytt, og sammenligningen kjører når de er hentet.
+    if (lovvalgsperioderStatus === STATUS.ERROR) {
+      await hentLovvalgsperioder(behandlingID);
+      return;
+    }
+    if (lovvalgsperioderStatus !== STATUS.OK) return;
+
+    const lagretLovvalgsperiode = lovvalgsperioder[0];
+    const lovvalgsperiode = lovvalgsperiodeFraFlyt(flyt.resultat, lagretLovvalgsperiode);
+    if (!erLovvalgsperiodeEndret(lovvalgsperiode, lagretLovvalgsperiode)) {
+      if (lagringAvLovvalgsperiodeFeilet) this.setState({ lagringAvLovvalgsperiodeFeilet: false });
+      return;
+    }
+
+    const svar = await lagreLovvalgsperioder(behandlingID, [lovvalgsperiode]);
+    const lagringFeilet = svar.type === lovvalgsperioderTypes.FEILET;
+    const hentingFeilet =
+      !lagringFeilet && (await hentLovvalgsperioder(behandlingID)).type === lovvalgsperioderTypes.HENT_FEILET;
+    this.setState({ lagringAvLovvalgsperiodeFeilet: lagringFeilet || hentingFeilet });
+  };
+
   debouncedOppdaterFlyt = Utils._debounce(this.oppdaterFlyt, 200);
+
+  sisteTrygdeavgiftStatus?: boolean;
+
+  // Som i FTRL: en endret søknadsperiode eller et endret land må bekreftes i inngangssteget før de andre stegene vises.
+  oppdaterInngangErEndret = (inngangErEndret: boolean) => {
+    if (inngangErEndret !== this.state.inngangErEndret) this.setState({ inngangErEndret });
+  };
+
+  oppdaterTrygdeavgiftStatus = (erTrygdeavgiftGyldig: boolean) => {
+    this.sisteTrygdeavgiftStatus = erTrygdeavgiftGyldig;
+    this.sendTrygdeavgiftStatus();
+  };
+
+  // Alle stegene er montert samtidig, så bare det aktive trygdeavgiftssteget sender statusen fra skjermen. Skjermen
+  // rapporterer bare endringer, så den siste statusen sendes også når steget blir aktivt, og når melosys-trygdeavtale
+  // har nullstilt den lagrede statusen etter en endret periode eller bestemmelse. Etter en feilet lagring har
+  // melosys-api en gammel periode, så steget er ugyldig uansett hvilket steg som er aktivt, som i FTRL.
+  sendTrygdeavgiftStatus = () => {
+    const { redigerbart } = this.props;
+    const { flyt, aktuelleSteg, lagringAvLovvalgsperiodeFeilet } = this.state;
+    if (!redigerbart || !flyt) return;
+    const trygdeavgiftErAktivt = aktuelleSteg.some((steg) => steg.id === StegNavn.TRYGDEAVGIFT && steg.aktivtSteg);
+    let erTrygdeavgiftGyldig = trygdeavgiftErAktivt ? this.sisteTrygdeavgiftStatus : undefined;
+    if (lagringAvLovvalgsperiodeFeilet) erTrygdeavgiftGyldig = false;
+    if (erTrygdeavgiftGyldig === undefined) return;
+    if (erTrygdeavgiftGyldig === (flyt.resultat.erTrygdeavgiftGyldig ?? false)) return;
+    this.debouncedOppdaterFlyt({ ...flyt.resultat, erTrygdeavgiftGyldig });
+  };
 
   mapFlytResDtoOmTilAktuelleSteg = (response: Api.Trygdeavtale.FlytResDto): AktueltSteg[] => {
     const { redigerbart } = this.props;
@@ -164,8 +272,12 @@ class Stegvelger extends Component<PropsFromRedux, State> {
 
     const handlers = {
       fortsett: this.fortsett,
+      // Trygdeavgiftsskjermen deles med EU/EØS, der «Bekreft og fortsett» heter bekreft.
+      bekreft: this.fortsett,
       tilbake: this.tilbake,
       oppdaterFlyt: this.debouncedOppdaterFlyt,
+      oppdaterStatus: this.oppdaterTrygdeavgiftStatus,
+      oppdaterInngangErEndret: this.oppdaterInngangErEndret,
       oppfriskFlyt: this.oppfriskFlyt,
       hentFlytOgOppdaterAktuelleSteg: this.hentFlytOgOppdaterAktuelleSteg,
       lagreOgFatteVedtak: this.lagreOgFatteVedtak,
@@ -251,7 +363,7 @@ class Stegvelger extends Component<PropsFromRedux, State> {
 
   render() {
     const {
-      state: { aktuelleSteg, visMottatteOpplysningerFeilmeldinger },
+      state: { aktuelleSteg, visMottatteOpplysningerFeilmeldinger, lagringAvLovvalgsperiodeFeilet },
       props: { behandlingstype, redigerbart },
       oppdaterAktivtSteg,
     } = this;
@@ -259,17 +371,30 @@ class Stegvelger extends Component<PropsFromRedux, State> {
     const vedtakStegErAktivt = aktuelleSteg?.find((steg: AktueltSteg) => steg.vedtakSteg && steg.aktivtSteg);
     const inngangStegErAktivt = aktuelleSteg?.find((steg: AktueltSteg) => steg.id === "INNGANG" && steg.aktivtSteg);
     const erNyVurdering = behandlingstype === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING;
+    const synligeSteg = this.state.inngangErEndret
+      ? aktuelleSteg?.filter((steg: AktueltSteg) => steg.id === StegNavn.INNGANG)
+      : aktuelleSteg;
 
     return (
       <div className="stegvelger panelSeksjon">
         {aktuelleSteg && (
           <div>
-            <StegLinje steg={aktuelleSteg} stegKlikk={oppdaterAktivtSteg} />
+            <StegLinje steg={synligeSteg} stegKlikk={oppdaterAktivtSteg} />
             {!redigerbart && <Innsynsmelding />}
+            {lagringAvLovvalgsperiodeFeilet && <LovvalgsperiodeIkkeLagretMelding />}
             {vedtakStegErAktivt && <Feilmeldinger />}
             {erNyVurdering && redigerbart && inngangStegErAktivt && <NyVurderingMelding />}
-            {aktuelleSteg.map((item: AktueltSteg) => (
-              <StegFane id={item.id} key={item.id} faneData={item} />
+            {synligeSteg.map((item: AktueltSteg) => (
+              <StegFane
+                id={item.id}
+                key={item.id}
+                faneData={item}
+                rest={
+                  item.id === StegNavn.TRYGDEAVGIFT
+                    ? { gyldigTrygdeavtaleSteg: item.status === FANE_STATUS.OK && !lagringAvLovvalgsperiodeFeilet }
+                    : undefined
+                }
+              />
             ))}
           </div>
         )}

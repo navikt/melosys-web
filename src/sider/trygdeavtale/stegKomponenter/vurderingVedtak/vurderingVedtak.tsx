@@ -31,7 +31,11 @@ import LabelMedHjelpetekst from "../../../../felleskomponenter/labelMedHjelpetek
 import { StegStatus } from "../../stegvelger";
 
 import { useFeatureToggle } from "../../../../featuretoggle";
-import { STANDARDVEDLEGG_EGET_VEDLEGG_AVTALELAND } from "../../../../featuretoggle/toggleNavn";
+import {
+  MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING,
+  STANDARDVEDLEGG_EGET_VEDLEGG_AVTALELAND,
+} from "../../../../featuretoggle/toggleNavn";
+import { erAvsluttetFørForskuddsfaktureringAvtaleland } from "../../avsluttetFørForskuddsfaktureringAvtaleland";
 import Dokumentliste from "../../../../felleskomponenter/dokumentliste";
 import VedleggTable from "../../../../felleskomponenter/vedleggTable";
 import { BrevVedleggVisningstabellInterface } from "../../../../services/modules/dokumenter-v2";
@@ -85,6 +89,7 @@ const lagDefaultValues = (resultat: Api.Trygdeavtale.Resultat, erNyVurdering: bo
 
 const mapStateToProps = (state: RootState) => ({
   behandlingID: behandlingerSelectors.BehandlingIDSelector(state),
+  oppsummering: behandlingerSelectors.OppsummeringSelector(state),
   mottatteOpplysningerStatus: mottatteOpplysningerSelectors.MottatteOpplysningerStatusSelector(state),
   soknadsland: mottatteOpplysningerSelectors.SoknadslandKTSelector(state),
   lagretVedtakstype: behandlingsresultatSelectors.VedtakstypeSelector(state),
@@ -141,6 +146,7 @@ function VurderingVedtak({
   feilmeldinger,
   kontrollfeil,
   aktivtSteg,
+  oppsummering,
 }: Props & PropsFromRedux) {
   // Perioden og bestemmelsen kan endres i andre steg. Felt brukeren har endret, beholdes.
   const values = useMemo(
@@ -175,6 +181,9 @@ function VurderingVedtak({
   const skalViseKopiTilArbeidsgiverCheckbox = ![CAN_ART6_2, USA_ART5_4].includes(resultat.bestemmelse);
 
   const erStandardvedleggEgetVedleggAvtalelandEnabled = useFeatureToggle(STANDARDVEDLEGG_EGET_VEDLEGG_AVTALELAND);
+  // Med forskuddsfakturering vises perioden i bestemmelsessteget. Skjemaet sjekker den fortsatt før «Fatt vedtak».
+  const forskuddsfakturering = useFeatureToggle(MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING);
+  const visPeriode = !forskuddsfakturering || erAvsluttetFørForskuddsfaktureringAvtaleland(redigerbart, oppsummering);
 
   const getNyVurderingBakgrunn = () =>
     formValues?.nyVurderingBakgrunn === FRITEKST
@@ -395,40 +404,42 @@ function VurderingVedtak({
           </Nav.BodyLong>
         </Nav.Column>
 
-        <Nav.Column xs="5">
-          <Nav.BodyLong as="div" weight="semibold" size="small" className={vurderingVedtakCls.element("info")}>
-            <LabelMedHjelpetekst label="Periode" hjelpetekst={PERIODE_HJELPETEKST} />
-          </Nav.BodyLong>
-          <Nav.BodyLong size="small" className={vurderingVedtakCls.element("datofelt_wrapper")}>
-            <span className={vurderingVedtakCls.element("datofelt_fom")}>
-              {`${formValues?.lovvalgsperiodeFom ? formValues?.lovvalgsperiodeFom : ""} -`}&nbsp;
-            </span>
-            {visTomEndringFelt ? (
-              <span className={vurderingVedtakCls.element("datofelt")}>
-                <Forms.Datovelger label="" name="lovvalgsperiodeTom" control={control} readOnly={!redigerbart} />
-                <Nav.Button
-                  variant="primary"
-                  disabled={!redigerbart || !periodeIsValid}
-                  onClick={handleLagreTomEndring}
-                >
-                  Lagre
-                </Nav.Button>
+        {visPeriode && (
+          <Nav.Column xs="5">
+            <Nav.BodyLong as="div" weight="semibold" size="small" className={vurderingVedtakCls.element("info")}>
+              <LabelMedHjelpetekst label="Periode" hjelpetekst={PERIODE_HJELPETEKST} />
+            </Nav.BodyLong>
+            <Nav.BodyLong size="small" className={vurderingVedtakCls.element("datofelt_wrapper")}>
+              <span className={vurderingVedtakCls.element("datofelt_fom")}>
+                {`${formValues?.lovvalgsperiodeFom ? formValues?.lovvalgsperiodeFom : ""} -`}&nbsp;
               </span>
-            ) : (
-              <span>{Utils.dato.formatterDatoTilNorsk(formValues?.lovvalgsperiodeTom)}</span>
-            )}
-            {!visTomEndringFelt && (
-              <Nav.Button
-                icon={<Ikoner.BlyantActive />}
-                variant="tertiary"
-                onClick={() => setVisTomEndringFelt(true)}
-                disabled={!redigerbart}
-              >
-                Endre
-              </Nav.Button>
-            )}
-          </Nav.BodyLong>
-        </Nav.Column>
+              {visTomEndringFelt ? (
+                <span className={vurderingVedtakCls.element("datofelt")}>
+                  <Forms.Datovelger label="" name="lovvalgsperiodeTom" control={control} readOnly={!redigerbart} />
+                  <Nav.Button
+                    variant="primary"
+                    disabled={!redigerbart || !periodeIsValid}
+                    onClick={handleLagreTomEndring}
+                  >
+                    Lagre
+                  </Nav.Button>
+                </span>
+              ) : (
+                <span>{Utils.dato.formatterDatoTilNorsk(formValues?.lovvalgsperiodeTom)}</span>
+              )}
+              {!visTomEndringFelt && (
+                <Nav.Button
+                  icon={<Ikoner.BlyantActive />}
+                  variant="tertiary"
+                  onClick={() => setVisTomEndringFelt(true)}
+                  disabled={!redigerbart}
+                >
+                  Endre
+                </Nav.Button>
+              )}
+            </Nav.BodyLong>
+          </Nav.Column>
+        )}
 
         <Nav.Column xs="3">
           <Nav.BodyLong weight="semibold" size="small" className={vurderingVedtakCls.element("info")}>

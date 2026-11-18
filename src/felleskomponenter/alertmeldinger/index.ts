@@ -5,6 +5,7 @@ import {
   Innsynsmelding,
   NyVurderingMelding,
   UlikPeriodeMelding,
+  LovvalgsperiodeIkkeLagretMelding,
 } from "./alertmeldinger";
 import UnntakHjelpetekst from "./unntakHjelpetekst";
 import StatsborgerskapFeil from "./statsborgerskapFeil";
@@ -18,4 +19,5 @@ export {
   StatsborgerskapFeil,
   NyVurderingMelding,
   UlikPeriodeMelding,
+  LovvalgsperiodeIkkeLagretMelding,
 };

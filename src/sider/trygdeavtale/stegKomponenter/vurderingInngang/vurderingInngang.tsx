@@ -28,6 +28,8 @@ import { DialogboksOppfriskSak } from "../../../../felleskomponenter/dialogboks"
 import { FellesHandlersContext } from "../../../../contexts";
 import { navigeringOperations } from "../../../../ducks/navigering";
 import { lovvalgsperioderOperations, lovvalgsperioderSelectors } from "../../../../ducks/lovvalgsperioder";
+import { useFeatureToggle } from "../../../../featuretoggle";
+import { MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
 
 interface Periode {
   fom?: string | null;
@@ -78,6 +80,7 @@ interface Props {
   steg: Api.Trygdeavtale.Steg;
   oppdaterFlyt: (resultat: Api.Trygdeavtale.Resultat) => void;
   oppfriskFlyt: () => void;
+  oppdaterInngangErEndret: (inngangErEndret: boolean) => void;
   aktivtSteg: boolean;
 }
 
@@ -101,8 +104,10 @@ function VurderingInngang({
   behandlingID,
   slettLovvalgsperiode,
   lovvalgsperiode,
+  oppdaterInngangErEndret,
 }: PropsFromRedux & Props) {
   const { oppfriskOgLastInnSaksopplysninger } = useContext(FellesHandlersContext) as any;
+  const forskuddsfakturering = useFeatureToggle(MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING);
   const [startverdier] = useState(() => lagStartverdier(periode, landkoder));
   const { control, formState } = useForm({
     resolver: yupResolver<FieldValues, unknown, FieldValues>(vurdering_inngang),
@@ -126,6 +131,16 @@ function VurderingInngang({
       setInitialFomTomLand(startverdier);
     }
   }, []);
+
+  // Med forskuddsfakturering melder Inngang fra om en endret periode eller et endret land, og stegvelgeren skjuler de
+  // andre stegene til endringen er bekreftet, som i FTRL. Startverdiene settes etter første render, så sammenligningen
+  // venter på dem.
+  const kanSammenligneMedStartverdier =
+    !Utils._isEmpty(initialFomTomLand) || Utils._isEmpty(startverdier.fom) || Utils._isEmpty(startverdier.arbeidsland);
+  useEffect(() => {
+    if (forskuddsfakturering && redigerbart && kanSammenligneMedStartverdier)
+      oppdaterInngangErEndret(skalHenteRegisteropplysninger);
+  }, [forskuddsfakturering, redigerbart, kanSammenligneMedStartverdier, skalHenteRegisteropplysninger]);
 
   const lagreMottatteOpplysningerOgOppdaterFlyt = async () => {
     await lagreMottatteOpplysninger();

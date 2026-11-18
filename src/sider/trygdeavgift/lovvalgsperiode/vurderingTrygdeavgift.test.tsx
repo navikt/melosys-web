@@ -125,6 +125,7 @@ interface VurderingTrygdeavgiftProps {
   tilbake: () => void;
   aktivtSteg: boolean;
   oppdaterStatus: (isValid: boolean) => void;
+  gyldigTrygdeavtaleSteg?: boolean;
 }
 
 const renderComponent = (
@@ -134,6 +135,17 @@ const renderComponent = (
   renderWithProviders(<VurderingTrygdeavgift {...defaultProps} {...propsOverrides} />, {
     preloadedState: createState(stateOverrides),
   });
+
+// Gyldig uten utfylling: alle perioder er fra tidligere år, og trygdeavgift for tidligere år skal ikke beregnes.
+const renderGyldigSteg = (sakstype: string, propsOverrides: Partial<VurderingTrygdeavgiftProps> = {}) => {
+  vi.mocked(useFeatureToggle).mockImplementation(
+    (toggle) => toggle === MELOSYS_FAKTURERINGSKOMPONENTEN_IKKE_TIDLIGERE_PERIODER,
+  );
+  return renderComponent(
+    { sakstype, lovvalgsperioder: [createMockLovvalgsperiode({ fomDato: "2020-01-01", tomDato: "2020-12-31" })] },
+    propsOverrides,
+  );
+};
 
 describe("VurderingTrygdeavgift (lovvalgsperiode)", () => {
   beforeEach(() => {
@@ -560,6 +572,31 @@ describe("VurderingTrygdeavgift (lovvalgsperiode)", () => {
         expect(Api.Trygdeavgift.hentBeregnetTrygdeavgift).toHaveBeenCalled();
       });
       expect(screen.getByRole("button", { name: "Tilbake" })).toBeDisabled();
+    });
+
+    it("EU/EØS: bekreft-knapp er på når steget er gyldig", async () => {
+      renderGyldigSteg(MKV.Koder.sakstyper.EU_EOS);
+
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Bekreft og fortsett" })).toBeEnabled();
+      });
+    });
+
+    it("Avtaleland: bekreft-knapp er av når steget er gyldig, men ikke FERDIG i melosys-trygdeavtale", async () => {
+      renderGyldigSteg(MKV.Koder.sakstyper.TRYGDEAVTALE, { gyldigTrygdeavtaleSteg: false });
+
+      await waitFor(() => {
+        expect(defaultProps.oppdaterStatus).toHaveBeenLastCalledWith(true);
+      });
+      expect(screen.getByRole("button", { name: "Bekreft og fortsett" })).toBeDisabled();
+    });
+
+    it("Avtaleland: bekreft-knapp er på når steget er gyldig og FERDIG i melosys-trygdeavtale", async () => {
+      renderGyldigSteg(MKV.Koder.sakstyper.TRYGDEAVTALE, { gyldigTrygdeavtaleSteg: true });
+
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Bekreft og fortsett" })).toBeEnabled();
+      });
     });
   });
 

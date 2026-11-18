@@ -57,6 +57,14 @@ export function UlikPeriodeMelding() {
   );
 }
 
+export function LovvalgsperiodeIkkeLagretMelding() {
+  return (
+    <Nav.Alert variant="error" role="alert" className="lovvalgsperiodeIkkeLagretMelding">
+      Det oppstod en feil ved lagring av lovvalgsperioden. Last inn siden på nytt for å prøve igjen.
+    </Nav.Alert>
+  );
+}
+
 interface StandardMeldingOverstProps {
   variant: "error" | "warning" | "info" | "success";
   actionEtterSynlighet: () => void;

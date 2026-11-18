@@ -3,6 +3,7 @@ import {
   alleToggleNavn,
   FEATURE_TOGGLE,
   MELOSYS_PENSJONIST,
+  MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING,
   ÅRSAVREGNING,
   ÅRSAVREGNING_EØS_PENSJONIST,
   ÅRSAVREGNING_EØS_TJENESTEPERSON,
@@ -33,5 +34,10 @@ describe("toggleNavn", () => {
     expect(ÅRSAVREGNING_EØS_TJENESTEPERSON).toBe("melosys.arsavregning.eos_tjenesteperson");
     expect(alleToggleNavn).toContain(ÅRSAVREGNING_EØS_PENSJONIST);
     expect(alleToggleNavn).toContain(ÅRSAVREGNING_EØS_TJENESTEPERSON);
+  });
+
+  it("forskuddsfaktureringstogglen for avtaleland har navnet Unleash er konfigurert med", () => {
+    expect(MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING).toBe("melosys.avtaleland.forskuddsfakturering");
+    expect(alleToggleNavn).toContain(MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING);
   });
 });
