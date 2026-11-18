@@ -68,4 +68,21 @@ describe("ListeVelger", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "REL_1" } });
     expect(onChange).toHaveBeenCalledWith("REL_1");
   });
+
+  it("kaller ikke endretAlternativ når samme alternativ velges på nytt", () => {
+    const onChange = vi.fn();
+    render(
+      <ListeVelger
+        muligeAlternativer={["REL_1"]}
+        kodeverkKoder={[]}
+        valgtAlternativ="REL_1"
+        redigerbart={true}
+        name="relasjon"
+        tittel="Velg"
+        endretAlternativ={onChange}
+      />,
+    );
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "REL_1" } });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

@@ -27,7 +27,9 @@ export function ListeVelger({
       <Nav.Column xs="7">
         <Nav.Select
           label={tittel}
-          onChange={(event) => endretAlternativ(event.target.value)}
+          onChange={(event) => {
+            if (event.target.value !== valgtAlternativ) endretAlternativ(event.target.value);
+          }}
           name={name}
           value={valgtAlternativ}
           readOnly={!redigerbart}
