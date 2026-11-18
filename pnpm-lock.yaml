@@ -178,8 +178,8 @@ importers:
   .:
     dependencies:
       '@apollo/client':
-        specifier: ^4.3.7
-        version: 4.3.7(graphql-ws@6.3.0(graphql@16.15.0)(ws@8.22.0))(graphql@16.15.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
+        specifier: ^4.3.8
+        version: 4.3.8(graphql-ws@6.3.0(graphql@16.15.0)(ws@8.22.0))(graphql@16.15.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
       '@azure/msal-browser':
         specifier: ^4.13.0
         version: 4.30.0
@@ -199,8 +199,8 @@ importers:
         specifier: ^8.22.1
         version: 8.22.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@navikt/melosys-kodeverk':
-        specifier: 5.15.364
-        version: 5.15.364
+        specifier: 5.15.365
+        version: 5.15.365
       '@tanstack/react-query':
         specifier: ^5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
@@ -314,8 +314,8 @@ importers:
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@testing-library/user-event':
-        specifier: ^14.6.8
-        version: 14.6.8(@testing-library/dom@10.4.2)
+        specifier: ^14.6.9
+        version: 14.6.9(@testing-library/dom@10.4.2)
       '@types/lodash':
         specifier: ^4.17.27
         version: 4.17.27
@@ -403,8 +403,8 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@apollo/client@4.3.7':
-    resolution: {integrity: sha512-s+aetmVMhR/UkpsnyKqJb9uQBSv0c42Nb2S517H4Zbqc7GTdKNH/Su+Zv6euR+OHL1YosOhUm3DhvuQUi8Mxtg==}
+  '@apollo/client@4.3.8':
+    resolution: {integrity: sha512-g04oCNYjbbjpecZmcUOE0fZLt3vMFwoZJ+o4iu0N3bDDhMR95/ZVzWL9v3mM7WDSPxI0++P2348yAbSWceLoZA==}
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
       graphql-ws: ^5.5.5 || ^6.0.3
@@ -1196,8 +1196,8 @@ packages:
   '@navikt/ds-tokens@8.22.1':
     resolution: {integrity: sha512-cDmfPn5Q0HmE8eTie5jkj76zKMrS/AeZcAKscxtZFTL6sFdIFKON8AwWcS0pdRuC3yxYNGRmO176xGjn2POLCQ==, tarball: https://npm.pkg.github.com/download/@navikt/ds-tokens/8.22.1/43f354b993b9a56b9b4329ab54a9e17c5decf92b}
 
-  '@navikt/melosys-kodeverk@5.15.364':
-    resolution: {integrity: sha512-+Xjujhaa0B9S0NkRFXouA2/vqi3lSRgf30KKM4a6BtHnq9o2E4s4Og7c6ox5l0VoUDxa1AGnLHLzieM2UfTp/Q==, tarball: https://npm.pkg.github.com/download/@navikt/melosys-kodeverk/5.15.364/44fe8cd7a42bb8b368e7865e7d22ba2091ec1689}
+  '@navikt/melosys-kodeverk@5.15.365':
+    resolution: {integrity: sha512-myTVteQ3kSpNlFowTs+X0dLIwHDw/jyrP67d5HDXtb1AcApY+l2scSWOug5nf4l1dGqVVjq9VS4Q31MXzvRg5Q==, tarball: https://npm.pkg.github.com/download/@navikt/melosys-kodeverk/5.15.365/bf4949474d6a098863452c57e7ca2c0d5318c6bc}
     engines: {node: '>=22.12.0'}
 
   '@nodelib/fs.scandir@2.1.5':
@@ -1563,8 +1563,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@testing-library/user-event@14.6.8':
-    resolution: {integrity: sha512-vgSSqnANMnkcYR/vUNDbwS7aM3OErRLNUG8vCVVlj4oc6cKffUrccX7UAS5AmJQQNZTSibi9z5GvvRZ0aYgUCQ==}
+  '@testing-library/user-event@14.6.9':
+    resolution: {integrity: sha512-/8boTjZHNXFi8JGUI2Ev05cq0Szh0OX35Bamkq6CK1ne+l1Xm8BKE3+nGgsnFgaYk0MX67Vh59cZDsNz5lJJEg==}
     engines: {node: '>=12', npm: '>=6'}
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
@@ -3718,7 +3718,7 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@apollo/client@4.3.7(graphql-ws@6.3.0(graphql@16.15.0)(ws@8.22.0))(graphql@16.15.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)':
+  '@apollo/client@4.3.8(graphql-ws@6.3.0(graphql@16.15.0)(ws@8.22.0))(graphql@16.15.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)':
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@16.15.0)
       '@wry/caches': 1.0.1
@@ -4661,7 +4661,7 @@ snapshots:
 
   '@navikt/ds-tokens@8.22.1': {}
 
-  '@navikt/melosys-kodeverk@5.15.364': {}
+  '@navikt/melosys-kodeverk@5.15.365': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -4981,7 +4981,7 @@ snapshots:
       '@types/react': 19.3.0
       '@types/react-dom': 19.3.0(@types/react@19.3.0)
 
-  '@testing-library/user-event@14.6.8(@testing-library/dom@10.4.2)':
+  '@testing-library/user-event@14.6.9(@testing-library/dom@10.4.2)':
     dependencies:
       '@testing-library/dom': 10.4.2
 
