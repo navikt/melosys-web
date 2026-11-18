@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
-import MKV from "../../../../melosyskodeverk";
+import MKV from "../../melosyskodeverk";
 import { utledVedtakstype } from "./utledVedtakstype";
 
 const { FØRSTEGANGSVEDTAK, ENDRINGSVEDTAK } = MKV.Koder.vedtakstyper;
 const { NY_VURDERING, FØRSTEGANG, KLAGE, ENDRET_PERIODE } = MKV.Koder.behandlinger.behandlingstyper;
 
-describe("utledVedtakstype (ikkeYrkesaktiv)", () => {
+describe("utledVedtakstype", () => {
   it("bruker lagret vedtakstype når den finnes, også ved ny vurdering", () => {
     expect(utledVedtakstype(FØRSTEGANGSVEDTAK, NY_VURDERING)).toBe(FØRSTEGANGSVEDTAK);
     expect(utledVedtakstype(ENDRINGSVEDTAK, FØRSTEGANG)).toBe(ENDRINGSVEDTAK);

@@ -29,12 +29,11 @@ import { Action } from "redux";
 import { vedtakOperations } from "../../../../../ducks/vedtak";
 import { mottatteOpplysningerSelectors } from "../../../../../ducks/mottatteOpplysninger";
 import { helseutgiftDekkesPeriodeSelector } from "../../../../../ducks/helseutgiftdekkesperiode";
+import { utledVedtakstype } from "../../../../../domeneUtils/vedtakstype/utledVedtakstype";
 
 const { FULLMEKTIG } = MKV.Koder.aktoersroller;
 const { TRYGDEAVGIFT_BETALES_TIL_NAV, TRYGDEAVGIFT_BETALES_TIL_NAV_OG_SKATT } = MKV.Koder.trygdeavgiftmottaker;
 const { FASTSATT_TRYGDEAVGIFT } = MKV.Koder.behandlinger.behandlingsresultattyper;
-const { FØRSTEGANGSVEDTAK, ENDRINGSVEDTAK } = MKV.Koder.vedtakstyper;
-const { NY_VURDERING } = MKV.Koder.behandlinger.behandlingstyper;
 
 const komponentDispatch = (dispatch: ThunkDispatch<RootState, unknown, Action>) => ({
   kontrollerFerdigbehandling: (data: Api.Kontroll.FerdigbehandlingKontrollData) =>
@@ -76,10 +75,8 @@ function FritekstTeller({ verdi, maksLengde }: { verdi?: string; maksLengde: num
 function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
   const redigerbart = useSelector(redigerbartSelectors.RedigerbartSelector);
   const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector);
-  const vedtakstype = useSelector(behandlingsresultatSelectors.VedtakstypeSelector);
   const saksnummer = useSelector(fagsakSelectors.SaksnummerSelector);
   const behandlingstype = useSelector(behandlingerSelectors.BehandlingstypeKodeSelector);
-  const erNyVurdering = behandlingstype === NY_VURDERING;
   const [fakturamottaker, setFakturamottaker] = useState<string | undefined>(undefined);
   const [fullmektigErFakturamottaker, setFullmektigErFakturamottaker] = useState(false);
   const [harBekreftetFullmaktForTrygdeavgift, setHarBekreftetFullmaktForTrygdeavgift] = useState(false);
@@ -92,6 +89,7 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
   const erPensjonist = behandlingstema === PENSJONIST;
 
   const lagretVedtakstype = useSelector(behandlingsresultatSelectors.VedtakstypeSelector);
+  const vedtakstype = utledVedtakstype(lagretVedtakstype, behandlingstype);
 
   const dispatch = useDispatch();
   const { kontrollerFerdigbehandling } = komponentDispatch(dispatch);
@@ -222,18 +220,12 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
   const betalingsvalgErFaktura = betalingsvalg === MKV.Koder.betalingstype.FAKTURA;
   const visFakturaMottaker = betalingsvalgErFaktura && fakturamottaker !== undefined;
 
-  const getVedtakstype = () => {
-    if (lagretVedtakstype) return lagretVedtakstype;
-    if (erNyVurdering) return ENDRINGSVEDTAK;
-    return FØRSTEGANGSVEDTAK;
-  };
-
   async function kontroller(data: any) {
     if (data.aktivtSteg && redigerbart && data.mottatteOpplysningerStatus === "OK") {
       setVedtakPending(true);
       const request = {
         behandlingID,
-        vedtakstype: getVedtakstype(),
+        vedtakstype,
         behandlingsresultattype: FASTSATT_TRYGDEAVGIFT,
         skalRegisteropplysningerOppdateres: oppdaterFørKontroll,
       };
@@ -260,7 +252,7 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
 
     Api.Saksflyt.Trygdeavgift.iverksettPensjonist(behandlingID, {
       behandlingsresultatTypeKode: FASTSATT_TRYGDEAVGIFT,
-      vedtakstype: vedtakstype || MKV.Koder.vedtakstyper.FØRSTEGANGSVEDTAK,
+      vedtakstype,
     })
       .then(() => {
         setVedtakPending(false);

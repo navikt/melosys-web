@@ -31,7 +31,7 @@ import {
 } from "./tekster";
 import { BrevMottakereTabell } from "./mottakertabell/brevMottakereTabell";
 import { Lovvalgsperiode } from "./lovvalgsperiode";
-import { utledVedtakstype } from "./utledVedtakstype";
+import { utledVedtakstype } from "../../../../domeneUtils/vedtakstype/utledVedtakstype";
 import vurderingVedtakSchema from "./vurderingVedtakSchema";
 import "./vurderingVedtak.less";
 
