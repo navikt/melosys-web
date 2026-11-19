@@ -97,7 +97,7 @@
     "@graphql-codegen/typed-document-node": "^8.0.0",
     "@graphql-codegen/typescript": "^6.1.2",
     "@graphql-codegen/typescript-generic-sdk": "^5.0.1",
-    "@graphql-codegen/typescript-operations": "^6.2.0",
+    "@graphql-codegen/typescript-operations": "^7.0.1",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@playwright/test": "^1.65.0",
     "@reduxjs/toolkit": "^2.14.0",
