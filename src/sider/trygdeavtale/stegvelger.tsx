@@ -34,6 +34,8 @@ import {
 import { erLovvalgsperiodeEndret, lovvalgsperiodeFraFlyt } from "./lovvalgsperiodeFraFlyt";
 import { StegNavn } from "../../kodeverk/koder";
 import { STATUS } from "../../services";
+import { TrygdeavgiftIkkeFastsatt } from "../eu_eøs/stegKomponenter/trygdeavgiftIkkeFastsatt/trygdeavgiftIkkeFastsatt";
+import { erAvsluttetFørForskuddsfaktureringAvtaleland } from "./avsluttetFørForskuddsfaktureringAvtaleland";
 
 import "./stegvelger.less";
 import { modalerSelectors } from "../../ducks/modaler";
@@ -75,6 +77,7 @@ const mapStateToProps = (state: RootState) => ({
   behandlingUnderOppfriskning: modalerSelectors.BehandlingUnderOppfriskningSelector(state),
   lovvalgsperioder: lovvalgsperioderSelectors.LovvalgsperioderSelector(state),
   lovvalgsperioderStatus: lovvalgsperioderSelectors.LovvalgsperioderStatusSelector(state),
+  oppsummering: behandlingerSelectors.OppsummeringSelector(state),
 });
 
 const mapDispatchToProps = (dispatch: ThunkDispatch<RootState, unknown, Action>) => ({
@@ -264,6 +267,9 @@ class Stegvelger extends Component<PropsFromRedux, State> {
 
   mapFlytResDtoOmTilAktuelleSteg = (response: Api.Trygdeavtale.FlytResDto): AktueltSteg[] => {
     const { redigerbart } = this.props;
+    const { oppsummering } = this.props;
+    // Behandlinger avsluttet før prodsetting har ingen trygdeavgift i Melosys, så steget viser bare en melding, som i EU/EØS.
+    const erTrygdeavgiftIkkeFastsatt = erAvsluttetFørForskuddsfaktureringAvtaleland(redigerbart, oppsummering);
     const data = {
       data: response.data,
       resultat: response.resultat,
@@ -292,6 +298,8 @@ class Stegvelger extends Component<PropsFromRedux, State> {
         stegPosisjon: enkeltSteg.nummer,
         aktivtSteg: aktivtStegIndex === enkeltSteg.nummer,
         komponent: stegMapElement.komponent,
+        ...(enkeltSteg.navn === StegNavn.TRYGDEAVGIFT &&
+          erTrygdeavgiftIkkeFastsatt && { komponent: TrygdeavgiftIkkeFastsatt }),
         status: enkeltSteg.status === StegStatus.FERDIG ? FANE_STATUS.OK : FANE_STATUS.UBEHANDLET,
         data: { ...data, steg: enkeltSteg },
         handlers,

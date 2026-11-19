@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../ducks/test-utils/renderWithProviders";
 import { lovvalgsperioderOperations } from "../../ducks/lovvalgsperioder";
 import Stegvelger from "./stegvelger";
+import { FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_AVTALELAND } from "../../utils/dato";
 
 declare const mswServer: ReturnType<typeof import("msw/node").setupServer>;
 
@@ -94,10 +95,11 @@ const server = {
 const renderStegvelger = ({
   redigerbart = true,
   lovvalgsperioder = { data: [LAGRET_LOVVALGSPERIODE], status: "OK" } as Record<string, unknown>,
+  oppsummering = {} as Record<string, unknown>,
 } = {}) =>
   renderWithProviders(<Stegvelger />, {
     preloadedState: {
-      behandlinger: { data: { behandlingID: BEHANDLING_ID, redigerbart } },
+      behandlinger: { data: { behandlingID: BEHANDLING_ID, redigerbart, oppsummering } },
       lovvalgsperioder,
       // En gyldig søknad, ellers stopper stegvelgeren navigeringen med feilmeldinger for mottatte opplysninger.
       form: {
@@ -514,6 +516,46 @@ describe("Stegvelger for Avtaleland", () => {
       await screen.findByRole("button", { name: "Trygdeavgift" });
 
       expect(falskeSteg.props.BESTEMMELSE.gyldigTrygdeavtaleSteg).toBeUndefined();
+    });
+  });
+
+  describe("melding i trygdeavgiftssteget for en behandling avsluttet før prodsetting", () => {
+    const avsluttet = (dagerEtterProdsetting: number) => ({
+      behandlingsstatus: { kode: "AVSLUTTET" },
+      endretDato: FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_AVTALELAND.clone()
+        .add(dagerEtterProdsetting, "days")
+        .toISOString(),
+    });
+    const FØR_PRODUKSJON = avsluttet(-1);
+    const ETTER_PRODUKSJON = avsluttet(1);
+    const MELDING = /Fastsetting av trygdeavgift var ikke mulig i Melosys/;
+
+    it("viser bare en melding, uten trygdeavgiftsskjermen, når behandlingen ble avsluttet før prodsetting", async () => {
+      renderStegvelger({ redigerbart: false, oppsummering: FØR_PRODUKSJON });
+
+      await åpneSteg("Trygdeavgift");
+
+      expect(screen.getByText(MELDING)).toBeInTheDocument();
+      expect(falskeSteg.props.TRYGDEAVGIFT).toBeUndefined();
+      expect(falskeSteg.props.BESTEMMELSE).toBeDefined();
+    });
+
+    it("viser trygdeavgiftsskjermen når behandlingen ble avsluttet etter prodsetting", async () => {
+      renderStegvelger({ redigerbart: false, oppsummering: ETTER_PRODUKSJON });
+
+      await åpneSteg("Trygdeavgift");
+
+      expect(falskeSteg.props.TRYGDEAVGIFT.aktivtSteg).toBe(true);
+      expect(screen.queryByText(MELDING)).not.toBeInTheDocument();
+    });
+
+    it("viser trygdeavgiftsskjermen når behandlingen er redigerbar", async () => {
+      renderStegvelger({ redigerbart: true, oppsummering: FØR_PRODUKSJON });
+
+      await åpneSteg("Trygdeavgift");
+
+      expect(falskeSteg.props.TRYGDEAVGIFT.aktivtSteg).toBe(true);
+      expect(screen.queryByText(MELDING)).not.toBeInTheDocument();
     });
   });
 
