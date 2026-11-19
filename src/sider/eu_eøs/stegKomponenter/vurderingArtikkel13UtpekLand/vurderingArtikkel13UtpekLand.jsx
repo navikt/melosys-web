@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { connect } from "react-redux";
+import { connect, useSelector } from "react-redux";
 import { change, getFormValues, isValid, reduxForm } from "redux-form";
 import PT from "prop-types";
 import * as EKV from "eessi-kodeverk";
@@ -23,6 +23,7 @@ import { behandlingerSelectors } from "../../../../ducks/behandlinger";
 import { utpekingsperioderOperations, utpekingsperioderSelectors } from "../../../../ducks/utpekingsperioder";
 import { redigerbartSelectors } from "../../../../ducks/redigerbart";
 import { formOperations } from "../../../../ducks/form";
+import { landkoderSelectors } from "../../../../ducks/landkoder";
 import { flytSelectors } from "../../../../ducks/flyt";
 import { behandlingsresultatSelectors } from "../../../../ducks/behandlingsresultat";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
@@ -63,6 +64,7 @@ export function VurderingArtikkel13UtpekLand({
   oppdaterForm,
 }) {
   const [utpekingPending, setUtpekingPending] = useState(false);
+  const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   const [fomDato, setFomDato] = useState(
     Utils.dato.formatterDatoTilNorsk(utpekingsperiode?.fomDato || soknadsperiode.fom),
   );
@@ -176,7 +178,6 @@ export function VurderingArtikkel13UtpekLand({
   ];
 
   const visLandvelger = erOffentligArbeidUtland || harLonnetArbeidAnnetLand;
-  const lovvalgslandTittel = visLandvelger ? "Velg lovvalgsland" : "Lovvalgsland";
   const mottakerInstitusjonKrevesMenErIkkeSatt =
     !Utils._isEmpty(formValues.mottakerinstitusjoner) &&
     formValues.mottakerinstitusjoner.some((mottakerInstitusjon) => {
@@ -192,15 +193,24 @@ export function VurderingArtikkel13UtpekLand({
       <Nav.Heading level="1" className="stegvelgertittel">
         {overskrift}
       </Nav.Heading>
-      <Nav.Heading size="xsmall">
-        <Nav.BodyLong weight="semibold" size="small" className="undertittel">
-          {lovvalgslandTittel}
-        </Nav.BodyLong>
-      </Nav.Heading>
+      {!visLandvelger && (
+        <Nav.Heading size="xsmall">
+          <Nav.BodyLong weight="semibold" size="small" className="undertittel">
+            Lovvalgsland
+          </Nav.BodyLong>
+        </Nav.Heading>
+      )}
       <Nav.Row>
         <Nav.Column xs="6">
           {visLandvelger && (
-            <Skjema.LandVelger feltNavn="lovvalgsland" label="" disabled={!redigerbart} onChange={endreLovvalgsland} />
+            <Skjema.LandVelger
+              feltNavn="lovvalgsland"
+              land={land}
+              visLandkode
+              label="Velg lovvalgsland"
+              disabled={!redigerbart}
+              onChange={endreLovvalgsland}
+            />
           )}
           {!visLandvelger && <div>{lovvalgsland && KV.kodeTilTerm(lovvalgsland, MKV.KTObjects.landkoder)}</div>}
         </Nav.Column>

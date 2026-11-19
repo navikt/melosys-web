@@ -198,13 +198,14 @@ export function VurderingInngang({ bekreft, aktivtSteg, oppdaterStatus }: Props)
               <Nav.Radio value={BOOLSK_STRING.USANN}>Velg land fra liste</Nav.Radio>
             </Forms.RadioGroup>
             {flereLandUkjentHvilkeErUSANN && (
-              <Forms.MultiSelect
+              <Forms.LandVelger
+                multiple
                 label=""
                 name="land"
                 className="land_multiselect"
-                redigerbart={feltRedigerbart}
+                disabled={!feltRedigerbart}
                 control={control}
-                options={alleLandkoder.map((kt) => ({ value: kt.kode, label: kt.term! }))}
+                land={alleLandkoder}
                 aria-label={behandlingstema === YRKESAKTIV ? "Arbeidsland" : "Land"}
               />
             )}

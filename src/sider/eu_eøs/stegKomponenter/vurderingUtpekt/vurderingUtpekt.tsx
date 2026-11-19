@@ -260,19 +260,12 @@ export function VurderingUtpekt({
       )}
       <Nav.Row className="rad">
         <Nav.Column xs="5">
-          <Nav.BodyLong weight="semibold" size="small">
-            Grunnlag
-          </Nav.BodyLong>
-          <Skjema.Select feltNavn="lovvalgsbestemmelse" label="" disabled={!redigerbart}>
-            <option disabled key="VELG" value="">
-              Velg
-            </option>
-            {lovvalgsbestemmelser.map((kodeObjekt) => (
-              <option key={Utils._uuid()} value={kodeObjekt.kode}>
-                {kodeObjekt.term}
-              </option>
-            ))}
-          </Skjema.Select>
+          <Skjema.SingleSelect
+            feltNavn="lovvalgsbestemmelse"
+            label="Grunnlag"
+            disabled={!redigerbart}
+            options={lovvalgsbestemmelser.map(({ kode, term }) => ({ value: kode, label: term ?? kode }))}
+          />
         </Nav.Column>
       </Nav.Row>
       {(redigerbart || formValues.overgangsregelbestemmelser) && (

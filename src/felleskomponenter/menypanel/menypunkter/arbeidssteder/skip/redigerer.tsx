@@ -1,8 +1,10 @@
+import { useSelector } from "react-redux";
 import { KTObject } from "@navikt/melosys-kodeverk";
 
 import * as KV from "../../../../../kodeverk";
 import * as Nav from "../../../../../navFrontend";
 import * as Skjema from "../../../../skjema";
+import { landkoderSelectors } from "../../../../../ducks/landkoder";
 
 import Sletterad from "../sletterad";
 
@@ -17,6 +19,7 @@ function Redigerer({
   settVerdi,
   verdier,
 }: EnRedigeringsknappListeRedigerer<KV.Form.ArbeidsstedSkip>) {
+  const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   const fartsomradeChangeHandler = (fartsomrade: unknown) => {
     if (fartsomrade === MKV.Koder.begrunnelser.fartsomrader.INNENRIKS) {
       settVerdi("flaggLandkode", null);
@@ -53,18 +56,20 @@ function Redigerer({
         <Nav.Column xs="6">
           {verdier && verdier.fartsomradeKode === MKV.Koder.begrunnelser.fartsomrader.INNENRIKS && (
             <Skjema.LandVelger
+              land={land}
+              visLandkode
               feltNavn={`${overordnetFeltNavn}.territorialfarvann`}
               label="Lands territorialfarvann"
               disabled={!redigerbart}
-              bredde="fullbredde"
             />
           )}
           {verdier && verdier.fartsomradeKode === MKV.Koder.begrunnelser.fartsomrader.UTENRIKS && (
             <Skjema.LandVelger
+              land={land}
+              visLandkode
               feltNavn={`${overordnetFeltNavn}.flaggLandkode`}
               label="Flaggstat"
               disabled={!redigerbart}
-              bredde="fullbredde"
             />
           )}
         </Nav.Column>

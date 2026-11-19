@@ -1,4 +1,6 @@
+import { useSelector } from "react-redux";
 import * as Skjema from "../../../../skjema";
+import { landkoderSelectors } from "../../../../../ducks/landkoder";
 import * as Nav from "../../../../../navFrontend";
 import Adresselinjer from "./adresselinjer";
 
@@ -7,6 +9,7 @@ interface RedigererProps {
 }
 
 function Redigerer({ redigerbart }: RedigererProps) {
+  const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   return (
     <div>
       <Nav.Row>
@@ -21,7 +24,7 @@ function Redigerer({ redigerbart }: RedigererProps) {
       <Adresselinjer redigerbart={redigerbart} />
       <Nav.Row>
         <Nav.Column xs="9">
-          <Skjema.LandVelger disabled feltNavn="soknadsland.landkoder[0]" label="Land" bredde="fullbredde" />
+          <Skjema.LandVelger land={land} visLandkode disabled feltNavn="soknadsland.landkoder[0]" label="Land" />
         </Nav.Column>
       </Nav.Row>
     </div>

@@ -1,6 +1,8 @@
+import { useSelector } from "react-redux";
 import * as KV from "../../../../../kodeverk";
 import * as Nav from "../../../../../navFrontend";
 import * as Skjema from "../../../../skjema";
+import { landkoderSelectors } from "../../../../../ducks/landkoder";
 
 import Sletterad from "../sletterad";
 
@@ -12,6 +14,7 @@ function Redigerer({
   slett,
   verdier,
 }: EnRedigeringsknappListeRedigerer<KV.Form.ArbeidsstedFly>) {
+  const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   return (
     <div>
       <Nav.Row>
@@ -24,10 +27,11 @@ function Redigerer({
         </Nav.Column>
         <Nav.Column xs="6">
           <Skjema.LandVelger
+            land={land}
+            visLandkode
             label="Hjemmebasens land"
             feltNavn={`${overordnetFeltNavn}.hjemmebaseLand`}
             disabled={!redigerbart}
-            bredde="fullbredde"
           />
         </Nav.Column>
       </Nav.Row>
@@ -54,10 +58,11 @@ function Redigerer({
           </Nav.Column>
           <Nav.Column xs="6">
             <Skjema.LandVelger
+              land={land}
+              visLandkode
               label="Vanlig hjemmebase — land"
               feltNavn={`${overordnetFeltNavn}.vanligHjemmebaseLand`}
               disabled={!redigerbart}
-              bredde="fullbredde"
             />
           </Nav.Column>
         </Nav.Row>

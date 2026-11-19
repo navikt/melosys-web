@@ -10,8 +10,16 @@ import type { MottatteOpplysningerRequest, Soeknadsland } from "./ftrlInngangMoc
  * Fixturen har periode og søknadsland Sverige og Finland.
  */
 
+export interface Avklartefakta {
+  avklartefaktaKode: string;
+  fakta: string[];
+  begrunnelseKoder: string[];
+}
+
 export interface EuEosArbeidFlereLandMock {
   url: string;
+  /** Body for hvert kall til POST /api/avklartefakta/{id} */
+  avklartefaktaLagringer: Avklartefakta[][];
   /** Søknadsland i siste lagring av mottatte opplysninger */
   lagretSoeknadsland: () => Soeknadsland;
   antallOppfriskninger: () => number;
@@ -28,6 +36,7 @@ export async function mockEuEosArbeidFlereLand(page: Page): Promise<EuEosArbeidF
   };
   const ikkeMockedeKall: string[] = [];
   let antallOppfriskninger = 0;
+  const avklartefaktaLagringer: Avklartefakta[][] = [];
 
   await page.route(
     (url) => url.pathname.startsWith("/api/"),
@@ -50,6 +59,20 @@ export async function mockEuEosArbeidFlereLand(page: Page): Promise<EuEosArbeidF
         return svarJson(route, mottatteOpplysninger);
       }
 
+      if (method === "POST" && pathname === `/api/avklartefakta/${behandlingID}`) {
+        avklartefaktaLagringer.push(request.postDataJSON() as Avklartefakta[]);
+      }
+
+      // Stegvelgeren sender ingen vilkår i dette løpet, og backend beholder inngangsvilkåret i svaret
+      if (method === "POST" && pathname === `/api/vilkaar/${behandlingID}`) {
+        return svarJson(route, getResponser[pathname]);
+      }
+
+      // Stegvelgeren lagrer perioder og avklarte fakta ved stegbytte, og backend svarer med det som ble lagret
+      if (method === "POST" && pathname in getResponser) {
+        return svarJson(route, request.postDataJSON());
+      }
+
       ikkeMockedeKall.push(`${method} ${pathname}`);
       return route.fulfill({ status: 404, body: `Ingen mock for ${method} ${pathname}` });
     },
@@ -59,6 +82,7 @@ export async function mockEuEosArbeidFlereLand(page: Page): Promise<EuEosArbeidF
 
   return {
     url: `/melosys/EU_EOS/saksbehandling/${saksnummer}?behandlingID=${behandlingID}`,
+    avklartefaktaLagringer,
     lagretSoeknadsland: () => mottatteOpplysninger.data.soeknadsland,
     antallOppfriskninger: () => antallOppfriskninger,
     ikkeMockedeKall,

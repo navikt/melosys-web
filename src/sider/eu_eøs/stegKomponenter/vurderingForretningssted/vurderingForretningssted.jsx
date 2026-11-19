@@ -17,7 +17,7 @@ import {
   lagLovvalgsbestemmelse,
 } from "../../../../felleskomponenter/stegvelger";
 
-import EnkeltLandPure from "../../../../felleskomponenter/skjema/landvelger/enkeltLandPure";
+import LandVelger from "../../../../felleskomponenter/landVelger";
 import EnkeltAvklartfakta from "../felles/enkeltAvklartfakta";
 import { BOOLSK_STRING } from "../../../../constants";
 
@@ -51,13 +51,13 @@ function Forretningsstedet(props) {
 
   return (
     <Nav.Fieldset legend={navn} className="forretningssted">
-      <EnkeltLandPure
+      <LandVelger
         label="Har forretningssted i"
-        onChange={landEndretHandler}
+        onChange={(landkode) => landkode && landEndretHandler(landkode)}
         value={eksisterendeLand}
-        landkoder={MKV.KTObjects.landkoder}
-        multiland={false}
-        disabled={!redigerbart}
+        land={MKV.KTObjects.landkoder}
+        visLandkode
+        readOnly={!redigerbart}
       />
     </Nav.Fieldset>
   );
@@ -218,12 +218,13 @@ function VurderingForretningssted(props) {
       />
       {avklartOmfattetINorge === "FALSE" && (
         <div className="land">
-          <EnkeltLandPure
+          <LandVelger
             label="Velg land:"
-            landkoder={MKV.KTObjects.landkoder}
+            land={MKV.KTObjects.landkoder}
+            visLandkode
             value={avklartLand}
-            onChange={avklartfaktaEndret}
-            disabled={!redigerbart}
+            onChange={(landkode) => landkode && avklartfaktaEndret(landkode)}
+            readOnly={!redigerbart}
           />
         </div>
       )}

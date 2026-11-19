@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import MKV from "../../../../../melosyskodeverk";
 
+vi.mock("react-redux", () => ({ useSelector: () => [] }));
+
 vi.mock("../../../../../navFrontend", () => ({
   Row: ({ children }: any) => <div>{children}</div>,
   Column: ({ children }: any) => <div>{children}</div>,

@@ -3,6 +3,7 @@ import { setDatoFelt } from "../../utils/testUtils";
 import { BehandlingPage } from "./behandling.page";
 import { PrepopulertSaksnummer } from "../../utils/testdataUtils";
 import { StegvelgerPage } from "./stegvelger.page";
+import { SingleSelectComponent } from "../komponenter/singleselect.component";
 
 /**
  * Page Object Model for Inngang-steget
@@ -35,16 +36,17 @@ export class InngangPage extends StegvelgerPage {
   }
 
   /**
-   * Velg bostedsland for EØS pensjonist-saker
-   * @param landkode - Landkode (f.eks. "SE" for Sverige, "DK" for Danmark)
+   * Velg bostedsland for EØS pensjonist-saker med autocomplete
+   * @param land - Land slik det vises i listen (f.eks. "Sverige (SE)")
+   * @param søketekst - Starten av landet som skrives inn (f.eks. "Sver")
    */
-  async velgLand(landkode: string): Promise<void> {
-    const landSelect = this.page.getByLabel("Bostedsland");
+  async velgLand(land: string, søketekst: string): Promise<void> {
+    const bostedsland = new SingleSelectComponent(this.page, this.page.getByRole("combobox", { name: "Bostedsland" }));
     // Vent på at debounced API-kall fullføres
     const responsePromise = this.page.waitForResponse((resp) => resp.url().includes("/api/") && resp.status() === 200, {
       timeout: 5000,
     });
-    await landSelect.selectOption({ value: landkode });
+    await bostedsland.velgMedAutocomplete(land, søketekst);
     await responsePromise;
   }
 }

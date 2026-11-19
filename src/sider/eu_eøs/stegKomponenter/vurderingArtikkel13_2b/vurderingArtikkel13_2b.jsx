@@ -8,7 +8,7 @@ import * as MPT from "../../../../proptypes";
 import * as Mui from "../../../../felleskomponenter/ui";
 
 import MKV from "../../../../melosyskodeverk";
-import EnkeltLandPure from "../../../../felleskomponenter/skjema/landvelger/enkeltLandPure";
+import LandVelger from "../../../../felleskomponenter/landVelger";
 import {
   avklartefaktaType,
   lagAvklartfakta,
@@ -81,13 +81,13 @@ function VurderingArtikkel13_2b({
       {erNorgeValgt === false && (
         <Nav.Row>
           <Nav.Column xs="8" md="6" lg="4">
-            <EnkeltLandPure
+            <LandVelger
               label="Velg land:"
               value={valgtLand}
-              onChange={landEndretHandler}
-              landkoder={MKV.KTObjects.landkoder}
-              multiland={false}
-              disabled={!redigerbart}
+              onChange={(landkode) => landkode && landEndretHandler(landkode)}
+              land={MKV.KTObjects.landkoder}
+              visLandkode
+              readOnly={!redigerbart}
             />
           </Nav.Column>
         </Nav.Row>

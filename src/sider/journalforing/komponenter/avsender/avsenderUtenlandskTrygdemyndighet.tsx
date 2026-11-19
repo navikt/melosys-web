@@ -25,7 +25,8 @@ function AvsenderUtenlandskTrygdemyndighet({ fullmektigLandEndret }: AvsenderUte
         label="Land"
         onChange={fullmektigLandEndret}
         className="avsender__input"
-        landkoder={landkoderTilUtenlandskTrygdemyndighet}
+        land={landkoderTilUtenlandskTrygdemyndighet}
+        visLandkode
       />
       <div className="avsender__navn">
         <Nav.BodyLong weight="semibold" size="small" className="avsender__navn__label">

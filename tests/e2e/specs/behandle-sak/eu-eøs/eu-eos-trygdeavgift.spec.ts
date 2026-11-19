@@ -37,7 +37,7 @@ test.describe("EU/EØS Trygdeavgift", () => {
     const inngangPage = new InngangPage(page, saksnummer);
     await inngangPage.setFraOgMedDato(`01.01.${inneværendeÅr}`);
     await inngangPage.setTilOgMedDato(`31.12.${inneværendeÅr}`);
-    await inngangPage.velgLand("SE");
+    await inngangPage.velgLand("Sverige (SE)", "Sver");
 
     // Steg 2: Gå til Trygdeavgift og verifiser initiell tilstand
     await inngangPage.klikkBekreftOgFortsett();

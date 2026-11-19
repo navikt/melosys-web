@@ -8,7 +8,7 @@ import * as Nav from "../../../navFrontend";
 import * as Utils from "../../../utils";
 import * as MPT from "../../../proptypes";
 
-import EnkeltLandPure from "../../../felleskomponenter/skjema/landvelger/enkeltLandPure";
+import LandVelger from "../../../felleskomponenter/landVelger";
 import * as Mui from "../../../felleskomponenter/ui";
 
 import {
@@ -109,13 +109,14 @@ function VurderingBostedsland(props) {
               {erNorgeValgt === false && (
                 <Nav.Row>
                   <Nav.Column xs="8" md="6" lg="4">
-                    <EnkeltLandPure
+                    <LandVelger
                       label=""
+                      aria-label="Bostedsland"
                       value={eksisterendeLand}
                       onChange={landEndretHandler}
-                      changeOnEmptyValue
-                      landkoder={MKV.KTObjects.landkoder}
-                      disabled={!redigerbart}
+                      land={MKV.KTObjects.landkoder}
+                      visLandkode
+                      readOnly={!redigerbart}
                     />
                   </Nav.Column>
                 </Nav.Row>

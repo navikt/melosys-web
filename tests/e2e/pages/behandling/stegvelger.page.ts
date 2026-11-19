@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from "@playwright/test";
 import { BehandlingPage } from "./behandling.page";
 import { PrepopulertSaksnummer } from "../../utils/testdataUtils";
+import { SingleSelectComponent } from "../komponenter/singleselect.component";
 import { finnCheckboxGroup, finnCombobox, finnKnapp, setDatoFelt, velgRadioknapp } from "../../utils/testUtils";
 import { UI_TEXTS } from "../../config/ui-texts";
 
@@ -345,7 +346,11 @@ export class StegvelgerPage extends BehandlingPage {
    * @param fomDato Fra og med dato (norsk format: DD.MM.YYYY)
    * @param land Landkode eller landnavn å velge
    */
-  async fyllUtEosIkkeYrkesaktivInngang(fomDato: string = "01.01.2024", land: string = "Sverige"): Promise<void> {
+  async fyllUtEosIkkeYrkesaktivInngang(
+    fomDato: string = "01.01.2024",
+    land: string = "Sverige",
+    søketekst: string = land,
+  ): Promise<void> {
     // Sjekk om knappen allerede er aktiv (data forhåndsutfylt)
     const knapp = await this.hentBekreftOgFortsettKnapp();
     const erAktiv = await knapp.isEnabled().catch(() => false);
@@ -354,9 +359,10 @@ export class StegvelgerPage extends BehandlingPage {
     // Fyll ut "Fra og med" dato
     await setDatoFelt("Fra og med", fomDato, this.page);
 
-    // Velg land fra dropdown
-    const landSelect = await finnCombobox("Land", this.page, 2000);
-    await landSelect.selectOption({ label: land });
+    await new SingleSelectComponent(
+      this.page,
+      this.page.locator(".stegFane--aktiv").getByRole("combobox", { name: "Land", exact: true }),
+    ).velgMedAutocomplete(land, søketekst);
 
     await this.page.waitForTimeout(500);
   }

@@ -10,17 +10,22 @@ vi.mock("../../../../../../../navFrontend", () => ({
 
 vi.mock("../../../../../../../felleskomponenter/forms", () => ({
   Datovelger: ({ label }: any) => <div>{label}</div>,
-  Select: ({ children, label }: any) => (
+  LandVelger: ({ label, land }: any) => (
     <div>
       <label>{label}</label>
-      <select>{children}</select>
+      <select>
+        {land.map(({ kode, term }: any) => (
+          <option key={kode} value={kode}>
+            {term}
+          </option>
+        ))}
+      </select>
     </div>
   ),
 }));
 
 vi.mock("../../../../../../../utils", () => ({
   dato: { norskStringTilDate: () => null },
-  land: { landTekstFormat: (item: any) => item.term },
 }));
 
 import { PeriodeOgLandVelger } from "./periodeVelger";

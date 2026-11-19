@@ -1,6 +1,6 @@
 import { useState } from "react";
 import PT from "prop-types";
-import { connect } from "react-redux";
+import { connect, useSelector } from "react-redux";
 import { formValueSelector, isValid, reduxForm } from "redux-form";
 import * as EKV from "eessi-kodeverk";
 
@@ -14,6 +14,7 @@ import Dokumentliste from "../../../../felleskomponenter/dokumentliste";
 
 import { behandlingerSelectors } from "../../../../ducks/behandlinger";
 import { formOperations } from "../../../../ducks/form";
+import { landkoderSelectors } from "../../../../ducks/landkoder";
 
 import { lagYupToReduxformErrorMapper } from "../../../../yup";
 import VurderingAvslaaUtpekingSchema from "./vurderingAvslaaUtpekingSchema";
@@ -31,6 +32,7 @@ function VurderingAvslaaUtpeking({
   tilbake,
 }) {
   const [avslagPending, setAvslagPending] = useState(false);
+  const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   const isMounted = Hooks.useIsMounted();
 
   const pdfDokumenter = [
@@ -94,6 +96,8 @@ function VurderingAvslaaUtpeking({
           </Skjema.RadioGroup>
           <Skjema.LandVelger
             feltNavn="nyttLovvalgsland"
+            land={land}
+            visLandkode
             label="Foreslå nytt lovvalgsland (valgfri)"
             disabled={!redigerbart}
           />

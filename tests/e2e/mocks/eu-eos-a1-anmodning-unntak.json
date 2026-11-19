@@ -1,0 +1,1042 @@
+{
+  "saksnummer": "MEL-9009",
+  "behandlingID": 9009,
+  "get": {
+    "/api/featuretoggle": {
+      "standardvedlegg_eget_vedlegg_avtaleland": true,
+      "melosys.ftrl.begrense_periode_vedtak": true,
+      "melosys.arsavregning.eos_tjenesteperson": false,
+      "melosys.trygdeavgift.vis_beregningsforklaring": true,
+      "melosys.faktureringskomponent.vis_referanse": true,
+      "melosys.vis-pensjonsopptjening-popp": true,
+      "melosys.administrasjon": true,
+      "melosys.pensjonist": true,
+      "melosys.pensjonist_eos": true,
+      "melosys.arsavregning": true,
+      "melosys.arbeid-kun-norge.forskuddsfakturering": true,
+      "melosys.faktureringskomponenten.ikke-tidligere-perioder": true,
+      "melosys.tekstblokker": true,
+      "melosys.tildel_oppgave": true,
+      "melosys.arsavregning.eos_pensjonist": true,
+      "melosys.arsavregning.uten.flyt": false,
+      "melosys.tekstblokker.dynamisk-placeholder": true
+    },
+    "/api/fagsaker/MEL-9009": {
+      "betalingsvalg": null,
+      "endretDato": "2026-11-12T12:14:57.044808Z",
+      "gsakSaksnummer": 3778792,
+      "hovedpartRolle": "BRUKER",
+      "registrertDato": "2026-11-12T12:14:57.009433Z",
+      "saksnummer": "MEL-9009",
+      "saksstatus": {
+        "kode": "OPPRETTET",
+        "term": "Saken er opprettet"
+      },
+      "sakstema": {
+        "kode": "UNNTAK",
+        "term": "Unntak"
+      },
+      "sakstype": {
+        "kode": "EU_EOS",
+        "term": "EU/EØS-land"
+      }
+    },
+    "/api/behandlinger/9009": {
+      "behandlingID": 9009,
+      "oppsummering": {
+        "behandlingsfrist": "2027-01-30",
+        "behandlingsresultattype": {
+          "kode": "IKKE_FASTSATT",
+          "term": "Ikke fastsatt"
+        },
+        "behandlingsstatus": {
+          "kode": "UNDER_BEHANDLING",
+          "term": "Behandlingen pågår"
+        },
+        "behandlingstema": {
+          "kode": "A1_ANMODNING_OM_UNNTAK_PAPIR",
+          "term": "A1 / Anmodning om unntak på papir"
+        },
+        "behandlingstype": {
+          "kode": "FØRSTEGANG",
+          "term": "Førstegangsbehandling"
+        },
+        "endretAvNavn": "Lokal Testbruker",
+        "endretDato": "2026-11-12T12:14:57.068874Z",
+        "registrertDato": "2026-11-12T12:14:57.012996Z",
+        "sisteOpplysningerHentetDato": null,
+        "svarFrist": null
+      },
+      "saksopplysninger": {
+        "arbeidsforhold": [],
+        "organisasjoner": [],
+        "medlemskap": {
+          "medlemsperiode": []
+        },
+        "inntekt": {
+          "arbeidsInntektMaanedListe": [],
+          "frilansInntektMaanedListe": []
+        },
+        "sed": {
+          "bucType": null,
+          "erEndring": false,
+          "fnr": null,
+          "lovvalgsbestemmelse": null,
+          "lovvalgslandKode": null,
+          "lovvalgsperiode": null,
+          "rinaDokumentID": null,
+          "rinaSaksnummer": null,
+          "sedType": null
+        }
+      },
+      "redigerbart": true,
+      "tilordnetIdent": "Z123456",
+      "tilordnetNavn": "Lokal Testbruker",
+      "tilordnetMeg": true,
+      "kanTildeles": false,
+      "tildelingTilgjengelig": true
+    },
+    "/api/behandlinger/9009/resultat": {
+      "aarsavregningID": null,
+      "begrunnelseFritekst": null,
+      "begrunnelseKoder": [],
+      "behandlingsresultatTypeKode": "IKKE_FASTSATT",
+      "fakturaserieReferanse": null,
+      "innledningFritekst": null,
+      "kontrollresultatBegrunnelseKoder": [],
+      "nyVurderingBakgrunn": null,
+      "trygdeavgiftFritekst": null,
+      "utfallRegistreringUnntak": null,
+      "utfallUtpeking": null,
+      "vedtakstype": null
+    },
+    "/api/mottatteopplysninger/9009": {
+      "arbeidsgiverOgArbeidstakerHarUlikPeriode": false,
+      "data": {
+        "arbeidPaaLand": {
+          "erFastArbeidssted": null,
+          "erHjemmekontor": null,
+          "fysiskeArbeidssteder": []
+        },
+        "avsenderland": null,
+        "bosted": {
+          "antallMaanederINorge": 0,
+          "intensjonOmRetur": null,
+          "oppgittAdresse": {
+            "tilleggsnavn": null,
+            "gatenavn": null,
+            "husnummerEtasjeLeilighet": null,
+            "postboks": null,
+            "postnummer": null,
+            "poststed": null,
+            "region": null,
+            "landkode": null
+          }
+        },
+        "foretakUtland": [],
+        "juridiskArbeidsgiverNorge": {
+          "andelKontrakterINorge": null,
+          "andelOmsetningINorge": null,
+          "andelOppdragINorge": null,
+          "andelRekruttertINorge": null,
+          "antallAdmAnsatte": null,
+          "antallAnsatte": null,
+          "antallUtsendte": null,
+          "ekstraArbeidsgivere": [],
+          "erOffentligVirksomhet": null
+        },
+        "lovvalgsland": null,
+        "luftfartBaser": [],
+        "maritimtArbeid": [],
+        "oppholdUtland": {
+          "ektefelleEllerBarnINorge": null,
+          "oppholdsPeriode": {
+            "fom": null,
+            "tom": null
+          },
+          "oppholdslandkoder": [],
+          "studentFinansieringKode": null,
+          "studentSemester": null
+        },
+        "periode": {
+          "fom": "2027-01-01",
+          "tom": "2027-12-31"
+        },
+        "personOpplysninger": {
+          "foedestedOgLand": null,
+          "medfolgendeFamilie": [],
+          "utenlandskIdent": []
+        },
+        "selvstendigArbeid": {
+          "erSelvstendig": null,
+          "selvstendigForetak": []
+        },
+        "soeknadsland": {
+          "landkoder": ["SE"],
+          "flereLandUkjentHvilke": false
+        }
+      },
+      "mottaksdato": "2026-11-01",
+      "type": "ANMODNING_ELLER_ATTEST"
+    },
+    "/api/fagsaker/MEL-9009/dokumenter": [],
+    "/api/lovvalgsperioder/9009": [],
+    "/api/saksbehandling/sakstemaer/hent-lovlige-kombinasjoner/": [
+      {
+        "kode": "MEDLEMSKAP_LOVVALG",
+        "term": "Medlemskap og lovvalg"
+      },
+      {
+        "kode": "UNNTAK",
+        "term": "Unntak"
+      },
+      {
+        "kode": "TRYGDEAVGIFT",
+        "term": "Trygdeavgift"
+      }
+    ],
+    "/api/saksbehandling/sakstyper/hent-lovlige-kombinasjoner/": [
+      {
+        "kode": "EU_EOS",
+        "term": "EU/EØS-land"
+      },
+      {
+        "kode": "TRYGDEAVTALE",
+        "term": "Avtaleland"
+      },
+      {
+        "kode": "FTRL",
+        "term": "Utenfor avtaleland"
+      }
+    ],
+    "/api/saksbehandling/behandlingstemaer/hent-lovlige-kombinasjoner/": [
+      {
+        "kode": "A1_ANMODNING_OM_UNNTAK_PAPIR",
+        "term": "A1 / Anmodning om unntak på papir"
+      },
+      {
+        "kode": "FORESPØRSEL_TRYGDEMYNDIGHET",
+        "term": "Forespørsel fra trygdemyndighet"
+      }
+    ],
+    "/api/saksbehandling/MEL-9009/behandlingstyper/kombinasjoner-for-endring/": [
+      {
+        "kode": "FØRSTEGANG",
+        "term": "Førstegangsbehandling"
+      },
+      {
+        "kode": "NY_VURDERING",
+        "term": "Ny vurdering"
+      },
+      {
+        "kode": "KLAGE",
+        "term": "Klage"
+      },
+      {
+        "kode": "HENVENDELSE",
+        "term": "Henvendelse"
+      }
+    ],
+    "/api/behandlinger/9009/aarsak/mottaksdato": {
+      "mottaksdato": "2026-11-01"
+    },
+    "/api/fagsaker/MEL-9009/trygdeavgift/oppsummering": {
+      "harBehandlingMedTrygdeavgift": false
+    },
+    "/api/brev/utkast/9009": [],
+    "/api/lovvalgsbestemmelser": [
+      {
+        "kode": "FO_883_2004_ART11_3A",
+        "term": "Rfo. 883/2004 art.11(3)(a)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_3B",
+        "term": "Rfo. 883/2004 art.11(3)(b)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_3C",
+        "term": "Rfo. 883/2004 art.11(3)(c)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_3D",
+        "term": "Rfo. 883/2004 art.11(3)(d)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_3E",
+        "term": "Rfo. 883/2004 art.11(3)(e)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_4",
+        "term": "Rfo. 883/2004 art.11(4)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_4_2",
+        "term": "Rfo. 883/2004 art.11(4)(2)"
+      },
+      {
+        "kode": "FO_883_2004_ART12_1",
+        "term": "Rfo. 883/2004 art.12(1)"
+      },
+      {
+        "kode": "FO_883_2004_ART12_2",
+        "term": "Rfo. 883/2004 art.12(2)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_1A",
+        "term": "Rfo. 883/2004 art.13(1)(a)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_1B1",
+        "term": "Rfo. 883/2004 art.13(1)(b)(i)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_1B2",
+        "term": "Rfo. 883/2004 art.13(1)(b)(ii)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_1B3",
+        "term": "Rfo. 883/2004 art. 13(1)(b)(iii)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_1B4",
+        "term": "Rfo. 883/2004 art.13(1)(b)(iv)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_2A",
+        "term": "Rfo. 883/2004 art.13(2)(a)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_2B",
+        "term": "Rfo. 883/2004 art.13(2)(b)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_3",
+        "term": "Rfo. 883/2004 art.13(3)"
+      },
+      {
+        "kode": "FO_883_2004_ART13_4",
+        "term": "Rfo. 883/2004 art.13(4)"
+      },
+      {
+        "kode": "FO_883_2004_ART15",
+        "term": "Rfo. 883/2004 art.15"
+      },
+      {
+        "kode": "FO_883_2004_ART16_1",
+        "term": "Rfo. 883/2004 art.16(1)"
+      },
+      {
+        "kode": "FO_883_2004_ART16_2",
+        "term": "Rfo. 883/2004 art.16(2)"
+      },
+      {
+        "kode": "FO_987_2009_ART14_11",
+        "term": "Rfo. 987/2009 art.14(11)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_2",
+        "term": "Rfo. 883/2004 art.11(2)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_4_1",
+        "term": "Rfo. 883/2004 art.11(4)(1)"
+      },
+      {
+        "kode": "FO_883_2004_ART11_5",
+        "term": "Rfo. 883/2004 art.11(5)"
+      },
+      {
+        "kode": "FO_1408_1971_ART14_2_A",
+        "term": "Rfo. 1408/1971 artikkel 14 nr. 2 bokstav a"
+      },
+      {
+        "kode": "FO_1408_1971_ART14_2_B",
+        "term": "Rfo. 1408/1971 artikkel 14 nr. 2 bokstav b"
+      },
+      {
+        "kode": "FO_1408_1971_ART14A_2",
+        "term": "Rfo. 1408/1971 artikkel 14a nr. 2"
+      },
+      {
+        "kode": "FO_1408_1971_ART14C_A",
+        "term": "Rfo. 1408/1971 artikkel 14c bokstav a"
+      },
+      {
+        "kode": "FO_1408_1971_ART14C_B",
+        "term": "Rfo. 1408/1971 artikkel 14c bokstav b"
+      }
+    ]
+  },
+  "graphql": {
+    "hentPersonopplysninger": {
+      "data": {
+        "hentSaksopplysninger": {
+          "persondata": {
+            "navn": {
+              "fornavn": "KARAFFEL",
+              "mellomnavn": null,
+              "etternavn": "TRIVIELL",
+              "__typename": "Navn"
+            },
+            "kjoenn": "MANN",
+            "folkeregisterpersonstatuser": [
+              {
+                "kode": "UTFLYTTET",
+                "tekst": "Utflyttet",
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "fregGyldighetstidspunkt": "2012-03-15",
+                "erHistorisk": true,
+                "__typename": "Folkeregisterpersonstatus"
+              },
+              {
+                "kode": "MIDLERTIDIG",
+                "tekst": "Midlertidig (D-nummer)",
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "fregGyldighetstidspunkt": "2020-10-22",
+                "erHistorisk": true,
+                "__typename": "Folkeregisterpersonstatus"
+              },
+              {
+                "kode": "BOSATT",
+                "tekst": "Bosatt etter folkeregisterloven",
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "fregGyldighetstidspunkt": "1990-01-01",
+                "erHistorisk": false,
+                "__typename": "Folkeregisterpersonstatus"
+              }
+            ],
+            "folkeregisteridentifikator": "30856910039",
+            "statsborgerskap": [
+              {
+                "land": "NORGE",
+                "bekreftelsesdato": null,
+                "gyldigFraOgMed": "1990-01-01",
+                "gyldigTilOgMed": null,
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "erHistorisk": false,
+                "__typename": "Statsborgerskap"
+              }
+            ],
+            "sivilstand": [
+              {
+                "type": "Gift",
+                "relatertVedSivilstand": "21875110001",
+                "gyldigFraOgMed": "2019-08-03",
+                "bekreftelsesdato": null,
+                "master": "Freg",
+                "kilde": "FREG",
+                "erHistorisk": false,
+                "__typename": "Sivilstand"
+              },
+              {
+                "type": "Skilt",
+                "relatertVedSivilstand": null,
+                "gyldigFraOgMed": "2014-04-09",
+                "bekreftelsesdato": null,
+                "master": "NAV (PDL)",
+                "kilde": "Tyske trygdemyndigheter, TYSKLAND",
+                "erHistorisk": true,
+                "__typename": "Sivilstand"
+              },
+              {
+                "type": "Separert",
+                "relatertVedSivilstand": "12028536819",
+                "gyldigFraOgMed": "2013-01-03",
+                "bekreftelsesdato": null,
+                "master": "NAV (PDL)",
+                "kilde": "Tyske trygdemyndigheter, TYSKLAND",
+                "erHistorisk": true,
+                "__typename": "Sivilstand"
+              },
+              {
+                "type": "Gift",
+                "relatertVedSivilstand": "12028536819",
+                "gyldigFraOgMed": "2011-02-02",
+                "bekreftelsesdato": null,
+                "master": "Freg",
+                "kilde": "KILDE_DSF",
+                "erHistorisk": false,
+                "__typename": "Sivilstand"
+              }
+            ],
+            "__typename": "Personopplysninger"
+          },
+          "__typename": "Saksopplysninger"
+        }
+      }
+    },
+    "hentPersoninfo": {
+      "data": {
+        "hentSaksopplysninger": {
+          "persondata": {
+            "folkeregisterpersonstatuser": [
+              {
+                "kode": "UTFLYTTET",
+                "tekst": "Utflyttet",
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "fregGyldighetstidspunkt": "2012-03-15",
+                "erHistorisk": true,
+                "__typename": "Folkeregisterpersonstatus"
+              },
+              {
+                "kode": "MIDLERTIDIG",
+                "tekst": "Midlertidig (D-nummer)",
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "fregGyldighetstidspunkt": "2020-10-22",
+                "erHistorisk": true,
+                "__typename": "Folkeregisterpersonstatus"
+              },
+              {
+                "kode": "BOSATT",
+                "tekst": "Bosatt etter folkeregisterloven",
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "fregGyldighetstidspunkt": "1990-01-01",
+                "erHistorisk": false,
+                "__typename": "Folkeregisterpersonstatus"
+              }
+            ],
+            "foedsel": {
+              "foedeland": "NO",
+              "foedested": "OSLO",
+              "foedselsaar": 1969,
+              "foedselsdato": "1969-05-30",
+              "__typename": "Foedsel"
+            },
+            "sivilstand": [
+              {
+                "type": "Gift",
+                "relatertVedSivilstand": "21875110001",
+                "gyldigFraOgMed": "2019-08-03",
+                "bekreftelsesdato": null,
+                "master": "Freg",
+                "kilde": "FREG",
+                "erHistorisk": false,
+                "__typename": "Sivilstand"
+              },
+              {
+                "type": "Skilt",
+                "relatertVedSivilstand": null,
+                "gyldigFraOgMed": "2014-04-09",
+                "bekreftelsesdato": null,
+                "master": "NAV (PDL)",
+                "kilde": "Tyske trygdemyndigheter, TYSKLAND",
+                "erHistorisk": true,
+                "__typename": "Sivilstand"
+              },
+              {
+                "type": "Separert",
+                "relatertVedSivilstand": "12028536819",
+                "gyldigFraOgMed": "2013-01-03",
+                "bekreftelsesdato": null,
+                "master": "NAV (PDL)",
+                "kilde": "Tyske trygdemyndigheter, TYSKLAND",
+                "erHistorisk": true,
+                "__typename": "Sivilstand"
+              },
+              {
+                "type": "Gift",
+                "relatertVedSivilstand": "12028536819",
+                "gyldigFraOgMed": "2011-02-02",
+                "bekreftelsesdato": null,
+                "master": "Freg",
+                "kilde": "KILDE_DSF",
+                "erHistorisk": false,
+                "__typename": "Sivilstand"
+              }
+            ],
+            "__typename": "Personopplysninger"
+          },
+          "__typename": "Saksopplysninger"
+        }
+      }
+    },
+    "hentAdresser": {
+      "data": {
+        "hentSaksopplysninger": {
+          "persondata": {
+            "bostedsadresser": [
+              {
+                "coAdressenavn": "Co Yo 1",
+                "adresse": {
+                  "tilleggsnavn": null,
+                  "gatenavn": "bosted gata 3",
+                  "husnummerEtasjeLeilighet": "42",
+                  "postboks": null,
+                  "postnummer": "0001",
+                  "poststed": null,
+                  "region": null,
+                  "land": "STORBRITANNIA",
+                  "__typename": "StrukturertAdresseformat"
+                },
+                "gyldigFraOgMed": "1995-06-16",
+                "gyldigTilOgMed": null,
+                "kilde": "Folkeregisteret",
+                "master": "FREG",
+                "erHistorisk": false,
+                "__typename": "Bostedsadresse"
+              },
+              {
+                "coAdressenavn": null,
+                "adresse": {
+                  "tilleggsnavn": "tilleggg navn",
+                  "gatenavn": null,
+                  "husnummerEtasjeLeilighet": null,
+                  "postboks": null,
+                  "postnummer": "2414",
+                  "poststed": "ELVERUM",
+                  "region": null,
+                  "land": "NORGE",
+                  "__typename": "StrukturertAdresseformat"
+                },
+                "gyldigFraOgMed": "1957-09-12",
+                "gyldigTilOgMed": null,
+                "kilde": "Folkeregisteret",
+                "master": "FREG",
+                "erHistorisk": true,
+                "__typename": "Bostedsadresse"
+              }
+            ],
+            "oppholdsadresser": [
+              {
+                "coAdressenavn": "CO 3",
+                "adresse": {
+                  "tilleggsnavn": null,
+                  "gatenavn": "opphold gata 1",
+                  "husnummerEtasjeLeilighet": "42 B",
+                  "postboks": null,
+                  "postnummer": "0001",
+                  "poststed": "OSLO",
+                  "region": null,
+                  "land": "NORGE",
+                  "__typename": "StrukturertAdresseformat"
+                },
+                "gyldigFraOgMed": "2016-11-12",
+                "gyldigTilOgMed": null,
+                "kilde": "Folkeregisteret",
+                "master": "FREG",
+                "erHistorisk": false,
+                "__typename": "Oppholdsadresse"
+              }
+            ],
+            "kontaktadresser": [
+              {
+                "coAdressenavn": null,
+                "semistrukturertAdresse": {
+                  "adresselinje1": null,
+                  "adresselinje2": null,
+                  "adresselinje3": null,
+                  "adresselinje4": null,
+                  "postnummer": "3011",
+                  "poststed": "DRAMMEN",
+                  "land": "NORGE",
+                  "__typename": "SemistrukturertAdresseformat"
+                },
+                "strukturertAdresse": null,
+                "gyldigFraOgMed": null,
+                "gyldigTilOgMed": null,
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "erHistorisk": true,
+                "__typename": "Kontaktadresse"
+              },
+              {
+                "coAdressenavn": "CO 2",
+                "semistrukturertAdresse": null,
+                "strukturertAdresse": {
+                  "tilleggsnavn": null,
+                  "gatenavn": "kontakt gata 1",
+                  "husnummerEtasjeLeilighet": "42",
+                  "postboks": null,
+                  "postnummer": "0001",
+                  "poststed": null,
+                  "region": null,
+                  "land": "SVERIGE",
+                  "__typename": "StrukturertAdresseformat"
+                },
+                "gyldigFraOgMed": "2016-11-12",
+                "gyldigTilOgMed": null,
+                "master": "FREG",
+                "kilde": "Folkeregisteret",
+                "erHistorisk": false,
+                "__typename": "Kontaktadresse"
+              }
+            ],
+            "__typename": "Personopplysninger"
+          },
+          "__typename": "Saksopplysninger"
+        }
+      }
+    }
+  },
+  "behandlingEtterOppfriskning": {
+    "behandlingID": 9009,
+    "oppsummering": {
+      "behandlingsfrist": "2027-01-30",
+      "behandlingsresultattype": {
+        "kode": "IKKE_FASTSATT",
+        "term": "Ikke fastsatt"
+      },
+      "behandlingsstatus": {
+        "kode": "UNDER_BEHANDLING",
+        "term": "Behandlingen pågår"
+      },
+      "behandlingstema": {
+        "kode": "A1_ANMODNING_OM_UNNTAK_PAPIR",
+        "term": "A1 / Anmodning om unntak på papir"
+      },
+      "behandlingstype": {
+        "kode": "FØRSTEGANG",
+        "term": "Førstegangsbehandling"
+      },
+      "endretAvNavn": "Lokal Testbruker",
+      "endretDato": "2026-11-12T12:15:38.627250Z",
+      "registrertDato": "2026-11-12T12:14:57.012996Z",
+      "sisteOpplysningerHentetDato": "2026-11-12T12:15:38.608511Z",
+      "svarFrist": null
+    },
+    "saksopplysninger": {
+      "arbeidsforhold": [
+        {
+          "Aordning": null,
+          "ansettelsesPeriode": {
+            "fom": "2021-11-12",
+            "tom": null
+          },
+          "arbeidsavtaler": [
+            {
+              "arbeidstidsordning": {
+                "kode": "ikkeSkift",
+                "term": "Ikke skift"
+              },
+              "avloenningstype": "",
+              "yrke": {
+                "kode": "0013008",
+                "term": "KONSULENT"
+              },
+              "gyldighetsperiode": {
+                "fom": "2021-11-12",
+                "tom": null
+              },
+              "avtaltArbeidstimerPerUke": 37.5,
+              "stillingsprosent": 100,
+              "beregnetAntallTimerPrUke": 37.5,
+              "endringsdatoStillingsprosent": "2021-11-12",
+              "skipsregister": null,
+              "skipstype": null,
+              "maritimArbeidsavtale": false,
+              "beregnetStillingsprosent": null,
+              "antallTimerGammeltAa": null,
+              "fartsomraade": null
+            }
+          ],
+          "arbeidsforholdID": "123",
+          "arbeidsforholdIDnav": 123,
+          "arbeidsforholdstype": "ordinaertArbeidsforhold",
+          "arbeidsgiverID": "999999999",
+          "arbeidsgivertype": "ORGANISASJON",
+          "arbeidstakerID": "30856910039",
+          "opplysningspliktigID": "999999999",
+          "opplysningspliktigtype": "ORGANISASJON",
+          "opprettelsestidspunkt": "2026-11-12T12:15:38.474115551Z",
+          "permisjonOgPermittering": [],
+          "sistBekreftet": "2026-11-12T12:15:38.474120634Z",
+          "timerTimelonnet": [],
+          "utenlandsopphold": []
+        }
+      ],
+      "organisasjoner": [
+        {
+          "forretningsadresse": {
+            "gateadresse": {
+              "gatenavn": "Adresselinje1",
+              "gatenummer": null,
+              "husbokstav": null,
+              "husnummer": null
+            },
+            "land": "NORGE",
+            "postnr": "0010",
+            "poststed": "Oslo"
+          },
+          "navn": "Steinars Stein AS",
+          "oppstartdato": null,
+          "organisasjonsform": "Aksjeselskap",
+          "orgnr": "888888888",
+          "postadresse": {
+            "gateadresse": {
+              "gatenavn": "Adresselinje1",
+              "gatenummer": null,
+              "husbokstav": null,
+              "husnummer": null
+            },
+            "land": "NORGE",
+            "postnr": "0010",
+            "poststed": "Oslo"
+          }
+        },
+        {
+          "forretningsadresse": {
+            "gateadresse": {
+              "gatenavn": "Adresselinje1",
+              "gatenummer": null,
+              "husbokstav": null,
+              "husnummer": null
+            },
+            "land": "NORGE",
+            "postnr": "0010",
+            "poststed": "Oslo"
+          },
+          "navn": "Ståles Stål AS",
+          "oppstartdato": null,
+          "organisasjonsform": "Aksjeselskap",
+          "orgnr": "999999999",
+          "postadresse": {
+            "gateadresse": {
+              "gatenavn": "Adresselinje1",
+              "gatenummer": null,
+              "husbokstav": null,
+              "husnummer": null
+            },
+            "land": "NORGE",
+            "postnr": "0010",
+            "poststed": "Oslo"
+          }
+        }
+      ],
+      "medlemskap": {
+        "medlemsperiode": []
+      },
+      "inntekt": {
+        "arbeidsInntektMaanedListe": [
+          {
+            "aarMaaned": "2026-05",
+            "arbeidsInntektInformasjon": {
+              "inntektListe": [
+                {
+                  "type": "Loennsinntekt",
+                  "beloep": 50000,
+                  "fordel": "kontantytelse",
+                  "inntektskilde": "A-ordningen",
+                  "inntektsperiodetype": "Maaned",
+                  "inntektsstatus": "LoependeInnrapportert",
+                  "levereringstidspunkt": "2026-11-01T00:00:00",
+                  "opptjeningsland": null,
+                  "opptjeningsperiode": {
+                    "fom": null,
+                    "tom": null
+                  },
+                  "utbetaltIPeriode": "2026-05",
+                  "opplysningspliktigID": "974761076",
+                  "virksomhetID": "888888888",
+                  "inntektsmottakerID": "30856910039",
+                  "inngaarIGrunnlagForTrekk": true,
+                  "utloeserArbeidsgiveravgift": true,
+                  "informasjonsstatus": "InngaarAlltid",
+                  "beskrivelse": "fastloenn"
+                }
+              ]
+            }
+          },
+          {
+            "aarMaaned": "2026-06",
+            "arbeidsInntektInformasjon": {
+              "inntektListe": [
+                {
+                  "type": "Loennsinntekt",
+                  "beloep": 50000,
+                  "fordel": "kontantytelse",
+                  "inntektskilde": "A-ordningen",
+                  "inntektsperiodetype": "Maaned",
+                  "inntektsstatus": "LoependeInnrapportert",
+                  "levereringstidspunkt": "2026-11-01T00:00:00",
+                  "opptjeningsland": null,
+                  "opptjeningsperiode": {
+                    "fom": null,
+                    "tom": null
+                  },
+                  "utbetaltIPeriode": "2026-06",
+                  "opplysningspliktigID": "974761076",
+                  "virksomhetID": "888888888",
+                  "inntektsmottakerID": "30856910039",
+                  "inngaarIGrunnlagForTrekk": true,
+                  "utloeserArbeidsgiveravgift": true,
+                  "informasjonsstatus": "InngaarAlltid",
+                  "beskrivelse": "fastloenn"
+                }
+              ]
+            }
+          },
+          {
+            "aarMaaned": "2026-07",
+            "arbeidsInntektInformasjon": {
+              "inntektListe": [
+                {
+                  "type": "Loennsinntekt",
+                  "beloep": 50000,
+                  "fordel": "kontantytelse",
+                  "inntektskilde": "A-ordningen",
+                  "inntektsperiodetype": "Maaned",
+                  "inntektsstatus": "LoependeInnrapportert",
+                  "levereringstidspunkt": "2026-11-01T00:00:00",
+                  "opptjeningsland": null,
+                  "opptjeningsperiode": {
+                    "fom": null,
+                    "tom": null
+                  },
+                  "utbetaltIPeriode": "2026-07",
+                  "opplysningspliktigID": "974761076",
+                  "virksomhetID": "888888888",
+                  "inntektsmottakerID": "30856910039",
+                  "inngaarIGrunnlagForTrekk": true,
+                  "utloeserArbeidsgiveravgift": true,
+                  "informasjonsstatus": "InngaarAlltid",
+                  "beskrivelse": "fastloenn"
+                }
+              ]
+            }
+          },
+          {
+            "aarMaaned": "2026-08",
+            "arbeidsInntektInformasjon": {
+              "inntektListe": [
+                {
+                  "type": "Loennsinntekt",
+                  "beloep": 50000,
+                  "fordel": "kontantytelse",
+                  "inntektskilde": "A-ordningen",
+                  "inntektsperiodetype": "Maaned",
+                  "inntektsstatus": "LoependeInnrapportert",
+                  "levereringstidspunkt": "2026-11-01T00:00:00",
+                  "opptjeningsland": null,
+                  "opptjeningsperiode": {
+                    "fom": null,
+                    "tom": null
+                  },
+                  "utbetaltIPeriode": "2026-08",
+                  "opplysningspliktigID": "974761076",
+                  "virksomhetID": "888888888",
+                  "inntektsmottakerID": "30856910039",
+                  "inngaarIGrunnlagForTrekk": true,
+                  "utloeserArbeidsgiveravgift": true,
+                  "informasjonsstatus": "InngaarAlltid",
+                  "beskrivelse": "fastloenn"
+                }
+              ]
+            }
+          },
+          {
+            "aarMaaned": "2026-09",
+            "arbeidsInntektInformasjon": {
+              "inntektListe": [
+                {
+                  "type": "Loennsinntekt",
+                  "beloep": 50000,
+                  "fordel": "kontantytelse",
+                  "inntektskilde": "A-ordningen",
+                  "inntektsperiodetype": "Maaned",
+                  "inntektsstatus": "LoependeInnrapportert",
+                  "levereringstidspunkt": "2026-11-01T00:00:00",
+                  "opptjeningsland": null,
+                  "opptjeningsperiode": {
+                    "fom": null,
+                    "tom": null
+                  },
+                  "utbetaltIPeriode": "2026-09",
+                  "opplysningspliktigID": "974761076",
+                  "virksomhetID": "888888888",
+                  "inntektsmottakerID": "30856910039",
+                  "inngaarIGrunnlagForTrekk": true,
+                  "utloeserArbeidsgiveravgift": true,
+                  "informasjonsstatus": "InngaarAlltid",
+                  "beskrivelse": "fastloenn"
+                }
+              ]
+            }
+          },
+          {
+            "aarMaaned": "2026-10",
+            "arbeidsInntektInformasjon": {
+              "inntektListe": [
+                {
+                  "type": "Loennsinntekt",
+                  "beloep": 50000,
+                  "fordel": "kontantytelse",
+                  "inntektskilde": "A-ordningen",
+                  "inntektsperiodetype": "Maaned",
+                  "inntektsstatus": "LoependeInnrapportert",
+                  "levereringstidspunkt": "2026-11-01T00:00:00",
+                  "opptjeningsland": null,
+                  "opptjeningsperiode": {
+                    "fom": null,
+                    "tom": null
+                  },
+                  "utbetaltIPeriode": "2026-10",
+                  "opplysningspliktigID": "974761076",
+                  "virksomhetID": "888888888",
+                  "inntektsmottakerID": "30856910039",
+                  "inngaarIGrunnlagForTrekk": true,
+                  "utloeserArbeidsgiveravgift": true,
+                  "informasjonsstatus": "InngaarAlltid",
+                  "beskrivelse": "fastloenn"
+                }
+              ]
+            }
+          },
+          {
+            "aarMaaned": "2026-11",
+            "arbeidsInntektInformasjon": {
+              "inntektListe": [
+                {
+                  "type": "Loennsinntekt",
+                  "beloep": 50000,
+                  "fordel": "kontantytelse",
+                  "inntektskilde": "A-ordningen",
+                  "inntektsperiodetype": "Maaned",
+                  "inntektsstatus": "LoependeInnrapportert",
+                  "levereringstidspunkt": "2026-11-01T00:00:00",
+                  "opptjeningsland": null,
+                  "opptjeningsperiode": {
+                    "fom": null,
+                    "tom": null
+                  },
+                  "utbetaltIPeriode": "2026-11",
+                  "opplysningspliktigID": "974761076",
+                  "virksomhetID": "888888888",
+                  "inntektsmottakerID": "30856910039",
+                  "inngaarIGrunnlagForTrekk": true,
+                  "utloeserArbeidsgiveravgift": true,
+                  "informasjonsstatus": "InngaarAlltid",
+                  "beskrivelse": "fastloenn"
+                }
+              ]
+            }
+          }
+        ],
+        "frilansInntektMaanedListe": []
+      },
+      "sed": {
+        "bucType": null,
+        "erEndring": false,
+        "fnr": null,
+        "lovvalgsbestemmelse": null,
+        "lovvalgslandKode": null,
+        "lovvalgsperiode": null,
+        "rinaDokumentID": null,
+        "rinaSaksnummer": null,
+        "sedType": null
+      }
+    },
+    "redigerbart": true,
+    "tilordnetIdent": "Z123456",
+    "tilordnetNavn": "Lokal Testbruker",
+    "tilordnetMeg": true,
+    "kanTildeles": false,
+    "tildelingTilgjengelig": true
+  }
+}

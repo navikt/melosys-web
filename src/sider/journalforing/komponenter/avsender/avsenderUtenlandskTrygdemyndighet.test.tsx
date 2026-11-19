@@ -50,18 +50,14 @@ describe("AvsenderUtenlandskTrygdemyndighet", () => {
     expect(screen.getByText("Trygdemyndighet i Sverige")).toBeInTheDocument();
   });
 
-  it("nullstiller landet og beholder teksten når den ikke treffer et land", async () => {
+  it("velger ikke land når teksten ikke treffer et land", async () => {
     const fullmektigLandEndret = vi.fn();
-    render(<TestWrapper landkode="SE" fullmektigLandEndret={fullmektigLandEndret} />);
-    const felt = screen.getByLabelText("Land");
+    render(<TestWrapper fullmektigLandEndret={fullmektigLandEndret} />);
 
-    await userEvent.clear(felt);
-    await userEvent.type(felt, "Svxyz{Enter}");
+    await userEvent.type(screen.getByLabelText("Land"), "Svxyz{Enter}");
 
-    expect(form.getValues("utenlandskTrygdemyndighetLandkode")).toBe("");
-    expect(fullmektigLandEndret).toHaveBeenCalledWith("");
-    expect(felt).toHaveValue("Svxyz");
-    expect(screen.getByText("Finner ikke landet du har skrevet inn.")).toBeInTheDocument();
-    expect(screen.queryByText("Trygdemyndighet i Sverige")).not.toBeInTheDocument();
+    expect(form.getValues("utenlandskTrygdemyndighetLandkode")).toBeNull();
+    expect(fullmektigLandEndret).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Trygdemyndighet i/)).not.toBeInTheDocument();
   });
 });

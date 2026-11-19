@@ -1,4 +1,5 @@
 import { expect, Locator, Page } from "@playwright/test";
+import { SingleSelectComponent } from "../komponenter/singleselect.component";
 
 const INNGANG = "Oppgi opplysninger fra søknaden";
 const VIRKSOMHET = "Virksomhet";
@@ -95,14 +96,14 @@ export class TrygdeavtalePage {
     await this.tilOgMed.press("Tab");
   }
 
-  async velgArbeidsland(land: string): Promise<void> {
-    await this.arbeidsland.selectOption({ label: land });
+  async velgArbeidsland(land: string, søketekst: string = land): Promise<void> {
+    await new SingleSelectComponent(this.page, this.arbeidsland).velgMedAutocomplete(land, søketekst);
   }
 
   async verifiserInngang({ fom, tom, land }: { fom: string; tom: string; land: string }): Promise<void> {
     await expect(this.fraOgMed).toHaveValue(fom);
     await expect(this.tilOgMed).toHaveValue(tom);
-    await expect(this.arbeidsland.locator("option:checked")).toHaveText(land);
+    await new SingleSelectComponent(this.page, this.arbeidsland).verifiserValgt(land);
   }
 
   /**

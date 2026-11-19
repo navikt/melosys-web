@@ -1,95 +1,46 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { screen } from "@testing-library/react";
+import { reduxForm } from "redux-form";
 
 import LandVelger from "./LandVelger";
 import { renderWithProviders } from "../../../ducks/test-utils/renderWithProviders";
-import MKV from "../../../melosyskodeverk";
-import { reduxForm } from "redux-form";
 
-const WrappedLandVelger = reduxForm({ form: "test" })(LandVelger as any);
+// onChange er reservert av reduxForm, derfor vedEndring
+const WrappedLandVelger = reduxForm<any, any>({ form: "test" })(({ vedEndring, ...props }: any) => (
+  <LandVelger {...props} onChange={vedEndring} />
+));
+const land = [
+  { kode: "SE", term: "Sverige" },
+  { kode: "DK", term: "Danmark" },
+];
 
-describe("Landvelger", () => {
-  let props: any;
-  let initialState: any = null;
+const visValg = async () => {
+  await userEvent.click(screen.getByRole("combobox", { name: "Land" }));
+  return screen.queryAllByRole("option");
+};
 
-  beforeEach(() => {
-    props = {
-      disabled: false,
-      feltNavn: "test",
-      label: "test",
-      landkoder: undefined,
-      dataTestId: "datalist",
-    };
-    initialState = {
-      landkoder: {
-        data: [
-          { kode: "kode1", term: "term1" },
-          { kode: "kode2", term: "term2" },
-          { kode: "kode3", term: "term3" },
-        ],
-      },
-      fagsaker: {
-        data: {
-          sakstype: {
-            kode: MKV.Koder.sakstyper.TRYGDEAVTALE,
-          },
-        },
-      },
-    };
+describe("LandVelger (redux-form)", () => {
+  it("viser landene som sendes inn", async () => {
+    renderWithProviders(<WrappedLandVelger feltNavn="land" label="Land" land={land} />);
+
+    const valg = await visValg();
+    expect(valg.map((v) => v.textContent)).toEqual(["Sverige", "Danmark"]);
   });
 
-  describe("Dersom visAlleLandkoder prop", () => {
-    it("er true", () => {
-      props.visAlleLandkoder = true;
-      const { getAllByTestId } = renderWithProviders(<WrappedLandVelger {...props} />, {
-        preloadedState: initialState,
-      });
+  it("viser landkode når visLandkode er satt", async () => {
+    renderWithProviders(<WrappedLandVelger feltNavn="land" label="Land" land={land} visLandkode />);
 
-      const datalistOptions = getAllByTestId(props.dataTestId);
-      expect(datalistOptions).toHaveLength(initialState.landkoder.data.length);
-    });
-
-    it("er undefined", () => {
-      const { getAllByTestId } = renderWithProviders(<WrappedLandVelger {...props} />, {
-        preloadedState: initialState,
-      });
-
-      const datalistOptions = getAllByTestId(props.dataTestId);
-      expect(datalistOptions).toBeDefined();
-      expect(datalistOptions).not.toHaveLength(initialState.landkoder.data.length);
-    });
+    expect((await visValg())[0]).toHaveTextContent("Sverige (SE)");
   });
 
-  describe("Dersom landkoder prop", () => {
-    it("er undefined", () => {
-      const { getAllByTestId } = renderWithProviders(<WrappedLandVelger {...props} />, {
-        preloadedState: initialState,
-      });
+  it("lar brukeren velge flere land når multiple er satt", async () => {
+    const onChange = vi.fn();
+    renderWithProviders(<WrappedLandVelger feltNavn="land" label="Land" land={land} multiple vedEndring={onChange} />);
 
-      const datalistOptions = getAllByTestId(props.dataTestId);
-      expect(datalistOptions).toBeDefined();
-      expect(datalistOptions).not.toHaveLength(initialState.landkoder.data.length);
-    });
+    await userEvent.click((await visValg())[0]);
+    await userEvent.click(screen.getByRole("option", { name: "Danmark" }));
 
-    it("er satt til tom liste", () => {
-      props.landkoder = [];
-      const { queryAllByTestId } = renderWithProviders(<WrappedLandVelger {...props} />, {
-        preloadedState: initialState,
-      });
-
-      const datalistOptions = queryAllByTestId(props.dataTestId);
-      expect(datalistOptions).toBeDefined();
-      expect(datalistOptions).toHaveLength(0);
-    });
-
-    it("er satt til en egendefinert liste", () => {
-      props.landkoder = [{ kode: "egenKode", term: "egenTerm" }];
-      const { getAllByTestId } = renderWithProviders(<WrappedLandVelger {...props} />, {
-        preloadedState: initialState,
-      });
-
-      const datalistOptions = getAllByTestId(props.dataTestId);
-      expect(datalistOptions).toBeDefined();
-      expect(datalistOptions).toHaveLength(props.landkoder.length);
-    });
+    expect(onChange).toHaveBeenLastCalledWith(["SE", "DK"]);
   });
 });

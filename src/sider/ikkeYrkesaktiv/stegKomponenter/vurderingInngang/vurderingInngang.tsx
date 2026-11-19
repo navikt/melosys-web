@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useDispatch } from "../../../../hooks";
-import { KTObject } from "@navikt/melosys-kodeverk";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { FieldValues, useForm } from "react-hook-form";
 import * as Forms from "../../../../felleskomponenter/forms";
@@ -130,20 +129,14 @@ export function VurderingInngang({ bekreft, aktivtSteg, oppdaterStatus }: Props)
           readOnly={!redigerbart}
           control={control}
         />
-        <Forms.Select
+        <Forms.LandVelger
           label="Land"
-          emptyFieldDisabled={!!formValues.land}
           name="land"
+          land={landkoder}
           className="land__select"
           readOnly={!redigerbart}
           control={control}
-        >
-          {landkoder.map((item: KTObject) => (
-            <option key={item.kode} value={item.kode}>
-              {item.term}
-            </option>
-          ))}
-        </Forms.Select>
+        />
       </div>
 
       {landUtenStøtteValgt && <IngenFlytMelding />}

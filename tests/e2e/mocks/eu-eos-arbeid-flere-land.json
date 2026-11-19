@@ -1667,7 +1667,14 @@
       "arbeidssituasjonType": null,
       "ukjentSluttdatoMedlemskapsperiode": false
     },
-    "/api/behandlinger/9007/helseutgift-dekkes-perioder": []
+    "/api/behandlinger/9007/helseutgift-dekkes-perioder": [],
+    "/api/eessi/mottakerinstitusjoner/LA_BUC_03": [
+      {
+        "id": "SE:ACC12600",
+        "navn": "The Swedish Social Insurance Agency",
+        "landkode": "SE"
+      }
+    ]
   },
   "graphql": {
     "hentAdresser": {

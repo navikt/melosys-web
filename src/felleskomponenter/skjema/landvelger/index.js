@@ -1,5 +1,3 @@
-import Landvelger from "./LandVelger";
-import EnkeltLandPure from "./enkeltLandPure";
+import LandVelger from "./LandVelger";
 
-export { EnkeltLandPure };
-export default Landvelger;
+export default LandVelger;

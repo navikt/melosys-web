@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from "@playwright/test";
 import { UI_TEXTS } from "../../config/ui-texts";
+import { SingleSelectComponent } from "../komponenter/singleselect.component";
 
 /**
  * Page Object for stegflyten i EU/EØS Arbeid i flere land (artikkel 13), fra Inngang til vedtak.
@@ -9,6 +10,10 @@ export class EosArbeidFlereLandPage {
 
   private get aktivtSteg(): Locator {
     return this.page.locator(".stegFane--aktiv");
+  }
+
+  get bostedsland(): SingleSelectComponent {
+    return new SingleSelectComponent(this.page, this.aktivtSteg.getByRole("combobox", { name: "Bostedsland" }));
   }
 
   async goto(url: string): Promise<void> {
@@ -89,5 +94,59 @@ export class EosArbeidFlereLandPage {
     await expect(knapp, `"Fatt vedtak" er ikke aktiv`).toBeEnabled();
     await knapp.click();
     await expect(this.page.getByRole("heading", { name: UI_TEXTS.HEADINGS.MINE_OPPGAVER })).toBeVisible();
+  }
+
+  async velgBostedAnnetLand(): Promise<void> {
+    await this.aktivtSteg
+      .getByRole("radiogroup", { name: "Velg bostedsland/sentrum for livsinteresser" })
+      .getByRole("radio", { name: "Annet", exact: true })
+      .check();
+  }
+
+  /** Landvelgeren i «Utpek land» har skjult label */
+  get lovvalgsland(): SingleSelectComponent {
+    return new SingleSelectComponent(
+      this.page,
+      this.aktivtSteg.getByRole("combobox", { name: "Velg lovvalgsland", exact: true }),
+    );
+  }
+
+  /** «Velg land:» i vurdering av 13.1 b og 13.2 b, når søkeren skal omfattes av et annet land enn Norge */
+  get omfattesILand(): SingleSelectComponent {
+    return new SingleSelectComponent(this.page, this.aktivtSteg.getByRole("combobox", { name: "Velg land:" }));
+  }
+
+  forretningssted(virksomhet: string): SingleSelectComponent {
+    return new SingleSelectComponent(
+      this.page,
+      this.aktivtSteg
+        .getByRole("group", { name: virksomhet, exact: true })
+        .getByRole("combobox", { name: "Har forretningssted i" }),
+    );
+  }
+
+  async velgInteressesenter(valg: "Norge" | "Annet"): Promise<void> {
+    await this.aktivtSteg
+      .getByRole("radiogroup", { name: "I hvilket land har virksomheten sitt interessesenter?" })
+      .getByRole("radio", { name: valg, exact: true })
+      .check();
+  }
+
+  async velgArtikkel13_1b(artikkel: string): Promise<void> {
+    await this.aktivtSteg.getByRole("combobox", { name: "Velg...", exact: true }).selectOption({ label: artikkel });
+  }
+
+  async velgLandSøkerenOmfattesI(valg: "Norge" | "Annet"): Promise<void> {
+    await this.aktivtSteg
+      .getByRole("radiogroup", { name: "Landet søkeren skal omfattes i:" })
+      .getByRole("radio", { name: valg, exact: true })
+      .check();
+  }
+
+  async kryssAvBegrunnelse(begrunnelse: string): Promise<void> {
+    await this.aktivtSteg
+      .getByRole("group", { name: "Legg til begrunnelse" })
+      .getByRole("checkbox", { name: begrunnelse, exact: true })
+      .check();
   }
 }

@@ -154,7 +154,10 @@ export async function mockEuEosArtikkel13(
         return svarJson(route, { kontrollfeilList: [] });
       }
 
-      if (pathname === `/api/saksflyt/vedtak/${behandlingID}/fatt`) {
+      if (
+        pathname === `/api/saksflyt/vedtak/${behandlingID}/fatt` ||
+        pathname === `/api/fagsaker/${saksnummer}/utpek`
+      ) {
         return route.fulfill({ status: 204 });
       }
 

@@ -1,8 +1,10 @@
+import { useSelector } from "react-redux";
 import { KTObject } from "@navikt/melosys-kodeverk";
 
 import * as KV from "../../../../../kodeverk";
 import * as Nav from "../../../../../navFrontend";
 import * as Skjema from "../../../../skjema";
+import { landkoderSelectors } from "../../../../../ducks/landkoder";
 
 import MKV from "../../../../../melosyskodeverk";
 
@@ -15,6 +17,7 @@ function Redigerer({
   overordnetFeltNavn,
   slett,
 }: EnRedigeringsknappListeRedigerer<KV.Form.ArbeidsstedOffshore>) {
+  const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   return (
     <div>
       <Nav.Row>
@@ -42,10 +45,11 @@ function Redigerer({
         </Nav.Column>
         <Nav.Column xs="5">
           <Skjema.LandVelger
+            land={land}
+            visLandkode
             label="Lands sokkel"
             feltNavn={`${overordnetFeltNavn}.innretningLandkode`}
             disabled={!redigerbart}
-            bredde="fullbredde"
           />
         </Nav.Column>
       </Nav.Row>

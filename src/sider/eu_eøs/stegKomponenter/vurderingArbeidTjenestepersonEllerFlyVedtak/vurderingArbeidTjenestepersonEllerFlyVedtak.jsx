@@ -21,6 +21,7 @@ import { avklartefaktaSelectors } from "../../../../ducks/avklartefakta";
 import { fagsakSelectors } from "../../../../ducks/fagsaker";
 import { vedtakOperations, vedtakSelectors } from "../../../../ducks/vedtak";
 import { formOperations } from "../../../../ducks/form";
+import { landkoderSelectors } from "../../../../ducks/landkoder";
 
 import Dokumentliste from "../../../../felleskomponenter/dokumentliste";
 import Mottakerinstitusjonvelger, {
@@ -37,6 +38,7 @@ import { lagYupToReduxformErrorMapper } from "../../../../yup";
 import VurderingArbeidTjenestepersonEllerFlyVedtakSchema from "./vurderingArbeidTjenestepersonEllerFlyVedtakSchema";
 
 function InformertMyndighetVelger({ redigerbart, oppdaterData, slettData, informertMyndighetFakta }) {
+  const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   useEffect(() => {
     oppdaterData(
       konverterAvklartfaktaTilStegData(MKV.Koder.avklartefaktatyper.INFORMERT_MYNDIGHET, informertMyndighetFakta),
@@ -55,6 +57,8 @@ function InformertMyndighetVelger({ redigerbart, oppdaterData, slettData, inform
     <Skjema.LandVelger
       label="Hvilket land skal informeres?"
       feltNavn="mottakerLand"
+      land={land}
+      visLandkode
       disabled={!redigerbart}
       onChange={oppdaterInformertMyndighetFakta}
     />

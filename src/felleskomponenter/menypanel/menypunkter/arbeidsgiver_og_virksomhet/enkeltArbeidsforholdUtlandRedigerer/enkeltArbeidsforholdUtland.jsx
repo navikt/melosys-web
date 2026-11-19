@@ -1,9 +1,12 @@
+import { useSelector } from "react-redux";
 import PT from "prop-types";
 
 import * as Nav from "../../../../../navFrontend";
 import * as Skjema from "../../../../skjema";
+import { landkoderSelectors } from "../../../../../ducks/landkoder";
 
 export function EnkeltArbeidsforholdUtland({ redigerbart, overordnetFeltNavn, className }) {
+  const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   return (
     <div className={className}>
       <Nav.Row>
@@ -53,10 +56,11 @@ export function EnkeltArbeidsforholdUtland({ redigerbart, overordnetFeltNavn, cl
         </Nav.Column>
         <Nav.Column xs="6">
           <Skjema.LandVelger
+            land={land}
+            visLandkode
             label="Land"
             feltNavn={`${overordnetFeltNavn}.adresse.landkode`}
             disabled={!redigerbart}
-            bredde="fullbredde"
           />
         </Nav.Column>
       </Nav.Row>

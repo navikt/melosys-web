@@ -3,7 +3,6 @@ import { FieldValues, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { useDispatch } from "../../../hooks";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { KTObject } from "@navikt/melosys-kodeverk";
 
 import MKV from "../../../melosyskodeverk";
 import * as Forms from "../../../felleskomponenter/forms";
@@ -56,6 +55,7 @@ function VurderingInngang({ bekreft, oppdaterStatus }: VurderingInngangProps) {
     } as FieldValues,
   });
   const formValues = watch();
+  const land = gyldigeLandkoder(sakstype);
 
   const [initialValues, setInitialValues] = useState<FieldValues>({ ...formState.defaultValues });
   const [visOppfrisk, setVisOppfrisk] = useState(false);
@@ -140,37 +140,25 @@ function VurderingInngang({ bekreft, oppdaterStatus }: VurderingInngangProps) {
           control={control}
           onChange={lagreTom}
         />
-        <Forms.Select
+        <Forms.LandVelger
           name="avsenderland"
           control={control}
           label="Avsenderland"
-          emptyFieldDisabled={!!formValues.avsenderland}
           readOnly={!redigerbart}
           onChange={lagreAvsenderland}
+          land={land}
           className="land__select"
-        >
-          {gyldigeLandkoder(sakstype).map((item: KTObject) => (
-            <option key={item.kode} value={item.kode}>
-              {item.term}
-            </option>
-          ))}
-        </Forms.Select>
+        />
         {sakstype === EU_EOS && (
-          <Forms.Select
+          <Forms.LandVelger
             name="lovvalgsland"
             control={control}
             label="Lovvalgsland"
-            emptyFieldDisabled={!!formValues.lovvalgsland}
             readOnly={!redigerbart}
             onChange={lagreLovvalgsland}
+            land={land}
             className="land__select"
-          >
-            {gyldigeLandkoder(sakstype).map((item: KTObject) => (
-              <option key={item.kode} value={item.kode}>
-                {item.term}
-              </option>
-            ))}
-          </Forms.Select>
+          />
         )}
       </div>
 

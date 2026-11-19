@@ -182,25 +182,19 @@ export function AvgiftspliktigperiodeSkjema({
         )}
         {erHelseutgift && !skjulBostedLand && (
           <Nav.Column className="trygdedekning">
-            <Forms.Select
+            <Forms.LandVelger
               name={`avgiftspliktigperioder[${index}].bostedLandkode`}
               label={index === 0 ? "Bostedsland" : ""}
-              hideLabel={index !== 0}
               aria-label={`Bostedsland periode ${index + 1}`}
+              land={MKV.KTObjects.landkoder}
+              visLandkode
               control={control}
               readOnly={
                 !redigerbart ||
                 erPeriodeFraGrunnlag ||
                 (index > 0 && !!(medlemskapsperioder[0] as HelseutgiftdekkesperiodeForAvgift)?.bostedLandkode)
               }
-              emptyFieldDisabled={!!(medlemskapsperioder[index] as HelseutgiftdekkesperiodeForAvgift)?.bostedLandkode}
-            >
-              {MKV.KTObjects.landkoder.map((item: any) => (
-                <option key={item.kode} value={item.kode}>
-                  {Utils.land.landTekstFormat(item)}
-                </option>
-              ))}
-            </Forms.Select>
+            />
           </Nav.Column>
         )}
         {kanViseSletteKolonne && (

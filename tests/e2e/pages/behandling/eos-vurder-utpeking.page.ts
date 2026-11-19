@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from "@playwright/test";
 import type { MottatteOpplysningerRequest } from "../../mocks/eosVurderUtpekingMock";
+import { SingleSelectComponent } from "../komponenter/singleselect.component";
 
 const OVERGANGSREGLER_LEGEND = "Overgangsregler gjelder";
 
@@ -15,6 +16,17 @@ export class EosVurderUtpekingPage {
 
   private get overgangsregler(): Locator {
     return this.aktivtSteg.getByRole("group", { name: OVERGANGSREGLER_LEGEND, exact: true });
+  }
+
+  get grunnlag(): SingleSelectComponent {
+    return new SingleSelectComponent(this.page, this.aktivtSteg.getByRole("combobox", { name: "Grunnlag" }));
+  }
+
+  get nyttLovvalgsland(): SingleSelectComponent {
+    return new SingleSelectComponent(
+      this.page,
+      this.aktivtSteg.getByRole("combobox", { name: "Foreslå nytt lovvalgsland (valgfri)" }),
+    );
   }
 
   private get bekreftOgFortsettKnapp(): Locator {
@@ -82,5 +94,33 @@ export class EosVurderUtpekingPage {
     const payload = (await request).postDataJSON() as MottatteOpplysningerRequest;
     await expect(this.aktivtSteg.getByRole("heading", { name: "Godkjenn utpeking" })).toBeVisible();
     return payload;
+  }
+
+  async bekreftOgFortsett(): Promise<void> {
+    await this.bekreftOgFortsettKnapp.click();
+  }
+
+  /**
+   * Bekreft godkjenningen av utpekingen i steget «Godkjenn utpeking»
+   */
+  async godkjennUtpeking(): Promise<void> {
+    await expect(this.aktivtSteg.getByRole("heading", { name: "Godkjenn utpeking" })).toBeVisible();
+    await this.aktivtSteg.getByRole("button", { name: "Bekreft", exact: true }).click();
+  }
+
+  /**
+   * Fyll ut påkrevde felt i steget «Avvis utpeking»
+   */
+  async fyllUtAvvisning(begrunnelse: string, anmodningOmMerInformasjon: boolean): Promise<void> {
+    await expect(this.aktivtSteg.getByRole("heading", { name: "Avvis utpeking — informasjon til SED" })).toBeVisible();
+    await this.aktivtSteg.getByLabel("Begrunnelse til utenlandsk myndighet (engelsk)").fill(begrunnelse);
+    await this.aktivtSteg
+      .getByRole("radiogroup", { name: "Anmodning om mer informasjon vil bli sendt" })
+      .getByRole("radio", { name: anmodningOmMerInformasjon ? "Ja" : "Nei", exact: true })
+      .check();
+  }
+
+  async avsluttOgSendSed(): Promise<void> {
+    await this.aktivtSteg.getByRole("button", { name: "Avslutt og send SED", exact: true }).click();
   }
 }

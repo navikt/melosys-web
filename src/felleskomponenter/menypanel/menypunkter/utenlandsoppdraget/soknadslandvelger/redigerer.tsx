@@ -37,11 +37,12 @@ function Redigerer({ lagre, avbryt }: RedigererProps) {
           disabled={minstEttLandValgt}
         />
       )}
-      <Skjema.MultiSelect
+      <Skjema.LandVelger
+        multiple
         label=""
         feltNavn="soknadsland.landkoder"
-        redigerbart={!flereLandUkjentHvilke}
-        options={MKV.KTObjects.landkoder.map(({ kode, term }: KTObject) => ({ value: kode, label: term }))}
+        disabled={flereLandUkjentHvilke}
+        land={MKV.KTObjects.landkoder}
         aria-label="Velg land"
       />
       <Knapperad bekreftTekst="Lagre" bekreft={lagre} avbrytTekst="Avbryt" avbryt={avbryt} redigerbart />

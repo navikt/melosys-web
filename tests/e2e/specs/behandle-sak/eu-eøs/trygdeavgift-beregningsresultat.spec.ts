@@ -36,7 +36,7 @@ async function navigerTilTrygdeavgiftOgBeregn(
   );
   await inngangPage.setFraOgMedDato("01.01." + inneværendeAar);
   await inngangPage.setTilOgMedDato("31.12." + inneværendeAar);
-  await inngangPage.velgLand("SE");
+  await inngangPage.velgLand("Sverige (SE)", "Sver");
   await inngangPage.klikkBekreftOgFortsett();
   await trygdeavgiftPage.ventPåSideLastet();
 
@@ -70,7 +70,7 @@ test.describe("TrygdeavgiftsperioderTabell - beregningsresultat", () => {
     await behandlingPage.goto(hentPrepopulertSakUrl(saksnummer), "Oppgi opplysninger fra attest / S1");
     await inngangPage.setFraOgMedDato("01.01." + inneværendeAar);
     await inngangPage.setTilOgMedDato("31.12." + inneværendeAar);
-    await inngangPage.velgLand("SE");
+    await inngangPage.velgLand("Sverige (SE)", "Sver");
     await inngangPage.klikkBekreftOgFortsett();
     await trygdeavgiftPage.ventPåSideLastet();
 

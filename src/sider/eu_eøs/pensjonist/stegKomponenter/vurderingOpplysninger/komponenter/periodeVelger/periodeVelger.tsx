@@ -53,18 +53,15 @@ export function PeriodeOgLandVelger({
             />
           </Nav.Column>
           <Nav.Column className="brederefelt">
-            <Forms.Select
+            <Forms.LandVelger
               label="Bostedsland"
               control={control}
               name="bostedLandkode"
               disabled={!redigerbart}
               onChange={handleChange}
-              emptyFieldDisabled={formValues?.bostedLandkode}
-            >
-              {MKV.KTObjects.landkoder.map((item: any) => (
-                <option key={item.kode} value={item.kode} label={Utils.land.landTekstFormat(item)} />
-              ))}
-            </Forms.Select>
+              land={MKV.KTObjects.landkoder}
+              visLandkode
+            />
           </Nav.Column>
         </Nav.Row>
       </div>

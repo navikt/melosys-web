@@ -169,11 +169,11 @@ function OpprettSak() {
             {!flereLandUkjentHvilke && (
               <Nav.Row>
                 <Nav.Column xs="12">
-                  <Forms.MultiSelect
+                  <Forms.LandVelger
+                    multiple
                     name="soknadsland"
                     label=""
-                    redigerbart
-                    options={MKV.KTObjects.landkoder.map((item: KTObject) => ({ value: item.kode, label: item.term! }))}
+                    land={MKV.KTObjects.landkoder}
                     className="multiselect"
                     aria-label="I hvilke land skal arbeidet/næringen utføres i?"
                   />

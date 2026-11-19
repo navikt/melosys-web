@@ -53,9 +53,9 @@ const MultiSelect = forwardRef<HTMLSelectElement, MultiSelectProps>(
             {...field}
             label={label}
             redigerbart={redigerbart}
-            onChange={(event: any) => {
-              field.onChange(event);
-              if (onChange) onChange(event?.target?.value);
+            onChange={(valgteVerdier: string[]) => {
+              field.onChange(valgteVerdier);
+              if (onChange) onChange(valgteVerdier);
             }}
             feil={getErrorMessage(field, formState)}
             values={field.value}

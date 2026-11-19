@@ -17,21 +17,582 @@ exports[`VurderingForretningssted > snapshot test 1`] = `
             NAV
           </legend>
           <div>
-            <div class="melosys-textfield landliste__linje__input aksel-form-field aksel-form-field--small">
+            <div class="aksel-form-field aksel-form-field--small">
               <label
                 for="333"
                 class="aksel-form-field__label aksel-label aksel-label--small"
               >
                 Har forretningssted i
               </label>
-              <input
-                list="333"
-                bredde="fullbredde"
-                id="333"
-                class="aksel-text-field__input aksel-body-short aksel-body-short--small"
-                type="text"
-                value
-              >
+              <div class="aksel-combobox__wrapper">
+                <div class="aksel-combobox__wrapper-inner aksel-text-field__input">
+                  <ul
+                    data-type="single"
+                    class="aksel-chips aksel-combobox__selected-options aksel-chips--small aksel-detail aksel-detail--small"
+                  >
+                    <li>
+                      <input
+                        id="333"
+                        role="combobox"
+                        autocomplete="off"
+                        class="aksel-combobox__input aksel-body-short aksel-body-short--small"
+                        aria-controls="comboboxfield-_r_0_-filtered-options"
+                        aria-expanded="false"
+                        aria-autocomplete="both"
+                        type="text"
+                        value
+                      >
+                    </li>
+                  </ul>
+                  <div
+                    class="aksel-combobox__button-toggle-list"
+                    aria-hidden="true"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="1em"
+                      height="1em"
+                      fill="none"
+                      viewbox="0 0 24 24"
+                      focusable="false"
+                      role="img"
+                    >
+                      <path
+                        fill="currentColor"
+                        fill-rule="evenodd"
+                        d="M5.97 9.47a.75.75 0 0 1 1.06 0L12 14.44l4.97-4.97a.75.75 0 1 1 1.06 1.06l-5.5 5.5a.75.75 0 0 1-1.06 0l-5.5-5.5a.75.75 0 0 1 0-1.06"
+                        clip-rule="evenodd"
+                      >
+                      </path>
+                    </svg>
+                  </div>
+                </div>
+                <div
+                  data-aksel-floating-content-wrapper
+                  style="position: fixed; left: 0px; top: 0px; transform: translate(0px, -200%); min-width: max-content; z-index: 9999999; --__axc-floating-transform-origin:  ;"
+                  dir="ltr"
+                >
+                  <div
+                    data-side="bottom"
+                    data-align="center"
+                    class="aksel-combobox__list aksel-combobox__list--closed"
+                    id="333"
+                    tabindex="-1"
+                    style="max-height: 316px; animation: none;"
+                  >
+                    <ul
+                      role="listbox"
+                      tabindex="-1"
+                      class="aksel-combobox__list-options"
+                    >
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Belgia (BE)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Belgia (BE)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Bulgaria (BG)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Bulgaria (BG)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Danmark (DK)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Danmark (DK)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Estland (EE)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Estland (EE)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Finland (FI)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Finland (FI)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Frankrike (FR)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Frankrike (FR)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Færøyene (FO)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Færøyene (FO)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Grønland (GL)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Grønland (GL)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Hellas (GR)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Hellas (GR)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Irland (IE)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Irland (IE)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Island (IS)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Island (IS)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Italia (IT)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Italia (IT)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Kroatia (HR)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Kroatia (HR)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Kypros (CY)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Kypros (CY)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Latvia (LV)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Latvia (LV)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Liechtenstein (LI)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Liechtenstein (LI)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Litauen (LT)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Litauen (LT)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Luxembourg (LU)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Luxembourg (LU)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Malta (MT)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Malta (MT)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Nederland (NL)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Nederland (NL)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Norge (NO)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Norge (NO)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Polen (PL)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Polen (PL)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Portugal (PT)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Portugal (PT)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Romania (RO)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Romania (RO)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Slovakia (SK)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Slovakia (SK)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Slovenia (SI)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Slovenia (SI)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Spania (ES)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Spania (ES)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Storbritannia (GB)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Storbritannia (GB)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Svalbard og Jan Mayen (SJ)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Svalbard og Jan Mayen (SJ)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Sveits (CH)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Sveits (CH)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Sverige (SE)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Sverige (SE)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Tsjekkia (CZ)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Tsjekkia (CZ)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Tyskland (DE)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Tyskland (DE)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Ungarn (HU)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Ungarn (HU)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Østerrike (AT)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Østerrike (AT)
+                        </p>
+                      </li>
+                      <li
+                        class="aksel-combobox__list-item"
+                        id="333"
+                        tabindex="-1"
+                        role="option"
+                        aria-selected="false"
+                      >
+                        <p
+                          aria-label="Åland (AX)"
+                          class="aksel-body-short aksel-body-short--small"
+                        >
+                          Åland (AX)
+                        </p>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
               <div
                 class="aksel-form-field__error"
                 id="333"
@@ -39,190 +600,6 @@ exports[`VurderingForretningssted > snapshot test 1`] = `
                 aria-live="polite"
               >
               </div>
-            </div>
-            <div class="landliste__dataliste">
-              <datalist id="333">
-                <option
-                  value="Belgia (BE)"
-                  label="Belgia (BE)"
-                >
-                </option>
-                <option
-                  value="Bulgaria (BG)"
-                  label="Bulgaria (BG)"
-                >
-                </option>
-                <option
-                  value="Danmark (DK)"
-                  label="Danmark (DK)"
-                >
-                </option>
-                <option
-                  value="Estland (EE)"
-                  label="Estland (EE)"
-                >
-                </option>
-                <option
-                  value="Finland (FI)"
-                  label="Finland (FI)"
-                >
-                </option>
-                <option
-                  value="Frankrike (FR)"
-                  label="Frankrike (FR)"
-                >
-                </option>
-                <option
-                  value="Færøyene (FO)"
-                  label="Færøyene (FO)"
-                >
-                </option>
-                <option
-                  value="Grønland (GL)"
-                  label="Grønland (GL)"
-                >
-                </option>
-                <option
-                  value="Hellas (GR)"
-                  label="Hellas (GR)"
-                >
-                </option>
-                <option
-                  value="Irland (IE)"
-                  label="Irland (IE)"
-                >
-                </option>
-                <option
-                  value="Island (IS)"
-                  label="Island (IS)"
-                >
-                </option>
-                <option
-                  value="Italia (IT)"
-                  label="Italia (IT)"
-                >
-                </option>
-                <option
-                  value="Kroatia (HR)"
-                  label="Kroatia (HR)"
-                >
-                </option>
-                <option
-                  value="Kypros (CY)"
-                  label="Kypros (CY)"
-                >
-                </option>
-                <option
-                  value="Latvia (LV)"
-                  label="Latvia (LV)"
-                >
-                </option>
-                <option
-                  value="Liechtenstein (LI)"
-                  label="Liechtenstein (LI)"
-                >
-                </option>
-                <option
-                  value="Litauen (LT)"
-                  label="Litauen (LT)"
-                >
-                </option>
-                <option
-                  value="Luxembourg (LU)"
-                  label="Luxembourg (LU)"
-                >
-                </option>
-                <option
-                  value="Malta (MT)"
-                  label="Malta (MT)"
-                >
-                </option>
-                <option
-                  value="Nederland (NL)"
-                  label="Nederland (NL)"
-                >
-                </option>
-                <option
-                  value="Norge (NO)"
-                  label="Norge (NO)"
-                >
-                </option>
-                <option
-                  value="Polen (PL)"
-                  label="Polen (PL)"
-                >
-                </option>
-                <option
-                  value="Portugal (PT)"
-                  label="Portugal (PT)"
-                >
-                </option>
-                <option
-                  value="Romania (RO)"
-                  label="Romania (RO)"
-                >
-                </option>
-                <option
-                  value="Slovakia (SK)"
-                  label="Slovakia (SK)"
-                >
-                </option>
-                <option
-                  value="Slovenia (SI)"
-                  label="Slovenia (SI)"
-                >
-                </option>
-                <option
-                  value="Spania (ES)"
-                  label="Spania (ES)"
-                >
-                </option>
-                <option
-                  value="Storbritannia (GB)"
-                  label="Storbritannia (GB)"
-                >
-                </option>
-                <option
-                  value="Svalbard og Jan Mayen (SJ)"
-                  label="Svalbard og Jan Mayen (SJ)"
-                >
-                </option>
-                <option
-                  value="Sveits (CH)"
-                  label="Sveits (CH)"
-                >
-                </option>
-                <option
-                  value="Sverige (SE)"
-                  label="Sverige (SE)"
-                >
-                </option>
-                <option
-                  value="Tsjekkia (CZ)"
-                  label="Tsjekkia (CZ)"
-                >
-                </option>
-                <option
-                  value="Tyskland (DE)"
-                  label="Tyskland (DE)"
-                >
-                </option>
-                <option
-                  value="Ungarn (HU)"
-                  label="Ungarn (HU)"
-                >
-                </option>
-                <option
-                  value="Østerrike (AT)"
-                  label="Østerrike (AT)"
-                >
-                </option>
-                <option
-                  value="Åland (AX)"
-                  label="Åland (AX)"
-                >
-                </option>
-              </datalist>
             </div>
           </div>
         </fieldset>

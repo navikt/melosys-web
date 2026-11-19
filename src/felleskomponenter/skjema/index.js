@@ -3,9 +3,9 @@ import { Datovelger } from "./datovelger";
 import HTMLEditor from "./htmlEditor";
 import Input from "./input/input";
 import LandVelger from "./landvelger";
-import MultiSelect from "./input/multiselect";
 import PeriodeForkorter from "./periodeForkorter";
 import Select from "./input/select";
+import SingleSelect from "./input/singleSelect";
 import Textarea from "./textarea/textarea";
 import Vedtakstype from "./vedtakstype";
 import FellesInputFnrDnrOrgnrSaksnr from "./input/fellesInputFnrDnrOrgnrSaksnr";
@@ -22,9 +22,9 @@ export {
   HTMLEditor,
   Input,
   LandVelger,
-  MultiSelect,
   PeriodeForkorter,
   Select,
+  SingleSelect,
   Textarea,
   FellesInputFnrDnrOrgnrSaksnr,
   Vedtakstype,

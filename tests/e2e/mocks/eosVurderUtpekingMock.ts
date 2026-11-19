@@ -18,8 +18,23 @@ export interface Kodeverk {
   term: string;
 }
 
+/** Body i POST /api/saksflyt/unntaksperioder/{id}/godkjenn */
+export interface GodkjennRequest {
+  lovvalgsbestemmelse: string;
+}
+
+/** Body i POST /api/saksflyt/utpeking/{id}/avvis */
+export interface AvvisRequest {
+  begrunnelseUtenlandskMyndighet: string;
+  vilSendeAnmodningOmMerInformasjon: boolean;
+  nyttLovvalgsland: string | null;
+  fritekst: string | null;
+}
+
 export interface EosVurderUtpekingMock {
   url: string;
+  godkjennKall: GodkjennRequest[];
+  avvisKall: AvvisRequest[];
   /** Kall som ikke har en mock (method + path). Bør være tom etter testen. */
   ikkeMockedeKall: string[];
 }
@@ -34,6 +49,10 @@ export async function mockEosVurderUtpeking(
   const mottatteOpplysninger = getResponser[mottatteOpplysningerPath] as { data: Record<string, unknown> };
   mottatteOpplysninger.data.overgangsregelbestemmelser = overgangsregelbestemmelser;
   const ikkeMockedeKall: string[] = [];
+  const godkjennKall: GodkjennRequest[] = [];
+  const avvisKall: AvvisRequest[] = [];
+  // Etter godkjenning eller avvisning navigeres det til forsiden, som ikke er mocket
+  let erInnsendt = false;
 
   await page.route(
     (url) => url.pathname.startsWith("/api/"),
@@ -55,7 +74,19 @@ export async function mockEosVurderUtpeking(
         return svarJson(route, request.postDataJSON());
       }
 
-      ikkeMockedeKall.push(`${method} ${pathname}`);
+      if (method === "POST" && pathname === `/api/saksflyt/unntaksperioder/${behandlingID}/godkjenn`) {
+        erInnsendt = true;
+        godkjennKall.push(request.postDataJSON() as GodkjennRequest);
+        return svarJson(route, {});
+      }
+
+      if (method === "POST" && pathname === `/api/saksflyt/utpeking/${behandlingID}/avvis`) {
+        erInnsendt = true;
+        avvisKall.push(request.postDataJSON() as AvvisRequest);
+        return svarJson(route, {});
+      }
+
+      if (!erInnsendt) ikkeMockedeKall.push(`${method} ${pathname}`);
       return route.fulfill({ status: 404, body: `Ingen mock for ${method} ${pathname}` });
     },
   );
@@ -64,6 +95,8 @@ export async function mockEosVurderUtpeking(
 
   return {
     url: `/melosys/EU_EOS/vurderutpeking/${saksnummer}/?behandlingID=${behandlingID}`,
+    godkjennKall,
+    avvisKall,
     ikkeMockedeKall,
   };
 }

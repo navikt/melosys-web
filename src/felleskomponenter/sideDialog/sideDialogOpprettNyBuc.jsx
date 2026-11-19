@@ -10,6 +10,7 @@ import LabelMedHjelpetekst from "../labelMedHjelpetekst";
 import { kodeTilObjekt } from "../../kodeverk";
 import VedleggVelger from "../vedleggvelger";
 import MultiSelect from "../multiSelect";
+import LandVelger from "../landVelger";
 
 import { lagYupToReduxformErrorMapper } from "../../yup";
 import sideDialogOpprettNyBucSchema from "./sideDialogOpprettNyBucSchema";
@@ -193,8 +194,7 @@ function SideDialogOpprettNyBuc({ behandlingID, behandlingstema, sakstype, dokum
     hentMottakerinstitusjoner(buc, valgteLand);
   };
 
-  const landEndret = (options) => {
-    const land = options ? options.map((item) => item.value) : [];
+  const landEndret = (land) => {
     setValgteLand(land);
     oppdaterFelt("land");
     valider({ land });
@@ -253,12 +253,13 @@ function SideDialogOpprettNyBuc({ behandlingID, behandlingstema, sakstype, dokum
             </option>
           ))}
         </Nav.Select>
-        <MultiSelect
+        <LandVelger
+          multiple
           label="Land"
           onChange={landEndret}
-          options={MKV.KTObjects.landkoder.map((item) => ({ value: item.kode, label: item.term }))}
+          land={MKV.KTObjects.landkoder}
           feil={feil("land")}
-          values={valgteLand}
+          value={valgteLand}
           className="multiselect"
         />
         <MultiSelect

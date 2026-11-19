@@ -18,7 +18,6 @@ import { StegStatus } from "../../stegvelger";
 import { mottatteOpplysningerOperations, mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 import { menypanelOperations } from "../../../../ducks/menypanel";
 
-import { LandValgSomOptions } from "./vurderingInngangKomponenter";
 import vurdering_inngang from "./vurderingInngangSchema";
 
 import "./vurderingInngang.less";
@@ -215,9 +214,9 @@ function VurderingInngang({
           minDate={Utils.dato.norskStringTilDate(formValues?.fom)}
           readOnly={!redigerbart}
         />
-        <Forms.Select
-          emptyFieldDisabled={!!formValues?.arbeidsland}
+        <Forms.LandVelger
           name="arbeidsland"
+          land={[...(landValg ?? []), ...(landValgUtenStøtte ?? [])]}
           control={control}
           readOnly={!redigerbart}
           className="arbeidsland__select"
@@ -227,11 +226,7 @@ function VurderingInngang({
               hjelpetekst="Oppgi landet der arbeidet utføres. Hvis søker arbeider på skip, skal du oppgi flagglandet."
             />
           }
-        >
-          <LandValgSomOptions landValg={landValg} />
-          {landValg && landValgUtenStøtte && <option disabled>{"\u2500"}</option>}
-          <LandValgSomOptions landValg={landValgUtenStøtte} />
-        </Forms.Select>
+        />
       </div>
 
       {landUtenStøtteValgt && <IngenFlytMelding />}
