@@ -4,6 +4,7 @@ import { renderWithProviders, renderWithProvidersAsync } from "../../../ducks/te
 import AvsluttSak from "./avsluttsak";
 import { beforeEach, vi } from "vitest";
 import { useFeatureToggle } from "../../../featuretoggle";
+import { MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING } from "../../../featuretoggle/toggleNavn";
 
 const {
   YRKESAKTIV,
@@ -350,6 +351,41 @@ describe("AvsluttSak", () => {
         knapper.some((knapp) => knapp.textContent === "Klageinnstilling er oversendt til klageinstansen"),
       ).toBeFalsy();
       expect(knapper.some((knapp) => knapp.textContent === "Klage er avvist")).toBeFalsy();
+    });
+  });
+
+  describe("Saken er annullert", () => {
+    const togglePå = (aktivToggle: string | null) =>
+      vi.mocked(useFeatureToggle).mockImplementation((toggleNavn: string) => toggleNavn === aktivToggle);
+
+    beforeEach(() => {
+      props.sakstype = TRYGDEAVTALE;
+      props.behandlingstema = YRKESAKTIV;
+      props.behandlingstype = NY_VURDERING;
+    });
+
+    it(`viser 'Saken er annullert' for ${TRYGDEAVTALE} og ${NY_VURDERING} når togglen for forskuddsfakturering i Avtaleland er på`, async () => {
+      togglePå(MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING);
+      await renderWithProvidersAsync(<AvsluttSak />, { preloadedState: initialState() });
+
+      expect(await screen.findByText("Saken er annullert")).toBeInTheDocument();
+    });
+
+    it(`viser ikke 'Saken er annullert' for ${TRYGDEAVTALE} og ${NY_VURDERING} når togglen for forskuddsfakturering i Avtaleland er av`, async () => {
+      togglePå(null);
+      await renderWithProvidersAsync(<AvsluttSak />, { preloadedState: initialState() });
+
+      const knapper = await screen.findAllByRole("button");
+      expect(knapper.some((knapp) => knapp.textContent === "Saken er annullert")).toBeFalsy();
+    });
+
+    it(`viser ikke 'Saken er annullert' for ${TRYGDEAVTALE} og ${FØRSTEGANG} når togglen for forskuddsfakturering i Avtaleland er på`, async () => {
+      props.behandlingstype = FØRSTEGANG;
+      togglePå(MELOSYS_AVTALELAND_FORSKUDDSFAKTURERING);
+      await renderWithProvidersAsync(<AvsluttSak />, { preloadedState: initialState() });
+
+      const knapper = await screen.findAllByRole("button");
+      expect(knapper.some((knapp) => knapp.textContent === "Saken er annullert")).toBeFalsy();
     });
   });
 

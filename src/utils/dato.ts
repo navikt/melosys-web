@@ -35,7 +35,7 @@ const FLYT_PRODUKSJON_DATO_EØS_13_X = moment("2026-11-12T00:00:00Z");
  * Avsluttede behandlinger endret før dette er fattet med perioden i vedtakssteget og uten trygdeavgiftssteg.
  * TODO MELOSYS-8397: Plassholder. Settes til tidspunktet togglen faktisk skrus på i prod (UTC).
  */
-const FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_AVTALELAND = moment("2026-12-01T00:00:00Z");
+const FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_AVTALELAND = moment("2026-11-19T00:00:00Z");
 
 /** Gjør et beste forsøk på å vaske inputdato. Dersom vask ikke er mulig (feks ved helt feil datoformat eller
  * ugyldig dato, returner false.
