@@ -27,6 +27,36 @@ describe("Tester person.js:", () => {
       expect(Person.erGyldigFnr(mockData3)).toEqual(forventetFeil);
       expect(Person.erGyldigFnr(mockData4)).toEqual(forventetFeil);
     });
+
+    // Syntetiske numre (måned + 80), så ingen er ekte personer.
+    test("returnerer true når første kontrollsiffer gir rest 1, 2 eller 3 (regelen fra 2032)", () => {
+      expect(Person.erGyldigFnr("17816810078")).toBe(true);
+      expect(Person.erGyldigFnr("17816810086")).toBe(true);
+      expect(Person.erGyldigFnr("17816810094")).toBe(true);
+      expect(Person.erGyldigFnr("12928056706")).toBe(true);
+    });
+
+    test("returnerer false når første kontrollsiffer gir rest 4 eller mer, selv om andre kontrollsiffer stemmer", () => {
+      expect(Person.erGyldigFnr("12928056714")).toBe(false);
+      expect(Person.erGyldigFnr("17816810000")).toBe(false);
+    });
+
+    test("returnerer false når andre kontrollsiffer er feil", () => {
+      expect(Person.erGyldigFnr("17816810079")).toBe(false);
+    });
+
+    test("returnerer false når verdien ikke er nøyaktig 11 siffer", () => {
+      expect(Person.erGyldigFnr("178168100780")).toBe(false);
+      expect(Person.erGyldigFnr("1781681007")).toBe(false);
+      expect(Person.erGyldigFnr("1781681007a")).toBe(false);
+      expect(Person.erGyldigFnr(" 17816810078")).toBe(false);
+    });
+
+    test("returnerer false for tom verdi", () => {
+      expect(Person.erGyldigFnr(null)).toBe(false);
+      expect(Person.erGyldigFnr(undefined)).toBe(false);
+      expect(Person.erGyldigFnr("")).toBe(false);
+    });
   });
 
   describe("erFnrLengde", () => {
