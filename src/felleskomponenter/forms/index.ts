@@ -7,6 +7,8 @@ import RadioGroup from "./radiogroup";
 import CustomRadioPanelGruppe from "./customRadioPanelGruppe";
 import FellesInputFnrDnrOrgnrSaksnr from "./fellesInputFnrDnrOrgnrSaksnr";
 import LandVelger from "./landVelger";
+import Textarea from "./textarea";
+import Mottakerinstitusjonvelger from "./mottakerinstitusjonvelger";
 
 export {
   Datovelger,
@@ -18,4 +20,6 @@ export {
   CustomRadioPanelGruppe,
   FellesInputFnrDnrOrgnrSaksnr,
   LandVelger,
+  Textarea,
+  Mottakerinstitusjonvelger,
 };

@@ -2,12 +2,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { reduxForm } from "redux-form";
 import * as KV from "../../../../kodeverk";
 import { VurderingVideresend } from "./vurderingVideresend";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
-import { lagYupToReduxformErrorMapper } from "../../../../yup";
-import vurderingVideresendSchema from "../vurderingVideresendSchema";
+import { createTestStore } from "../../../../ducks/test-utils/createTestStore";
+import { RESET } from "../../../../ducks/feiletRespons/types";
 
 const initialReduxState = {
   behandlinger: {
@@ -30,177 +29,155 @@ const initialReduxState = {
   },
 };
 
+const FORSAKRINGSKASSAN = { id: "SE:123", navn: "Försäkringskassan", landkode: "SE" };
+const SKATTEVERKET = { id: "SE:456", navn: "Skatteverket", landkode: "SE" };
+
+const mockMottakerinstitusjoner = (institusjoner: object[]) => {
+  global.fetch = vi.fn((url: string) => {
+    const response = {
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve(url.includes("/mottakerinstitusjoner/") ? institusjoner : {}),
+      clone: () => response,
+    };
+    return Promise.resolve(response);
+  }) as any;
+};
+
 describe("Vurderingvideresend", () => {
   let props: any;
-  const WrappedVurderingVideresend = reduxForm({ form: KV.Form.VURDERING_VIDERESEND })(VurderingVideresend as any);
+
+  const renderSkjema = (overstyr: object = {}) =>
+    renderWithProviders(<VurderingVideresend {...props} {...overstyr} />, { preloadedState: initialReduxState });
+
+  const videresendKnapp = () => screen.getByRole("button", { name: /Videresend søknad/i });
+  const institusjonVelger = () => screen.findByRole("combobox", { name: /Velg utenlandsk institusjon/ });
 
   beforeEach(() => {
-    const mockFetch = vi.fn(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve({}),
-      }),
-    );
-    global.fetch = mockFetch as any;
+    mockMottakerinstitusjoner([FORSAKRINGSKASSAN]);
 
     props = {
       redigerbart: true,
-      videresendSoknad: vi.fn(),
+      videresendSoknad: vi.fn().mockResolvedValue(undefined),
       tilbake: vi.fn(),
-      handleSubmit: vi.fn(),
-      resetFeiletRespons: vi.fn(),
     };
   });
 
   it("viser fritekst til orienteringsbrev", () => {
-    const { getByRole } = renderWithProviders(<WrappedVurderingVideresend {...props} />, {
-      preloadedState: initialReduxState,
-    });
-    expect(getByRole("textbox", { name: "Fritekst til orienteringsbrev" })).toBeInTheDocument();
+    renderSkjema();
+    expect(screen.getByRole("textbox", { name: "Fritekst til orienteringsbrev" })).toBeInTheDocument();
   });
 
   it("viser ytterligere informasjon tekstfelt", () => {
-    const { getByRole } = renderWithProviders(<WrappedVurderingVideresend {...props} />, {
-      preloadedState: initialReduxState,
-    });
-    expect(getByRole("textbox", { name: /Ytterligere informasjon/ })).toBeInTheDocument();
+    renderSkjema();
+    expect(screen.getByRole("textbox", { name: /Ytterligere informasjon/ })).toBeInTheDocument();
   });
 
   it("viser en dokumentliste med forventet innhold", () => {
-    const { getByText } = renderWithProviders(<WrappedVurderingVideresend {...props} />, {
-      preloadedState: initialReduxState,
-    });
-    expect(getByText("SED A008")).toBeInTheDocument();
+    renderSkjema();
+    expect(screen.getByText("SED A008")).toBeInTheDocument();
   });
 
   it("viser ikke dokumentliste dersom ikke redigerbart", () => {
-    props.redigerbart = false;
-    const { queryByText } = renderWithProviders(<WrappedVurderingVideresend {...props} />, {
-      preloadedState: initialReduxState,
-    });
-    expect(queryByText("SED A008")).not.toBeInTheDocument();
+    renderSkjema({ redigerbart: false });
+    expect(screen.queryByText("SED A008")).not.toBeInTheDocument();
   });
 
-  it("kaller resetFeiletRespons ved mount", () => {
-    const resetFeiletRespons = vi.fn();
-    props.resetFeiletRespons = resetFeiletRespons;
+  it("nullstiller feilet respons ved mount og når vedleggvelger åpnes", async () => {
+    const store = createTestStore(initialReduxState as any);
+    const dispatch = vi.spyOn(store, "dispatch");
+    renderWithProviders(<VurderingVideresend {...props} />, { store });
 
-    renderWithProviders(<WrappedVurderingVideresend {...props} />, {
-      preloadedState: initialReduxState,
-    });
+    expect(dispatch).toHaveBeenCalledWith({ type: RESET });
+    dispatch.mockClear();
 
-    expect(resetFeiletRespons).toHaveBeenCalledTimes(1);
-  });
-
-  it("kaller resetFeiletRespons når vedleggvelger åpnes", async () => {
-    const resetFeiletRespons = vi.fn();
-    props.resetFeiletRespons = resetFeiletRespons;
-
-    renderWithProviders(<WrappedVurderingVideresend {...props} />, {
-      preloadedState: initialReduxState,
-    });
-
-    // Nullstill mock etter mount-kallet
-    resetFeiletRespons.mockClear();
-
-    // Klikk på "Legg til vedlegg" for å åpne vedleggvelgeren
     await userEvent.click(document.querySelector(".vedleggvelger") as HTMLElement);
 
-    expect(resetFeiletRespons).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith({ type: RESET });
   });
 
-  describe("videresendSoknad kall", () => {
-    it("sender ytterligereInformasjonSed og a008Formaal", async () => {
-      const videresendSoknad = vi.fn().mockResolvedValue(undefined);
+  describe("videresending", () => {
+    it("sender fritekstene, automatisk valgt institusjon og a008Formaal", async () => {
       const user = userEvent.setup();
+      renderSkjema();
 
-      // Mock handleSubmit to call the passed function with form values
-      const handleSubmit = (submitFn: any) => (e: any) => {
-        e?.preventDefault?.();
-        return submitFn(
-          {
-            mottakerinstitusjon: "SE:123",
-            orienteringsbrevFritekst: "Orienteringstekst",
-            ytterligereInformasjonSed: "Tilleggsinformasjon for A008",
-          },
-          vi.fn(),
-          { videresendSoknad },
-        );
-      };
+      await waitFor(async () => expect(await institusjonVelger()).toHaveValue(FORSAKRINGSKASSAN.id));
+      await user.type(screen.getByRole("textbox", { name: "Fritekst til orienteringsbrev" }), "Orienteringstekst");
+      await user.type(screen.getByRole("textbox", { name: /Ytterligere informasjon/ }), "Tilleggsinformasjon");
+      await user.click(videresendKnapp());
 
-      renderWithProviders(
-        <WrappedVurderingVideresend {...props} videresendSoknad={videresendSoknad} handleSubmit={handleSubmit} />,
-        {
-          preloadedState: initialReduxState,
-        },
-      );
-
-      await user.click(screen.getByRole("button", { name: /Videresend søknad/i }));
-
-      await waitFor(() => {
-        expect(videresendSoknad).toHaveBeenCalledWith(
-          "SE:123",
+      await waitFor(() =>
+        expect(props.videresendSoknad).toHaveBeenCalledWith(
+          FORSAKRINGSKASSAN.id,
           "Orienteringstekst",
-          "Tilleggsinformasjon for A008",
+          "Tilleggsinformasjon",
           "arbeid_flere_land",
           [],
-        );
-      });
+        ),
+      );
     });
 
-    it("sender tom streng som ytterligereInformasjonSed når feltet er tomt", async () => {
-      const videresendSoknad = vi.fn().mockResolvedValue(undefined);
+    it("krever at institusjon velges når landet har flere", async () => {
+      mockMottakerinstitusjoner([FORSAKRINGSKASSAN, SKATTEVERKET]);
       const user = userEvent.setup();
+      renderSkjema();
 
-      const handleSubmit = (submitFn: any) => (e: any) => {
-        e?.preventDefault?.();
-        return submitFn(
-          {
-            mottakerinstitusjon: "SE:123",
-            orienteringsbrevFritekst: "Orienteringstekst",
-            ytterligereInformasjonSed: "",
-          },
-          vi.fn(),
-          { videresendSoknad },
-        );
-      };
+      const velger = await institusjonVelger();
+      expect(velger).toHaveValue("");
+      await waitFor(() => expect(videresendKnapp()).toBeDisabled());
 
-      renderWithProviders(
-        <WrappedVurderingVideresend {...props} videresendSoknad={videresendSoknad} handleSubmit={handleSubmit} />,
-        {
-          preloadedState: initialReduxState,
-        },
+      await user.selectOptions(velger, SKATTEVERKET.id);
+      await waitFor(() => expect(videresendKnapp()).toBeEnabled());
+      await user.click(videresendKnapp());
+
+      await waitFor(() =>
+        expect(props.videresendSoknad).toHaveBeenCalledWith(SKATTEVERKET.id, "", "", "arbeid_flere_land", []),
       );
+    });
 
-      await user.click(screen.getByRole("button", { name: /Videresend søknad/i }));
+    it("viser loader og deaktiverer knappen til institusjonene er hentet", async () => {
+      let svar: (institusjoner: object[]) => void = () => {};
+      global.fetch = vi.fn((url: string) => {
+        const json = url.includes("/mottakerinstitusjoner/")
+          ? () => new Promise((resolve) => (svar = resolve))
+          : () => Promise.resolve({});
+        const response = { ok: true, status: 200, json, clone: () => response };
+        return Promise.resolve(response);
+      }) as any;
+      renderSkjema();
 
-      await waitFor(() => {
-        expect(videresendSoknad).toHaveBeenCalledWith("SE:123", "Orienteringstekst", "", "arbeid_flere_land", []);
-      });
+      expect(await screen.findByTitle("Henter mottakerinstitusjoner")).toBeInTheDocument();
+      expect(videresendKnapp()).toBeDisabled();
+
+      svar([FORSAKRINGSKASSAN]);
+
+      expect(await institusjonVelger()).toHaveValue(FORSAKRINGSKASSAN.id);
+      expect(screen.queryByTitle("Henter mottakerinstitusjoner")).not.toBeInTheDocument();
+      await waitFor(() => expect(videresendKnapp()).toBeEnabled());
+    });
+
+    it("viser ikke institusjonsvelger og krever ikke institusjon når landet ikke har noen", async () => {
+      mockMottakerinstitusjoner([]);
+      const user = userEvent.setup();
+      renderSkjema();
+
+      await waitFor(() => expect(videresendKnapp()).toBeEnabled());
+      expect(screen.queryByRole("combobox", { name: /Velg utenlandsk institusjon/ })).not.toBeInTheDocument();
+      await user.click(videresendKnapp());
+
+      await waitFor(() => expect(props.videresendSoknad).toHaveBeenCalledWith("", "", "", "arbeid_flere_land", []));
     });
   });
 
   describe("validering av tekstfeltene", () => {
-    const ValidertVurderingVideresend = reduxForm({
-      form: KV.Form.VURDERING_VIDERESEND,
-      validate: lagYupToReduxformErrorMapper(vurderingVideresendSchema),
-    })(VurderingVideresend as any);
+    it("har videresend-knappen aktiv når begge tekstfeltene er innenfor grensene", async () => {
+      renderSkjema();
 
-    const renderValidertSkjema = () =>
-      renderWithProviders(<ValidertVurderingVideresend {...props} />, {
-        preloadedState: initialReduxState,
-      });
-
-    const videresendKnapp = () => screen.getByRole("button", { name: /Videresend søknad/i });
-
-    it("har videresend-knappen aktiv når begge tekstfeltene er innenfor grensene", () => {
-      renderValidertSkjema();
-
-      expect(videresendKnapp()).toBeEnabled();
+      await waitFor(() => expect(videresendKnapp()).toBeEnabled());
     });
 
     it("deaktiverer videresend-knappen når ytterligere informasjon er over 500 tegn", async () => {
-      renderValidertSkjema();
+      renderSkjema();
 
       fireEvent.change(screen.getByRole("textbox", { name: /Ytterligere informasjon/ }), {
         target: { value: "a".repeat(501) },
@@ -210,7 +187,7 @@ describe("Vurderingvideresend", () => {
     });
 
     it("deaktiverer videresend-knappen når fritekst til orienteringsbrev er over 4000 tegn", async () => {
-      renderValidertSkjema();
+      renderSkjema();
 
       fireEvent.change(screen.getByRole("textbox", { name: "Fritekst til orienteringsbrev" }), {
         target: { value: "a".repeat(4001) },
@@ -220,7 +197,7 @@ describe("Vurderingvideresend", () => {
     });
 
     it("viser feilmelding for ytterligere informasjon først når feltet mister fokus", async () => {
-      renderValidertSkjema();
+      renderSkjema();
       const felt = screen.getByRole("textbox", { name: /Ytterligere informasjon/ });
 
       fireEvent.focus(felt);
@@ -235,7 +212,7 @@ describe("Vurderingvideresend", () => {
     });
 
     it("viser feilmelding for fritekst til orienteringsbrev først når feltet mister fokus", async () => {
-      renderValidertSkjema();
+      renderSkjema();
       const felt = screen.getByRole("textbox", { name: "Fritekst til orienteringsbrev" });
 
       fireEvent.focus(felt);

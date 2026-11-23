@@ -149,4 +149,43 @@ export class EosArbeidFlereLandPage {
       .getByRole("checkbox", { name: begrunnelse, exact: true })
       .check();
   }
+
+  /** Fyller et fritekstfelt i «Videresending av søknad» og flytter fokus ut, slik at valideringen vises */
+  async skrivVideresendTekst(
+    felt: "Fritekst til orienteringsbrev" | "Ytterligere informasjon (valgfritt)",
+    tekst: string,
+  ): Promise<void> {
+    const tekstfelt = this.aktivtSteg.getByRole("textbox", { name: felt });
+    await tekstfelt.fill(tekst);
+    await tekstfelt.blur();
+  }
+
+  get mottakerinstitusjon(): Locator {
+    return this.aktivtSteg.getByRole("combobox", { name: "Velg utenlandsk institusjon som skal motta SED" });
+  }
+
+  async velgMottakerinstitusjon(navn: string): Promise<void> {
+    await this.mottakerinstitusjon.selectOption({ label: navn });
+  }
+
+  async verifiserValgtMottakerinstitusjon(id: string): Promise<void> {
+    await expect(this.mottakerinstitusjon, "Feil valgt mottakerinstitusjon").toHaveValue(id);
+  }
+
+  private get videresendKnapp(): Locator {
+    return this.aktivtSteg.getByRole("button", { name: "Videresend søknad" });
+  }
+
+  async verifiserKanVideresende(kan: boolean): Promise<void> {
+    if (kan) {
+      await expect(this.videresendKnapp, `"Videresend søknad" er ikke aktiv`).toBeEnabled();
+    } else {
+      await expect(this.videresendKnapp, `"Videresend søknad" skal ikke være aktiv`).toBeDisabled();
+    }
+  }
+
+  async videresend(): Promise<void> {
+    await this.verifiserKanVideresende(true);
+    await this.videresendKnapp.click();
+  }
 }

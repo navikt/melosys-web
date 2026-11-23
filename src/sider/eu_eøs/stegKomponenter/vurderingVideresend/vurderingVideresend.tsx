@@ -1,21 +1,27 @@
 import { useEffect, useState } from "react";
-import { getFormValues, isValid, reduxForm } from "redux-form";
-import { connect, useSelector } from "react-redux";
-import PT from "prop-types";
+import { useSelector } from "react-redux";
+import { FieldValues, useForm, useWatch } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+// @ts-expect-error generisk beskrivelse
 import * as EKV from "eessi-kodeverk";
 
 import MKV from "../../../../melosyskodeverk";
 
 import * as Nav from "../../../../navFrontend";
-import * as MPT from "../../../../proptypes";
-import * as KV from "../../../../kodeverk";
-import * as Hooks from "../../../../hooks";
 import * as Mui from "../../../../felleskomponenter/ui";
-import * as Skjema from "../../../../felleskomponenter/skjema";
-import Dokumentliste from "../../../../felleskomponenter/dokumentliste";
-import Mottakerinstitusjonvelger from "../../../../felleskomponenter/mottakerinstitusjonvelger";
+import * as Forms from "../../../../felleskomponenter/forms";
+import Dokumentliste, {
+  BrevDokumentMetadataType,
+  SedDokumentMetadataType,
+} from "../../../../felleskomponenter/dokumentliste";
 import VedleggVelger from "../../../../felleskomponenter/vedleggvelger";
 import VedleggTable from "../../../../felleskomponenter/vedleggTable";
+import { useDispatch, useIsMounted } from "../../../../hooks";
+import {
+  BrevVedleggInterface,
+  BrevVedleggVisningstabellInterface,
+  TilgjengeligStandardvedlegg,
+} from "../../../../services/modules/dokumenter-v2";
 
 import { behandlingerSelectors } from "../../../../ducks/behandlinger";
 import { avklartefaktaSelectors } from "../../../../ducks/avklartefakta";
@@ -23,70 +29,91 @@ import { dokumenterSelectors } from "../../../../ducks/dokumenter";
 import { feiletResponsOperations } from "../../../../ducks/feiletRespons";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 
-import { lagYupToReduxformErrorMapper } from "../../../../yup";
 import vurderingVideresendSchema from "../vurderingVideresendSchema";
 import "./vurderingVideresend.less";
 
-export function VurderingVideresend({
-  redigerbart,
-  behandlingID,
-  bostedsland = { kode: "", term: "" },
-  flereLandUkjentHvilke,
-  fysiskeDokument,
-  handleSubmit,
-  form,
-  formValues = {},
-  tilbake,
-  resetFeiletRespons,
-}) {
-  const formIsValid = useSelector(isValid(KV.Form.VURDERING_VIDERESEND));
+const A008_FORMAAL = "arbeid_flere_land";
 
-  const pdfDokumenter = [
+interface VurderingVideresendProps {
+  redigerbart: boolean;
+  videresendSoknad: (
+    mottakerinstitusjon: string,
+    fritekst: string,
+    ytterligereInformasjonSed: string,
+    a008Formaal: string,
+    vedlegg: { journalpostID: string; dokumentID: string }[],
+  ) => Promise<unknown>;
+  tilbake: () => void;
+}
+
+export function VurderingVideresend({ redigerbart, videresendSoknad, tilbake }: VurderingVideresendProps) {
+  const dispatch = useDispatch();
+  const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector) as number;
+  const bostedsland = useSelector(avklartefaktaSelectors.BostedslandSelector);
+  const flereLandUkjentHvilke = useSelector(mottatteOpplysningerSelectors.SoknadslandFlereLandUkjentHvilkeSelector);
+  const fysiskeDokumenter = useSelector(dokumenterSelectors.AlleFysiskeDokumentSelector);
+
+  const { control, handleSubmit, formState } = useForm({
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(vurderingVideresendSchema),
+    mode: "onTouched",
+    defaultValues: {
+      orienteringsbrevFritekst: "",
+      ytterligereInformasjonSed: "",
+    },
+  });
+  const [orienteringsbrevFritekst, ytterligereInformasjonSed] = useWatch({
+    control,
+    name: ["orienteringsbrevFritekst", "ytterligereInformasjonSed"],
+  });
+
+  const pdfDokumenter: (BrevDokumentMetadataType | SedDokumentMetadataType)[] = [
     {
       dokumentData: {
         produserbardokument: MKV.Koder.brev.produserbaredokumenter.ORIENTERING_VIDERESENDT_SOEKNAD,
         mottaker: MKV.Koder.mottakerroller.BRUKER,
-        fritekst: formValues.orienteringsbrevFritekst,
+        fritekst: orienteringsbrevFritekst,
       },
     },
     {
       sedType: EKV.Koder.sedtyper.A008,
       sedData: {
-        fritekst: formValues.ytterligereInformasjonSed,
-        a008Formaal: "arbeid_flere_land",
+        fritekst: ytterligereInformasjonSed,
+        a008Formaal: A008_FORMAAL,
       },
     },
-  ];
+  ] as (BrevDokumentMetadataType | SedDokumentMetadataType)[];
 
   const [videresendPending, setVideresendPending] = useState(false);
-  const [valgteVedlegg, setValgteVedlegg] = useState({
+  const [valgteVedlegg, setValgteVedlegg] = useState<BrevVedleggInterface>({
     saksvedlegg: [],
     standardvedlegg: null,
   });
 
-  const tilgjengeligeStandardvedlegg = []; // TODO: Skal implementeres i MELOSYS-7071
+  const tilgjengeligeStandardvedlegg: TilgjengeligStandardvedlegg[] = []; // TODO: Skal implementeres i MELOSYS-7071
 
-  const isMounted = Hooks.useIsMounted();
+  const isMounted = useIsMounted();
+
+  const resetFeiletRespons = () => dispatch(feiletResponsOperations.resetFeiletRespons());
 
   // Nullstill eventuelle feilmeldinger når steget vises
   useEffect(() => {
     resetFeiletRespons();
   }, []);
 
-  const handleVedleggChange = (newVedlegg) => {
+  const handleVedleggChange = (nyeVedlegg: BrevVedleggVisningstabellInterface) => {
     resetFeiletRespons();
-    setValgteVedlegg(newVedlegg);
+    setValgteVedlegg({ saksvedlegg: nyeVedlegg.saksvedlegg, standardvedlegg: null });
   };
 
-  const videresendSoknad = async (values, dispatch, props) => {
+  const onSubmit = async (values: FieldValues) => {
     setVideresendPending(true);
 
     const vedlegg = valgteVedlegg.saksvedlegg.map(({ journalpostID, dokumentID }) => ({ journalpostID, dokumentID }));
-    await props.videresendSoknad(
+    await videresendSoknad(
       values.mottakerinstitusjon,
       values.orienteringsbrevFritekst,
       values.ytterligereInformasjonSed,
-      "arbeid_flere_land",
+      A008_FORMAAL,
       vedlegg,
     );
 
@@ -98,7 +125,7 @@ export function VurderingVideresend({
 
   return (
     <div className="videresendSoknad">
-      <form onSubmit={handleSubmit(videresendSoknad)}>
+      <form onSubmit={handleSubmit(onSubmit)}>
         <Nav.Heading level="1" className="stegvelgertittel">
           Videresending av søknad
         </Nav.Heading>
@@ -121,8 +148,9 @@ export function VurderingVideresend({
 
         <Nav.Row>
           <Nav.Column xs="8">
-            <Skjema.Textarea
-              feltNavn="orienteringsbrevFritekst"
+            <Forms.Textarea
+              name="orienteringsbrevFritekst"
+              control={control}
               label="Fritekst til orienteringsbrev"
               placeholder="Skriv inn tekst til orienteringsbrevet..."
               readOnly={!redigerbart}
@@ -132,8 +160,9 @@ export function VurderingVideresend({
         </Nav.Row>
         <Nav.Row>
           <Nav.Column xs="8">
-            <Skjema.Textarea
-              feltNavn="ytterligereInformasjonSed"
+            <Forms.Textarea
+              name="ytterligereInformasjonSed"
+              control={control}
               label="Ytterligere informasjon (valgfritt)"
               description="Denne teksten legges ved i SED A008"
               placeholder="Skriv inn ytterligere informasjon..."
@@ -144,10 +173,10 @@ export function VurderingVideresend({
         </Nav.Row>
         <Nav.Row className="mottakerinstitusjoner">
           <Nav.Column xs="8">
-            <Mottakerinstitusjonvelger
-              form={form}
+            <Forms.Mottakerinstitusjonvelger
+              control={control}
               redigerbart={redigerbart}
-              landkode={bostedsland.kode}
+              landkode={bostedsland?.kode ?? ""}
               bucType={EKV.Koder.buctyper.legislation.LA_BUC_03}
             />
           </Nav.Column>
@@ -161,7 +190,7 @@ export function VurderingVideresend({
           <Nav.Row>
             <Nav.Column xs="6">
               <VedleggTable
-                valgteVedlegg={valgteVedlegg}
+                valgteVedlegg={{ saksvedlegg: valgteVedlegg.saksvedlegg, standardvedlegg: [] }}
                 label="Vedlegg til SED"
                 setValgteVedlegg={handleVedleggChange}
                 redigerbart={redigerbart}
@@ -170,7 +199,7 @@ export function VurderingVideresend({
                 valgteVedlegg={valgteVedlegg}
                 onChange={handleVedleggChange}
                 onOpen={resetFeiletRespons}
-                dokumenter={fysiskeDokument}
+                dokumenter={fysiskeDokumenter}
                 redigerbart={redigerbart}
                 standardvedlegg={tilgjengeligeStandardvedlegg}
               />
@@ -182,11 +211,11 @@ export function VurderingVideresend({
             <Mui.StegKnapper
               bekreftKnappProps={{
                 loading: videresendPending,
-                disabled: !redigerbart || !formIsValid,
+                disabled: !redigerbart || !formState.isValid,
               }}
               bekreftTekst="Videresend søknad"
               tilbakeKnappProps={{
-                onClick: (e) => {
+                onClick: (e: React.MouseEvent) => {
                   e.preventDefault();
                   tilbake();
                 },
@@ -200,44 +229,4 @@ export function VurderingVideresend({
   );
 }
 
-VurderingVideresend.propTypes = {
-  redigerbart: PT.bool.isRequired,
-  behandlingID: PT.number.isRequired,
-  videresendSoknad: PT.func.isRequired,
-  tilbake: PT.func.isRequired,
-  bostedsland: MPT.Kodeverk,
-  flereLandUkjentHvilke: PT.bool,
-  handleSubmit: PT.func.isRequired,
-  form: PT.string.isRequired,
-  formValues: PT.object,
-  fysiskeDokument: PT.arrayOf(PT.object).isRequired,
-  resetFeiletRespons: PT.func.isRequired,
-};
-
-const VurderingVideresendForm = reduxForm({
-  form: KV.Form.VURDERING_VIDERESEND,
-  enableReinitialize: true,
-  destroyOnUnmount: true,
-  updateUnregisteredFields: true,
-  validate: lagYupToReduxformErrorMapper(vurderingVideresendSchema),
-})(VurderingVideresend);
-
-const mapStateToProps = (state) => ({
-  behandlingID: behandlingerSelectors.BehandlingIDSelector(state),
-  bostedsland: avklartefaktaSelectors.BostedslandSelector(state),
-  flereLandUkjentHvilke: mottatteOpplysningerSelectors.SoknadslandFlereLandUkjentHvilkeSelector(state),
-  fysiskeDokument: dokumenterSelectors.AlleFysiskeDokumentSelector(state),
-  formValues: getFormValues(KV.Form.VURDERING_VIDERESEND)(state),
-  initialValues: {
-    mottakerinstitusjon: "",
-    kreverMottakerinstitusjon: false,
-    orienteringsbrevFritekst: "",
-    ytterligereInformasjonSed: "",
-  },
-});
-
-const mapDispatchToProps = (dispatch) => ({
-  resetFeiletRespons: () => dispatch(feiletResponsOperations.resetFeiletRespons()),
-});
-
-export default connect(mapStateToProps, mapDispatchToProps)(VurderingVideresendForm);
+export default VurderingVideresend;

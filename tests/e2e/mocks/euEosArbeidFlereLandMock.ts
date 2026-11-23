@@ -16,6 +16,21 @@ export interface Avklartefakta {
   begrunnelseKoder: string[];
 }
 
+export interface Mottakerinstitusjon {
+  id: string;
+  navn: string;
+  landkode: string;
+}
+
+/** Body i POST /api/fagsaker/{saksnummer}/henlegg-videresend */
+export interface VideresendRequest {
+  mottakerinstitusjon: string | null;
+  fritekst: string | null;
+  ytterligereInformasjonSed?: string | null;
+  a008Formaal?: string | null;
+  vedlegg: { journalpostID: string; dokumentID: string }[];
+}
+
 export interface EuEosArbeidFlereLandMock {
   url: string;
   /** Body for hvert kall til POST /api/avklartefakta/{id} */
@@ -23,11 +38,19 @@ export interface EuEosArbeidFlereLandMock {
   /** Søknadsland i siste lagring av mottatte opplysninger */
   lagretSoeknadsland: () => Soeknadsland;
   antallOppfriskninger: () => number;
+  /** Body for hvert kall til POST /api/fagsaker/{saksnummer}/henlegg-videresend */
+  videresendKall: VideresendRequest[];
   /** Kall som ikke har en mock (method + path). Bør være tom etter testen. */
   ikkeMockedeKall: string[];
 }
 
-export async function mockEuEosArbeidFlereLand(page: Page): Promise<EuEosArbeidFlereLandMock> {
+/**
+ * @param mottakerinstitusjoner Overstyrer institusjonene i Sverige som kan motta SED A008 (fixturen har én).
+ */
+export async function mockEuEosArbeidFlereLand(
+  page: Page,
+  { mottakerinstitusjoner }: { mottakerinstitusjoner?: Mottakerinstitusjon[] } = {},
+): Promise<EuEosArbeidFlereLandMock> {
   const { saksnummer, behandlingID, graphql } = fixture;
   const getResponser: Record<string, unknown> = structuredClone(fixture.get);
   const mottatteOpplysningerPath = `/api/mottatteopplysninger/${behandlingID}`;
@@ -37,6 +60,12 @@ export async function mockEuEosArbeidFlereLand(page: Page): Promise<EuEosArbeidF
   const ikkeMockedeKall: string[] = [];
   let antallOppfriskninger = 0;
   const avklartefaktaLagringer: Avklartefakta[][] = [];
+  const videresendKall: VideresendRequest[] = [];
+  // Etter videresending navigeres det til forsiden, som ikke er mocket
+  let erVideresendt = false;
+  if (mottakerinstitusjoner) {
+    getResponser["/api/eessi/mottakerinstitusjoner/LA_BUC_03"] = mottakerinstitusjoner;
+  }
 
   await page.route(
     (url) => url.pathname.startsWith("/api/"),
@@ -73,7 +102,13 @@ export async function mockEuEosArbeidFlereLand(page: Page): Promise<EuEosArbeidF
         return svarJson(route, request.postDataJSON());
       }
 
-      ikkeMockedeKall.push(`${method} ${pathname}`);
+      if (method === "POST" && pathname === `/api/fagsaker/${saksnummer}/henlegg-videresend`) {
+        erVideresendt = true;
+        videresendKall.push(request.postDataJSON() as VideresendRequest);
+        return route.fulfill({ status: 204 });
+      }
+
+      if (!erVideresendt) ikkeMockedeKall.push(`${method} ${pathname}`);
       return route.fulfill({ status: 404, body: `Ingen mock for ${method} ${pathname}` });
     },
   );
@@ -85,6 +120,7 @@ export async function mockEuEosArbeidFlereLand(page: Page): Promise<EuEosArbeidF
     avklartefaktaLagringer,
     lagretSoeknadsland: () => mottatteOpplysninger.data.soeknadsland,
     antallOppfriskninger: () => antallOppfriskninger,
+    videresendKall,
     ikkeMockedeKall,
   };
 }
