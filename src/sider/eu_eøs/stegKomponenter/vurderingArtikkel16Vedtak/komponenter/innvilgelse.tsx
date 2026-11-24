@@ -24,6 +24,7 @@ interface InnvilgelseProps {
   vedtaksbrevFritekst?: string;
   renderFritekstFelt: () => ReactElement;
   visOrienteringsbrevArbeidsgiver: boolean;
+  renderKopiTilArbeidsgiverFelt: () => ReactElement | null;
   onPeriodeForkorterUncheck: () => void;
   formValues: FormValuesProps;
   vedKlikkForhandsvis: () => Promise<boolean>;
@@ -39,6 +40,7 @@ function Innvilgelse({
   renderFritekstFelt,
   vedtaksbrevFritekst,
   visOrienteringsbrevArbeidsgiver,
+  renderKopiTilArbeidsgiverFelt,
   onPeriodeForkorterUncheck,
   formValues,
   vedKlikkForhandsvis,
@@ -67,7 +69,7 @@ function Innvilgelse({
         begrunnelseFritekst: vedtaksbrevFritekst,
       },
     });
-    if (!erSelvstendigNaeringsdrivende) {
+    if (!erSelvstendigNaeringsdrivende && formValues.kopiTilArbeidsgiver) {
       pdfDokumenter.push({
         dokumentData: {
           produserbardokument: MKV.Koder.brev.produserbaredokumenter.ORIENTERING_TIL_ARBEIDSGIVER_OM_VEDTAK,
@@ -152,6 +154,7 @@ function Innvilgelse({
       <Nav.Row>
         <Nav.Column xs="7">{renderFritekstFelt()}</Nav.Column>
       </Nav.Row>
+      {renderKopiTilArbeidsgiverFelt()}
       {stegErGyldig && (
         <Nav.Row>
           <Nav.Column xs="10">

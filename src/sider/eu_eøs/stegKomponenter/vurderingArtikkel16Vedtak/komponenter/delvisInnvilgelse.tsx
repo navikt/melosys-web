@@ -25,6 +25,7 @@ interface DelvisInnvilgelseProps {
   vedtaksbrevFritekst?: string;
   renderFritekstFelt: () => ReactElement;
   visOrienteringsbrevArbeidsgiver: boolean;
+  renderKopiTilArbeidsgiverFelt: () => ReactElement | null;
   onPeriodeForkorterUncheck: () => void;
   formValues: FormValuesProps;
   vedKlikkForhandsvis: () => Promise<boolean>;
@@ -40,6 +41,7 @@ function DelvisInnvilgelse({
   vedtaksbrevFritekst,
   renderFritekstFelt,
   visOrienteringsbrevArbeidsgiver,
+  renderKopiTilArbeidsgiverFelt,
   onPeriodeForkorterUncheck,
   formValues,
   vedKlikkForhandsvis,
@@ -68,7 +70,7 @@ function DelvisInnvilgelse({
         begrunnelseFritekst: vedtaksbrevFritekst,
       },
     });
-    if (!erSelvstendigNaeringsdrivende) {
+    if (!erSelvstendigNaeringsdrivende && formValues.kopiTilArbeidsgiver) {
       pdfDokumenter.push({
         dokumentData: {
           produserbardokument: MKV.Koder.brev.produserbaredokumenter.ORIENTERING_TIL_ARBEIDSGIVER_OM_VEDTAK,
@@ -160,6 +162,7 @@ function DelvisInnvilgelse({
       <Nav.Row>
         <Nav.Column xs="7">{renderFritekstFelt()}</Nav.Column>
       </Nav.Row>
+      {renderKopiTilArbeidsgiverFelt()}
       {stegErGyldig && (
         <Nav.Row>
           <Nav.Column xs="10">

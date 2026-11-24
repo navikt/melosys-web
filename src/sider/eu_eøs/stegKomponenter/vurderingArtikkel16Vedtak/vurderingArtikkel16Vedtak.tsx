@@ -39,6 +39,7 @@ export interface FormValuesProps {
   vedtakstypebegrunnelse: string | undefined;
   vedtakstype: string | undefined;
   vedtaksbrevFritekst: string | undefined;
+  kopiTilArbeidsgiver: boolean;
 }
 
 const mapStateToProps = (state: RootState) => {
@@ -61,6 +62,7 @@ const mapStateToProps = (state: RootState) => {
       vedtakstypebegrunnelse: behandlingsresultatSelectors.BegrunnelseKoderSelector(state)[0],
       vedtakstype: behandlingsresultatSelectors.VedtakstypeSelector(state),
       vedtaksbrevFritekst: behandlingsresultatSelectors.BegrunnelseFritekstSelector(state),
+      kopiTilArbeidsgiver: true,
     },
   };
 };
@@ -129,6 +131,9 @@ export function VurderingArtikkel16Vedtak({
         behandlingID,
         vedtakstype: data.formValues.vedtakstype || FØRSTEGANGSVEDTAK,
         behandlingsresultattype: FASTSATT_LOVVALGSLAND,
+        kontrollerSomSkalIgnoreres: data.formValues.kopiTilArbeidsgiver
+          ? []
+          : [MKV.Koder.begrunnelser.kontroll_begrunnelser.OPPHØRT_ARBEIDSGIVER],
         skalRegisteropplysningerOppdateres: oppdaterFørKontroll,
       };
       oppdaterFørKontroll = false;
@@ -142,7 +147,7 @@ export function VurderingArtikkel16Vedtak({
   useEffect(() => {
     debouncedKontrollerBehandling({ aktivtSteg, formValues, mottatteOpplysningerStatus, formIsValid });
     return () => debouncedKontrollerBehandling.cancel();
-  }, [aktivtSteg, formIsValid, mottatteOpplysningerStatus]);
+  }, [aktivtSteg, formIsValid, mottatteOpplysningerStatus, formValues?.kopiTilArbeidsgiver]);
 
   const validerForm = () => {
     touch("vedtakstype");
@@ -188,6 +193,7 @@ export function VurderingArtikkel16Vedtak({
           fritekst: formValues.vedtaksbrevFritekst,
           begrunnelseFritekst: formValues.vedtaksbrevFritekst,
           fritekstSed: null,
+          kopiTilArbeidsgiver: formValues.kopiTilArbeidsgiver,
           mottakerinstitusjoner: null,
           vedtakstype: formValues.vedtakstype || FØRSTEGANGSVEDTAK,
           nyVurderingBakgrunn: formValues.vedtakstypebegrunnelse,
@@ -222,6 +228,15 @@ export function VurderingArtikkel16Vedtak({
     MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia.KONV_EFTA_STORBRITANNIA_ART18_1;
   const erNyVurdering = behandlingstype === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING;
   const visOrienteringsbrevArbeidsgiver = harValgtNorskArbeidsgiver && !erNyVurdering;
+  const skalSendeOrienteringsbrevArbeidsgiver = visOrienteringsbrevArbeidsgiver && formValues.kopiTilArbeidsgiver;
+  const renderKopiTilArbeidsgiverFelt = () =>
+    redigerbart && visOrienteringsbrevArbeidsgiver ? (
+      <Nav.Row>
+        <Nav.Column xs="7">
+          <Skjema.Checkbox feltNavn="kopiTilArbeidsgiver" label="Send orienteringsbrev til arbeidsgiver/virksomhet" />
+        </Nav.Column>
+      </Nav.Row>
+    ) : null;
   const gjeldendePeriode = hentLovvalgsperiode(anmodningsperiodesvar, anmodningsperiode);
   const gjenopprettUforkortetPeriode = () => endreLovvalgsperiode(gjeldendePeriode.fom, gjeldendePeriode.tom);
   const erUtsendt =
@@ -246,7 +261,8 @@ export function VurderingArtikkel16Vedtak({
             renderFritekstFelt={renderFritekstFelt}
             vedtaksbrevFritekst={formValues.vedtaksbrevFritekst}
             gjeldendePeriode={gjeldendePeriode}
-            visOrienteringsbrevArbeidsgiver={visOrienteringsbrevArbeidsgiver}
+            visOrienteringsbrevArbeidsgiver={skalSendeOrienteringsbrevArbeidsgiver}
+            renderKopiTilArbeidsgiverFelt={renderKopiTilArbeidsgiverFelt}
             onPeriodeForkorterUncheck={gjenopprettUforkortetPeriode}
             formValues={formValues}
             vedKlikkForhandsvis={vedKlikkForhandsvis}
@@ -263,7 +279,8 @@ export function VurderingArtikkel16Vedtak({
             renderFritekstFelt={renderFritekstFelt}
             vedtaksbrevFritekst={formValues.vedtaksbrevFritekst}
             gjeldendePeriode={gjeldendePeriode}
-            visOrienteringsbrevArbeidsgiver={visOrienteringsbrevArbeidsgiver}
+            visOrienteringsbrevArbeidsgiver={skalSendeOrienteringsbrevArbeidsgiver}
+            renderKopiTilArbeidsgiverFelt={renderKopiTilArbeidsgiverFelt}
             onPeriodeForkorterUncheck={gjenopprettUforkortetPeriode}
             formValues={formValues}
             vedKlikkForhandsvis={vedKlikkForhandsvis}
@@ -279,7 +296,8 @@ export function VurderingArtikkel16Vedtak({
             behandlingID={behandlingID}
             renderFritekstFelt={renderFritekstFelt}
             vedtaksbrevFritekst={formValues.vedtaksbrevFritekst}
-            visOrienteringsbrevArbeidsgiver={visOrienteringsbrevArbeidsgiver}
+            visOrienteringsbrevArbeidsgiver={skalSendeOrienteringsbrevArbeidsgiver}
+            renderKopiTilArbeidsgiverFelt={renderKopiTilArbeidsgiverFelt}
             gjeldendePeriode={gjeldendePeriode}
             erStorbrittaniaArt18_1Bestemmelse={erStorbrittaniaArt181Bestemmelse}
           />

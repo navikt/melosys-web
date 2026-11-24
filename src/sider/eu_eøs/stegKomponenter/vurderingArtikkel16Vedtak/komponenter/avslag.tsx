@@ -15,6 +15,7 @@ interface AvslagProps {
   vedtaksbrevFritekst?: string;
   renderFritekstFelt: () => ReactElement;
   visOrienteringsbrevArbeidsgiver: boolean;
+  renderKopiTilArbeidsgiverFelt: () => ReactElement | null;
   gjeldendePeriode: Partial<Periode>;
   erStorbrittaniaArt18_1Bestemmelse: boolean;
 }
@@ -25,6 +26,7 @@ export function Avslag({
   vedtaksbrevFritekst,
   renderFritekstFelt,
   visOrienteringsbrevArbeidsgiver,
+  renderKopiTilArbeidsgiverFelt,
   gjeldendePeriode,
   erStorbrittaniaArt18_1Bestemmelse,
 }: AvslagProps) {
@@ -70,6 +72,7 @@ export function Avslag({
       <Nav.Row>
         <Nav.Column xs="7">{renderFritekstFelt()}</Nav.Column>
       </Nav.Row>
+      {renderKopiTilArbeidsgiverFelt()}
       {redigerbart && (
         <Nav.Row>
           <Nav.Column xs="10">

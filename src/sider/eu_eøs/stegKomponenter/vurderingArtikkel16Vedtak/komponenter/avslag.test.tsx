@@ -32,6 +32,7 @@ const defaultProps = {
   vedtaksbrevFritekst: "fritekst",
   renderFritekstFelt: () => <div>Fritekstfelt</div>,
   visOrienteringsbrevArbeidsgiver: false,
+  renderKopiTilArbeidsgiverFelt: () => null,
   gjeldendePeriode: { fom: "2024-01-01", tom: "2024-12-31" },
   erStorbrittaniaArt18_1Bestemmelse: false,
 };
