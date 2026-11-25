@@ -50,12 +50,6 @@ export function Avslag({
         mottaker: MKV.Koder.mottakerroller.ARBEIDSGIVER,
       },
     });
-    pdfDokumenter.push({
-      dokumentData: {
-        produserbardokument: MKV.Koder.brev.produserbaredokumenter.AVSLAG_ARBEIDSGIVER,
-        mottaker: MKV.Koder.mottakerroller.ARBEIDSGIVER,
-      },
-    });
   }
 
   return (

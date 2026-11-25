@@ -21,7 +21,14 @@ vi.mock("./vedtakBegrunnelser", () => ({
 }));
 
 vi.mock("../../../../../felleskomponenter/dokumentliste", () => ({
-  default: ({ dokumenter }: any) => <div>Dokumenter: {dokumenter.length}</div>,
+  default: ({ dokumenter }: any) => (
+    <div>
+      Dokumenter: {dokumenter.length}
+      {dokumenter.map((d: any) => (
+        <span key={d.dokumentData.produserbardokument}>{d.dokumentData.produserbardokument}</span>
+      ))}
+    </div>
+  ),
 }));
 
 import { Avslag } from "./avslag";
@@ -63,9 +70,12 @@ describe("Avslag", () => {
     expect(screen.queryByText(/Dokumenter:/)).toBeNull();
   });
 
-  it("legger til arbeidsgiverbrev når visOrienteringsbrevArbeidsgiver", () => {
+  it("legger bare til orienteringsbrev til arbeidsgiver når visOrienteringsbrevArbeidsgiver", () => {
+    const { produserbaredokumenter } = MKV.Koder.brev;
     render(<Avslag {...defaultProps} redigerbart={true} visOrienteringsbrevArbeidsgiver={true} />);
-    expect(screen.getByText(/Dokumenter: 3/)).toBeDefined();
+    expect(screen.getByText(/Dokumenter: 2/)).toBeDefined();
+    expect(screen.getByText(produserbaredokumenter.ORIENTERING_TIL_ARBEIDSGIVER_OM_VEDTAK)).toBeDefined();
+    expect(screen.queryByText(produserbaredokumenter.AVSLAG_ARBEIDSGIVER)).toBeNull();
   });
 
   it("rendrer fritekstfelt", () => {
