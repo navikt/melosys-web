@@ -38,6 +38,11 @@ export class EosAnmodningUnntakVedtakPage extends EosArbeidFlereLandPage {
     }
   }
 
+  async velgKopiTilArbeidsgiver(): Promise<void> {
+    await this.kopiTilArbeidsgiver.check();
+    await this.verifiserKopiTilArbeidsgiver(true);
+  }
+
   async fjernKopiTilArbeidsgiver(): Promise<void> {
     await this.kopiTilArbeidsgiver.uncheck();
     await this.verifiserKopiTilArbeidsgiver(false);

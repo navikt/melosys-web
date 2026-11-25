@@ -62,7 +62,7 @@ const mapStateToProps = (state: RootState) => {
       vedtakstypebegrunnelse: behandlingsresultatSelectors.BegrunnelseKoderSelector(state)[0],
       vedtakstype: behandlingsresultatSelectors.VedtakstypeSelector(state),
       vedtaksbrevFritekst: behandlingsresultatSelectors.BegrunnelseFritekstSelector(state),
-      kopiTilArbeidsgiver: true,
+      kopiTilArbeidsgiver: false,
     },
   };
 };

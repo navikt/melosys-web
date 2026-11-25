@@ -57,10 +57,23 @@ test.describe("EU/EØS anmodning om unntak - vedtak unntaksbestemmelse", () => {
     expect(mock.ikkeMockedeKall, "Kall uten mock").toEqual([]);
   });
 
-  test("skal sende orienteringsbrev til arbeidsgiver som standard", async ({ page }) => {
+  test("skal ikke sende orienteringsbrev til arbeidsgiver som standard", async ({ page }) => {
     await åpneVedtak(page);
 
-    await behandlingPage.verifiserKopiTilArbeidsgiver(true);
+    await behandlingPage.verifiserKopiTilArbeidsgiver(false);
+    await behandlingPage.verifiserBrevmottakere(["BRUKER"]);
+    await behandlingPage.skrivFritekst(FRITEKST);
+    await behandlingPage.fattVedtak();
+
+    expect(sisteKall(mock, `/api/saksflyt/vedtak/${mock.behandlingID}/fatt`)?.body, "Feil fatt-request").toEqual(
+      fattRequest(false),
+    );
+  });
+
+  test("skal sende orienteringsbrev til arbeidsgiver når det er valgt", async ({ page }) => {
+    await åpneVedtak(page);
+
+    await behandlingPage.velgKopiTilArbeidsgiver();
     await behandlingPage.verifiserBrevmottakere(["BRUKER", "ARBEIDSGIVER"]);
     await behandlingPage.skrivFritekst(FRITEKST);
     await behandlingPage.fattVedtak();
@@ -73,6 +86,7 @@ test.describe("EU/EØS anmodning om unntak - vedtak unntaksbestemmelse", () => {
   test("skal kunne fatte vedtak uten orienteringsbrev når arbeidsgiver er opphørt", async ({ page }) => {
     await åpneVedtak(page, { opphørtArbeidsgiver: true });
 
+    await behandlingPage.velgKopiTilArbeidsgiver();
     await behandlingPage.verifiserKontrollfeil(OPPHØRT_ARBEIDSGIVER_TEKST, true);
     await behandlingPage.verifiserFattVedtakAktiv(false);
 
