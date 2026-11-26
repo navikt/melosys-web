@@ -126,6 +126,11 @@ class Stegvelger extends Component<PropsFromRedux, State> {
     this.hentFlytOgOppdaterAktuelleSteg();
   }
 
+  componentWillUnmount() {
+    this.debouncedOppdaterFlyt.cancel();
+    this.debouncedOppdaterSteg.cancel();
+  }
+
   componentDidUpdate(prevProps: Readonly<PropsFromRedux>, prevState: Readonly<State>) {
     const { behandlingUnderOppfriskning, lovvalgsperioderStatus, soknadFormValues } = this.props;
     const soknadValues = soknadFormValues;
