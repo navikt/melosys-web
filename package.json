@@ -95,7 +95,7 @@
     "@graphql-codegen/cli": "^8.0.0",
     "@graphql-codegen/near-operation-file-preset": "^5.2.4",
     "@graphql-codegen/typed-document-node": "^8.0.0",
-    "@graphql-codegen/typescript": "^6.1.2",
+    "@graphql-codegen/typescript": "^7.0.1",
     "@graphql-codegen/typescript-generic-sdk": "^5.0.1",
     "@graphql-codegen/typescript-operations": "^7.0.1",
     "@graphql-typed-document-node/core": "^3.2.0",
