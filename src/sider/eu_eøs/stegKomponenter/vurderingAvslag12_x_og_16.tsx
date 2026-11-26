@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { connect, useDispatch, useSelector } from "react-redux";
-import { getFormValues, isValid, reduxForm } from "redux-form";
-import PT from "prop-types";
+import { useSelector } from "react-redux";
+import { FieldValues, useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { KTObject } from "@navikt/melosys-kodeverk";
 import MKV from "../../../melosyskodeverk";
 
 import * as KV from "../../../kodeverk";
 import * as Nav from "../../../navFrontend";
-import * as Skjema from "../../../felleskomponenter/skjema";
+import * as Forms from "../../../felleskomponenter/forms";
 import * as Mui from "../../../felleskomponenter/ui";
 import * as Utils from "../../../utils";
+import { useDispatch } from "../../../hooks";
 
 import { vilkarSelectors } from "../../../ducks/vilkar";
 import { behandlingerSelectors } from "../../../ducks/behandlinger";
@@ -18,64 +20,87 @@ import { fagsakSelectors } from "../../../ducks/fagsaker";
 import { vedtakOperations } from "../../../ducks/vedtak";
 import { mottatteOpplysningerSelectors } from "../../../ducks/mottatteOpplysninger";
 import Begrunnelser from "../../../felleskomponenter/begrunnelser";
-import Dokumentliste from "../../../felleskomponenter/dokumentliste";
+import Dokumentliste, { BrevDokumentMetadataType } from "../../../felleskomponenter/dokumentliste";
+import LabelMedHjelpetekst from "../../../felleskomponenter/labelMedHjelpetekst";
+import { NY_VURDERING_BAKGRUNN_HJELPETEKST } from "../../ikkeYrkesaktiv/stegKomponenter/vurderingVedtak/tekster";
 
-import { lagYupToReduxformErrorMapper } from "../../../yup";
 import VurderingAvslagArtikkel12Og16Schema from "./vurderingAvslag12_x_og_16Schema";
 import { VurderingYrkesaktivitetTyper } from "../../../kodeverk/koder";
 import { avklartefaktaSelectors } from "../../../ducks/avklartefakta";
 
-const skalViseSendOrienteringsbrev = (sakstype, behandlingstema, erNyVurdering, erSelvstendigNaeringsdrivende) =>
+const skalViseSendOrienteringsbrev = (sakstype: string, behandlingstema: string, erNyVurdering: boolean) =>
   !erNyVurdering &&
-  !erSelvstendigNaeringsdrivende &&
   sakstype === MKV.Koder.sakstyper.EU_EOS &&
   [
     MKV.Koder.behandlinger.behandlingstema.UTSENDT_ARBEIDSTAKER,
     MKV.Koder.behandlinger.behandlingstema.ARBEID_TJENESTEPERSON_ELLER_FLY,
   ].includes(behandlingstema);
 
+interface KontrollData {
+  aktivtSteg: boolean;
+  mottatteOpplysningerStatus: string;
+  kopiTilArbeidsgiver: boolean;
+  vedtakstype?: string;
+}
+
+interface VurderingAvslag12_x_og_16Props {
+  redigerbart?: boolean;
+  harFeilmeldinger: boolean;
+  tilbake: () => void;
+  validerMottatteOpplysninger: () => Promise<unknown>;
+  aktivtSteg?: boolean;
+}
+
 function VurderingAvslag12_x_og_16({
-  valgte_utsendt_arbeidstaker_begrunnelser,
-  valgte_utsendt_naeringsdrivende_begrunnelser,
-  valgte_art_16_1_begrunnelser,
-  art16_1_fritekst = "",
-  vilkarBegrunnelser,
-  behandlingID,
   redigerbart = true,
   harFeilmeldinger,
-  behandlingstype,
-  behandlingstema,
-  touch,
-  sakstype,
-  formIsValid,
-  formValues = {},
   tilbake,
   validerMottatteOpplysninger,
-  mottatteOpplysningerStatus,
   aktivtSteg = false,
-}) {
-  const [vedtakPending, setVedtakPending] = useState(false);
+}: VurderingAvslag12_x_og_16Props) {
+  const dispatch = useDispatch();
+  const valgte_utsendt_arbeidstaker_begrunnelser = useSelector(vilkarSelectors.Artikkel12_1BegrunnelserSelector);
+  const valgte_utsendt_naeringsdrivende_begrunnelser = useSelector(vilkarSelectors.Artikkel12_2BegrunnelserSelector);
+  const valgte_art_16_1_begrunnelser = useSelector(vilkarSelectors.Artikkel16_1BegrunnelserSelector);
+  const art16_1_fritekst = useSelector(vilkarSelectors.Artikkel16_1FritekstSelector) ?? "";
+  const vilkarBegrunnelser = useSelector(vilkarSelectors.VilkarBegrunnelserSelector);
+  const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector);
+  const sakstype = useSelector(fagsakSelectors.SakstypeKodeSelector);
+  const behandlingstype = useSelector(behandlingerSelectors.BehandlingstypeKodeSelector);
+  const behandlingstema = useSelector(behandlingerSelectors.BehandlingstemaKodeSelector);
+  const mottatteOpplysningerStatus = useSelector(mottatteOpplysningerSelectors.MottatteOpplysningerStatusSelector);
   const erSelvstendigNaeringsdrivende =
     useSelector(avklartefaktaSelectors.YrkesaktivitetSelector) ===
     VurderingYrkesaktivitetTyper.SELVSTENDIG_NAERINGSDRIVENDE;
-  const dispatch = useDispatch();
+  const [vedtakPending, setVedtakPending] = useState(false);
 
   const erNyVurdering = behandlingstype === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING;
 
-  const pdfDokumenter = [
+  const { control, watch, formState } = useForm({
+    context: { behandlingstype },
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(VurderingAvslagArtikkel12Og16Schema),
+    mode: "onChange",
+    defaultValues: {
+      vedtakstypebegrunnelse: useSelector(behandlingsresultatSelectors.BegrunnelseKoderSelector)[0],
+      vedtakstype: useSelector(behandlingsresultatSelectors.VedtakstypeSelector),
+      vedtaksbrevFritekst: useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector),
+      kopiTilArbeidsgiver: false,
+    },
+  });
+  const { vedtaksbrevFritekst, vedtakstypebegrunnelse, vedtakstype, kopiTilArbeidsgiver } = watch();
+
+  const pdfDokumenter: BrevDokumentMetadataType[] = [
     {
       dokumentData: {
         produserbardokument: MKV.Koder.brev.produserbaredokumenter.AVSLAG_YRKESAKTIV,
         mottaker: MKV.Koder.mottakerroller.BRUKER,
-        fritekst: formValues.vedtaksbrevFritekst,
+        fritekst: vedtaksbrevFritekst,
       },
     },
   ];
 
-  const { kopiTilArbeidsgiver, vedtakstype } = formValues;
   if (!erNyVurdering && kopiTilArbeidsgiver && !erSelvstendigNaeringsdrivende) {
     pdfDokumenter.push({
-      navn: "Orientering til arbeidsgiver om vedtak",
       dokumentData: {
         produserbardokument: MKV.Koder.brev.produserbaredokumenter.ORIENTERING_TIL_ARBEIDSGIVER_OM_VEDTAK,
         erInnvilgelse: false,
@@ -84,7 +109,6 @@ function VurderingAvslag12_x_og_16({
     });
   } else if (!erNyVurdering && kopiTilArbeidsgiver) {
     pdfDokumenter.push({
-      navn: "Orientering til arbeidsgiver om avslag",
       dokumentData: {
         produserbardokument: MKV.Koder.brev.produserbaredokumenter.AVSLAG_ARBEIDSGIVER,
         mottaker: MKV.Koder.mottakerroller.ARBEIDSGIVER,
@@ -99,7 +123,7 @@ function VurderingAvslag12_x_og_16({
     ...MKV.KTObjects.begrunnelser.bosted,
   ];
 
-  const kontrollerBehandling = (data) => {
+  const kontrollerBehandling = (data: KontrollData) => {
     if (redigerbart && data.aktivtSteg && data.mottatteOpplysningerStatus === "OK") {
       dispatch(
         kontrollerFerdigbehandling({
@@ -121,48 +145,40 @@ function VurderingAvslag12_x_og_16({
     return () => debouncedKontrollerBehandling.cancel?.();
   }, [kopiTilArbeidsgiver, mottatteOpplysningerStatus, aktivtSteg]);
 
-  const validerForm = () => {
-    touch("vedtakstype");
-    touch("vedtakstypebegrunnelse");
-    return formIsValid;
-  };
+  const stegErGyldig = redigerbart && formState.isValid && !harFeilmeldinger;
 
-  const avslaa = async () => {
+  const avslaa = () => {
     debouncedKontrollerBehandling.cancel?.();
 
     const { UTSENDT_ARBEIDSTAKER, UTSENDT_SELVSTENDIG } = MKV.Koder.behandlinger.behandlingstema;
-
     const { FASTSATT_LOVVALGSLAND, AVSLAG_SØKNAD } = MKV.Koder.behandlinger.behandlingsresultattyper;
     const behandlingsresultatTypeKode =
       behandlingstema === UTSENDT_ARBEIDSTAKER || behandlingstema === UTSENDT_SELVSTENDIG
         ? AVSLAG_SØKNAD
         : FASTSATT_LOVVALGSLAND;
 
-    if (!validerForm()) return;
-
     setVedtakPending(true);
 
     validerMottatteOpplysninger()
-      .then(() => {
+      .then(() =>
         dispatch(
           vedtakOperations.fatt(behandlingID, {
             behandlingsresultatTypeKode,
-            fritekst: formValues.vedtaksbrevFritekst,
+            fritekst: vedtaksbrevFritekst,
             fritekstSed: null,
-            kopiTilArbeidsgiver: formValues.kopiTilArbeidsgiver === undefined ? false : formValues.kopiTilArbeidsgiver,
+            kopiTilArbeidsgiver,
             mottakerinstitusjoner: null,
-            vedtakstype: formValues.vedtakstype || MKV.Koder.vedtakstyper.FØRSTEGANGSVEDTAK,
-            nyVurderingBakgrunn: formValues.vedtakstypebegrunnelse,
+            vedtakstype: vedtakstype || MKV.Koder.vedtakstyper.FØRSTEGANGSVEDTAK,
+            nyVurderingBakgrunn: vedtakstypebegrunnelse,
           }),
-        ).then((res) => {
+        ).then((res: any) => {
           if (res.data?.data?.error) {
             setVedtakPending(false);
           }
-        });
-      })
+        }),
+      )
       .catch(() => setVedtakPending(false));
   };
-  const stegErGyldig = redigerbart && formIsValid && !harFeilmeldinger;
 
   return (
     <div>
@@ -197,19 +213,46 @@ function VurderingAvslag12_x_og_16({
           fritekst={art16_1_fritekst}
         />
       )}
-      {erNyVurdering && <Skjema.Vedtakstype redigerbart={redigerbart} />}
+      {erNyVurdering && (
+        <Nav.Row>
+          <Nav.Column xs="7">
+            <Forms.Select
+              label={
+                <LabelMedHjelpetekst
+                  label="Oppgi grunn for nytt vedtak (Obligatorisk)"
+                  hjelpetekst={NY_VURDERING_BAKGRUNN_HJELPETEKST}
+                />
+              }
+              name="vedtakstypebegrunnelse"
+              readOnly={!redigerbart}
+              control={control}
+            >
+              {MKV.KTObjects.begrunnelser.nyvurderingbakgrunner?.map((bakgrunn: KTObject) => (
+                <option key={bakgrunn.kode} value={bakgrunn.kode}>
+                  {bakgrunn.term}
+                </option>
+              ))}
+            </Forms.Select>
+          </Nav.Column>
+        </Nav.Row>
+      )}
       <Nav.Row>
         <Nav.Column xs="8">
-          <Skjema.Textarea
-            feltNavn="vedtaksbrevFritekst"
+          <Forms.Textarea
+            name="vedtaksbrevFritekst"
             label="Fritekst til begrunnelse"
             readOnly={!redigerbart}
             maxLength={4000}
+            control={control}
           />
         </Nav.Column>
       </Nav.Row>
       {redigerbart && skalViseSendOrienteringsbrev(sakstype, behandlingstema, erNyVurdering) && (
-        <Skjema.Checkbox feltNavn="kopiTilArbeidsgiver" label="Send orienteringsbrev til arbeidsgiver/virksomhet" />
+        <Forms.Checkbox
+          name="kopiTilArbeidsgiver"
+          label="Send orienteringsbrev til arbeidsgiver/virksomhet"
+          control={control}
+        />
       )}
       {stegErGyldig && <Dokumentliste behandlingID={behandlingID} dokumenter={pdfDokumenter} />}
       {erNyVurdering && redigerbart && (
@@ -231,59 +274,4 @@ function VurderingAvslag12_x_og_16({
   );
 }
 
-VurderingAvslag12_x_og_16.propTypes = {
-  valgte_utsendt_arbeidstaker_begrunnelser: PT.array.isRequired,
-  valgte_utsendt_naeringsdrivende_begrunnelser: PT.array.isRequired,
-  valgte_art_16_1_begrunnelser: PT.array.isRequired,
-  art16_1_fritekst: PT.string,
-  vilkarBegrunnelser: PT.array.isRequired,
-  behandlingID: PT.number.isRequired,
-  tilbake: PT.func.isRequired,
-  redigerbart: PT.bool,
-  sakstype: PT.string.isRequired,
-  behandlingstype: PT.string.isRequired,
-  behandlingstema: PT.string.isRequired,
-  harFeilmeldinger: PT.bool.isRequired,
-  formIsValid: PT.bool.isRequired,
-  touch: PT.func.isRequired,
-  formValues: PT.object,
-  validerMottatteOpplysninger: PT.func.isRequired,
-  mottatteOpplysningerStatus: PT.string.isRequired,
-  aktivtSteg: PT.bool,
-};
-
-const VurderingAvslagArtikkel12Og16Form = reduxForm({
-  form: KV.Form.AVSLAG_ARTIKKEL_12_OG_16,
-  enableReinitialize: true,
-  destroyOnUnmount: true,
-  keepDirtyOnReinitialize: true,
-  updateUnregisteredFields: true,
-  validate: (values, props) =>
-    lagYupToReduxformErrorMapper(VurderingAvslagArtikkel12Og16Schema, {
-      context: {
-        behandlingstype: props.behandlingstype,
-      },
-    })(values),
-})(VurderingAvslag12_x_og_16);
-
-const mapStateToProps = (state) => ({
-  valgte_utsendt_arbeidstaker_begrunnelser: vilkarSelectors.Artikkel12_1BegrunnelserSelector(state),
-  valgte_utsendt_naeringsdrivende_begrunnelser: vilkarSelectors.Artikkel12_2BegrunnelserSelector(state),
-  valgte_art_16_1_begrunnelser: vilkarSelectors.Artikkel16_1BegrunnelserSelector(state),
-  art16_1_fritekst: vilkarSelectors.Artikkel16_1FritekstSelector(state),
-  vilkarBegrunnelser: vilkarSelectors.VilkarBegrunnelserSelector(state),
-  behandlingID: behandlingerSelectors.BehandlingIDSelector(state),
-  sakstype: fagsakSelectors.SakstypeKodeSelector(state),
-  behandlingstype: behandlingerSelectors.BehandlingstypeKodeSelector(state),
-  behandlingstema: behandlingerSelectors.BehandlingstemaKodeSelector(state),
-  formIsValid: isValid(KV.Form.AVSLAG_ARTIKKEL_12_OG_16)(state),
-  formValues: getFormValues(KV.Form.AVSLAG_ARTIKKEL_12_OG_16)(state),
-  initialValues: {
-    vedtakstypebegrunnelse: behandlingsresultatSelectors.BegrunnelseKoderSelector(state)[0],
-    vedtakstype: behandlingsresultatSelectors.VedtakstypeSelector(state),
-    vedtaksbrevFritekst: behandlingsresultatSelectors.BegrunnelseFritekstSelector(state),
-  },
-  mottatteOpplysningerStatus: mottatteOpplysningerSelectors.MottatteOpplysningerStatusSelector(state),
-});
-
-export default connect(mapStateToProps)(VurderingAvslagArtikkel12Og16Form);
+export default VurderingAvslag12_x_og_16;

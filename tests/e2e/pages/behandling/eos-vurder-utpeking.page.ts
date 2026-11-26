@@ -120,6 +120,32 @@ export class EosVurderUtpekingPage {
       .check();
   }
 
+  async skrivYtterligereInformasjon(tekst: string): Promise<void> {
+    await this.aktivtSteg.getByLabel("Ytterligere informasjon (valgfri)").fill(tekst);
+  }
+
+  async forhåndsvisSed(): Promise<void> {
+    await this.aktivtSteg.getByRole("link", { name: "SED A004" }).dispatchEvent("mousedown");
+  }
+
+  async verifiserAvvisningFeilmeldinger(tekster: string[]): Promise<void> {
+    for (const tekst of tekster) {
+      await expect(
+        this.aktivtSteg.getByText(tekst, { exact: true }),
+        `Fant ikke feilmeldingen «${tekst}»`,
+      ).toBeVisible();
+    }
+  }
+
+  async verifiserKanSendeSed(kanSende: boolean): Promise<void> {
+    const knapp = this.aktivtSteg.getByRole("button", { name: "Avslutt og send SED", exact: true });
+    if (kanSende) {
+      await expect(knapp, "«Avslutt og send SED» skal være aktiv").toBeEnabled();
+    } else {
+      await expect(knapp, "«Avslutt og send SED» skal ikke være aktiv").toBeDisabled();
+    }
+  }
+
   async avsluttOgSendSed(): Promise<void> {
     await this.aktivtSteg.getByRole("button", { name: "Avslutt og send SED", exact: true }).click();
   }

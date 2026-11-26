@@ -86,14 +86,12 @@ export type SoknadFormData = any;
 
 export const ARTIKKEL_16_ANMODNING = "artikkel_16_anmodning";
 export const ARTIKKEL_12_VEDTAK = "artikkel_12_vedtak";
-export const AVSLAG_ARTIKKEL_12_OG_16 = "avslag_artikkel_12_og_16";
 export const ARTIKKEL_16_MOTTA_SVAR = "artikkel_16_motta_svar";
 export const ARTIKKEL_16_1_VEDTAK = "artikkel_16_1_vedtak";
 export const ARTIKKEL_13_UTPEKLAND = "artikkel_13_utpekland";
 export const ARTIKKEL_13_X_VEDTAK = "artikkel_13_x_vedtak";
 export const OPPRETT_NY_SAK = "opprett_ny_sak";
 export const VURDER_UTPEKING = "vurder_utpeking";
-export const AVSLAA_UTPEKING = "avslaa_utpeking";
 export const REGISTRERING_PANELER = "registrering_paneler";
 export interface RegistreringPanelerFormData {
   oppgittAdresseTilleggsnavn: string;

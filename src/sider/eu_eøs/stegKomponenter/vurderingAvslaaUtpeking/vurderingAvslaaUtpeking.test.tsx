@@ -1,76 +1,80 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import VurderingAvslaaUtpeking from "./vurderingAvslaaUtpeking";
-import { reduxForm } from "redux-form";
-import * as KV from "../../../../kodeverk";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
 
 describe("VurderingAvslaaUtpeking", () => {
   let props: any;
-  const WrappedVurderingAvslaaUtpeking = reduxForm({ form: KV.Form.AVSLAA_UTPEKING })(VurderingAvslaaUtpeking as any);
   const initialReduxState = {
     behandlinger: {
       data: {
         behandlingID: 4,
       },
     },
-    form: {
-      [KV.Form.AVSLAA_UTPEKING]: {
-        fritekst: "Test",
-        nyttLovvalgsland: "CZ",
-        begrunnelseUtenlandskMyndighet: "Begrunnelse",
-        vilSendeAnmodningOmMerInformasjon: true,
-      },
-    },
   };
+
+  const renderSkjema = () =>
+    renderWithProviders(<VurderingAvslaaUtpeking {...props} />, { preloadedState: initialReduxState });
+  const sendKnapp = () => screen.getByRole("button", { name: "Avslutt og send SED" });
 
   beforeEach(() => {
     props = {
       redigerbart: true,
-      handleSubmit: vi.fn(),
-      avvisUtpeking: vi.fn(),
+      avvisUtpeking: vi.fn().mockResolvedValue(undefined),
       tilbake: vi.fn(),
-      touchAll: vi.fn(),
     };
   });
 
-  it("viser to textarea for begrunnelser", () => {
-    const { getAllByRole } = renderWithProviders(<WrappedVurderingAvslaaUtpeking {...props} />, {
-      preloadedState: initialReduxState,
-    });
+  it("viser felter, landvelger og dokumentliste", () => {
+    renderSkjema();
 
-    expect(getAllByRole("textbox")).toHaveLength(2);
+    expect(screen.getByRole("textbox", { name: "Begrunnelse til utenlandsk myndighet (engelsk)" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Ytterligere informasjon (valgfri)" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Ja" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Nei" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Foreslå nytt lovvalgsland (valgfri)")).toBeInTheDocument();
+    expect(screen.getByText("SED A004")).toBeInTheDocument();
   });
 
-  it("viser radioknapper", () => {
-    const { getAllByRole, getByLabelText } = renderWithProviders(<WrappedVurderingAvslaaUtpeking {...props} />, {
-      preloadedState: initialReduxState,
-    });
-    expect(getAllByRole("radio")).toHaveLength(2);
-    expect(getByLabelText("Ja")).toBeInTheDocument();
-    expect(getByLabelText("Nei")).toBeInTheDocument();
+  it("viser feilmeldinger ved forhåndsvisning når påkrevde felter mangler", async () => {
+    renderSkjema();
+
+    fireEvent.mouseDown(screen.getByText("SED A004"));
+
+    expect(await screen.findByText("Oppgi en begrunnelse")).toBeInTheDocument();
+    expect(screen.getByText("Velg om anmodning om mer informasjon vil bli sendt")).toBeInTheDocument();
   });
 
-  it("viser en landvelger", () => {
-    const { getByLabelText } = renderWithProviders(<WrappedVurderingAvslaaUtpeking {...props} />, {
-      preloadedState: initialReduxState,
-    });
-    expect(getByLabelText("Foreslå nytt lovvalgsland (valgfri)")).toBeInTheDocument();
+  it("sender avvisning når påkrevde felter er fylt ut", async () => {
+    const user = userEvent.setup();
+    renderSkjema();
+    expect(sendKnapp()).toBeDisabled();
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Begrunnelse til utenlandsk myndighet (engelsk)" }),
+      "Not approved",
+    );
+    await user.click(screen.getByRole("radio", { name: "Nei" }));
+    await waitFor(() => expect(sendKnapp()).toBeEnabled());
+    await user.click(sendKnapp());
+
+    await waitFor(() =>
+      expect(props.avvisUtpeking).toHaveBeenCalledWith({
+        fritekst: null,
+        nyttLovvalgsland: null,
+        begrunnelseUtenlandskMyndighet: "Not approved",
+        vilSendeAnmodningOmMerInformasjon: false,
+      }),
+    );
   });
 
-  it("viser en dokumentliste", () => {
-    const { getByRole, getByText } = renderWithProviders(<WrappedVurderingAvslaaUtpeking {...props} />, {
-      preloadedState: initialReduxState,
-    });
-    expect(getByRole("table")).toBeInTheDocument();
-    expect(getByText("Forhåndsvisning av brev")).toBeInTheDocument();
-  });
+  it("viser ikke feltene når steget ikke er redigerbart", () => {
+    props.redigerbart = false;
+    renderSkjema();
 
-  it("viser en knapp for å avslutte behandling", () => {
-    const { getByRole } = renderWithProviders(<WrappedVurderingAvslaaUtpeking {...props} />, {
-      preloadedState: initialReduxState,
-    });
-
-    expect(getByRole("button", { name: "Avslutt og send SED" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(sendKnapp()).toBeDisabled();
   });
 });

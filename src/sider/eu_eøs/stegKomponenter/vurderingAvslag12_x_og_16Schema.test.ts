@@ -54,13 +54,13 @@ describe("vurderingAvslag12_x_og_16Schema", () => {
     expect(errors).toEqual([]);
   });
 
-  it("should require vedtakstype for NY_VURDERING", async () => {
+  it("skal ikke kreve vedtakstype for NY_VURDERING, siden steget ikke har felt for den", async () => {
     const errors = await getErrors(
       schema,
-      { vedtakstype: undefined, vedtakstypebegrunnelse: "Begrunnelse" },
+      { vedtakstype: null, vedtakstypebegrunnelse: "Begrunnelse" },
       { behandlingstype: "NY_VURDERING" },
     );
-    expect(errors.some((e) => e.includes("Velg en vedtakstype"))).toBe(true);
+    expect(errors).toEqual([]);
   });
 
   it("should require vedtakstypebegrunnelse for NY_VURDERING", async () => {

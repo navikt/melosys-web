@@ -66,4 +66,33 @@ test.describe("EU/EØS Vurdering av utpeking", () => {
         },
       ]);
   });
+
+  test("avvisning krever begrunnelse og svar på anmodning om mer informasjon", async () => {
+    await vurdering.kryssAvOvergangsregler([OVERGANGSREGEL]);
+    await vurdering.velgVurdering("Ikke godkjenn");
+    await vurdering.bekreftOgFortsett();
+
+    await vurdering.verifiserKanSendeSed(false);
+    await vurdering.forhåndsvisSed();
+    await vurdering.verifiserAvvisningFeilmeldinger([
+      "Oppgi en begrunnelse",
+      "Velg om anmodning om mer informasjon vil bli sendt",
+    ]);
+
+    await vurdering.fyllUtAvvisning("Not approved", true);
+    await vurdering.skrivYtterligereInformasjon("More information");
+    await vurdering.verifiserKanSendeSed(true);
+    await vurdering.avsluttOgSendSed();
+
+    await expect
+      .poll(() => mock.avvisKall)
+      .toEqual([
+        {
+          begrunnelseUtenlandskMyndighet: "Not approved",
+          vilSendeAnmodningOmMerInformasjon: true,
+          nyttLovvalgsland: null,
+          fritekst: "More information",
+        },
+      ]);
+  });
 });
