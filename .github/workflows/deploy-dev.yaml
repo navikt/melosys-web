@@ -78,7 +78,7 @@ jobs:
           version: 'v0.70.0'
       - name: Build and publish Docker images (multi-arch)
         id: docker-push
-        uses: nais/docker-build-push@v0
+        uses: nais/docker-build-push@v1
         with:
           team: teammelosys
           docker_context: .
