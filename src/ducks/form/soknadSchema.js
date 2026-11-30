@@ -21,6 +21,25 @@ const lagAndelMellomNullOgHundreMelding = (feltbeskrivelse) =>
   );
 const tomStringTilNull = (value, originalValue) => (originalValue === "" ? null : value);
 
+// EESSI avviser SED-er med postkode (postalCode) over 25 tegn.
+const MAKS_LENGDE_POSTNUMMER = 25;
+
+const adresseMedPostnummerSchema = (panel, undertittel) =>
+  object()
+    .nullable()
+    .shape({
+      postnummer: string()
+        .nullable()
+        .max(
+          MAKS_LENGDE_POSTNUMMER,
+          lagMelding(
+            panel,
+            undertittel,
+            `Postnummer kan ikke være lenger enn ${MAKS_LENGDE_POSTNUMMER} tegn. Skriv poststed i eget felt.`,
+          ),
+        ),
+    });
+
 const skalValidereSoknad = (behandlingstema) =>
   behandlingstema !== MKV.Koder.behandlinger.behandlingstema.BESLUTNING_LOVVALG_ANNET_LAND;
 
@@ -164,6 +183,10 @@ const soknad = object().when(["$behandlingstema"], {
                 "Registreringsnummer kan ikke være lenger enn 25 tegn",
               ),
             ),
+          adresse: adresseMedPostnummerSchema(
+            KV.Menypunkter.ArbeidsgiverOgVirksomhet.tittel,
+            KV.Menypunkter.ArbeidsgiverOgVirksomhet.undertitler.arbeidsforholdIUtlandet,
+          ),
         }),
       ),
       selvstendigNaeringsvirksomhetUtland: array().of(
@@ -187,8 +210,26 @@ const soknad = object().when(["$behandlingstema"], {
                 "Registreringsnummer kan ikke være lenger enn 25 tegn",
               ),
             ),
+          adresse: adresseMedPostnummerSchema(
+            KV.Menypunkter.ArbeidsgiverOgVirksomhet.tittel,
+            KV.Menypunkter.ArbeidsgiverOgVirksomhet.undertitler.selvstendigNaeringsdrivendeIUtlandet,
+          ),
         }),
       ),
+      arbeidPaaLand: object()
+        .nullable()
+        .shape({
+          fysiskeArbeidssteder: array()
+            .nullable()
+            .of(
+              object().shape({
+                adresse: adresseMedPostnummerSchema(
+                  KV.Menypunkter.Arbeidssteder.tittel,
+                  KV.Menypunkter.Arbeidssteder.undertitler.arbeidsstedLand,
+                ),
+              }),
+            ),
+        }),
       arbeidsstedOffshore: array().of(
         object()
           .shape({
