@@ -13,6 +13,8 @@ import { mockGraphql, svarJson } from "./mockUtils";
  * `forskuddsfakturering` styrer togglen melosys.artikkel_13.forskuddsfakturering.
  * `ekstraAvklartefakta` legger til eller erstatter avklaringer, f.eks. for å gi utpek land.
  * `innsynMedVedtak` gir en ikke-redigerbar behandling med fattet vedtak og lagret lovvalgsperiode.
+ * `mottakerinstitusjoner` gir institusjonene per landkode (andre land har ingen).
+ * `nyVurdering` gjør behandlingen til en ny vurdering.
  */
 
 export interface LagretKall {
@@ -51,11 +53,13 @@ interface Valg {
   forskuddsfakturering: boolean;
   ekstraAvklartefakta?: ReturnType<typeof avklartfakta>[];
   innsynMedVedtak?: { lovvalgsperioder: unknown[] };
+  mottakerinstitusjoner?: Record<string, { id: string; navn: string }[]>;
+  nyVurdering?: boolean;
 }
 
 export async function mockEuEosArtikkel13(
   page: Page,
-  { forskuddsfakturering, ekstraAvklartefakta = [], innsynMedVedtak }: Valg,
+  { forskuddsfakturering, ekstraAvklartefakta = [], innsynMedVedtak, mottakerinstitusjoner = {}, nyVurdering }: Valg,
 ): Promise<EuEosArtikkel13Mock> {
   const { saksnummer, behandlingID, graphql } = fixture;
   const get: Record<string, unknown> = structuredClone(fixture.get);
@@ -72,6 +76,11 @@ export async function mockEuEosArtikkel13(
     ...AVKLARTEFAKTA.filter((fakta) => !overstyrt.has(fakta.referanse)),
     ...ekstraAvklartefakta,
   ];
+  if (nyVurdering) {
+    (
+      get[`/api/behandlinger/${behandlingID}`] as { oppsummering: { behandlingstype: unknown } }
+    ).oppsummering.behandlingstype = { kode: "NY_VURDERING", term: "Ny vurdering" };
+  }
   if (innsynMedVedtak) {
     const behandling = get[`/api/behandlinger/${behandlingID}`] as {
       redigerbart: boolean;
@@ -116,7 +125,11 @@ export async function mockEuEosArtikkel13(
       }
 
       if (method === "GET" && pathname.startsWith("/api/eessi/mottakerinstitusjoner/")) {
-        return svarJson(route, []);
+        const landkoder = new URL(request.url()).searchParams.get("landkoder")?.split(",") ?? [];
+        return svarJson(
+          route,
+          landkoder.flatMap((landkode) => mottakerinstitusjoner[landkode] ?? []),
+        );
       }
 
       if (method !== "POST" && method !== "PUT") {
