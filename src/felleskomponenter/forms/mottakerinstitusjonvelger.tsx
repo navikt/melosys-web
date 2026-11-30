@@ -18,6 +18,8 @@ interface FeltProps {
   name?: string;
   /** Settes til true når landet har institusjoner, slik at skjemaet kan kreve at én velges */
   kreverFeltnavn?: string;
+  /** Fjerner feltene fra skjemaet når velgeren forsvinner, f.eks. når landet ikke lenger krever SED */
+  shouldUnregister?: boolean;
 }
 
 interface MottakerinstitusjonvelgerProps extends FeltProps {
@@ -55,11 +57,13 @@ function MottakerinstitusjonFelt({
   label = "Velg utenlandsk institusjon som skal motta SED",
   name = "mottakerinstitusjon",
   kreverFeltnavn = "kreverMottakerinstitusjon",
+  shouldUnregister,
 }: FeltProps & { mottakerinstitusjoner: Mottakerinstitusjon[] }) {
-  useController({ name: kreverFeltnavn, control, defaultValue: mottakerinstitusjoner.length > 0 });
+  useController({ name: kreverFeltnavn, control, shouldUnregister, defaultValue: mottakerinstitusjoner.length > 0 });
   useController({
     name,
     control,
+    shouldUnregister,
     defaultValue: mottakerinstitusjoner.length === 1 ? mottakerinstitusjoner[0].id : "",
   });
 

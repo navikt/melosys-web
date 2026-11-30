@@ -1,4 +1,4 @@
-import { object, string, bool, array } from "yup";
+import { object, string, bool, lazy } from "yup";
 import * as KV from "../../../../kodeverk";
 import {
   DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN,
@@ -24,14 +24,22 @@ const artikkel13_utpek = object().shape({
   kreverMottakerinstitusjon: bool().required(),
   fritekstSed: string().nullable().max(500, DU_KAN_IKKE_SKRIVE_MER_ENN_500_TEGN),
   fritekstOrienteringsbrev: string().nullable().max(4000, DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN),
-  mottakerinstitusjoner: array().of(
-    object().shape({
-      kreverMottakerinstitusjon: bool(),
-      id: string().when("kreverMottakerinstitusjon", {
-        is: true,
-        then: (schema) => schema.required(MOTTAKERINSTITUSJON_KREVES),
-      }),
-    }),
+  // Én institusjon per landkode, f.eks. { SE: { id, kreverMottakerinstitusjon } }
+  mottakerinstitusjoner: lazy((perLand) =>
+    object(
+      Object.fromEntries(
+        Object.keys(perLand ?? {}).map((landkode) => [
+          landkode,
+          object({
+            kreverMottakerinstitusjon: bool(),
+            id: string().when("kreverMottakerinstitusjon", {
+              is: true,
+              then: (schema) => schema.required(MOTTAKERINSTITUSJON_KREVES),
+            }),
+          }),
+        ]),
+      ),
+    ),
   ),
   lovvalgsland: string().when("$validerLovvalgsland", {
     is: (validerLovvalgslandVal) => validerLovvalgslandVal === true,

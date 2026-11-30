@@ -1,4 +1,4 @@
-import { object, string, bool, array } from "yup";
+import { object, string, bool, lazy } from "yup";
 
 import MKV from "../../../../melosyskodeverk";
 import * as KV from "../../../../kodeverk";
@@ -7,7 +7,6 @@ import {
   DU_KAN_IKKE_SKRIVE_MER_ENN_500_TEGN,
 } from "../../../../kodeverk/feilmeldinger";
 
-const VELG_EN_VEDTAKSTYPE = { melding: "Velg en vedtakstype" };
 const OPPGI_BEGRUNNELSE = { melding: "Oppgi begrunnelse" };
 const MOTTAKERINSTITUSJON_KREVES = { melding: "Mottaker institusjon kreves" };
 const { MAA_FYLLES_UT } = KV.Feilmeldinger;
@@ -23,12 +22,6 @@ const artikkel13_x_vedtak = object().shape({
     then: (schema) =>
       schema.erInnenforSoknadsperioden().erEtterDatofelt("fomDato").erGyldigDato().required(MAA_FYLLES_UT),
   }),
-  vedtakstype: string()
-    .nullable()
-    .when("$behandlingstype", {
-      is: (behandlingstype) => behandlingstype === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING,
-      then: (schema) => schema.required(VELG_EN_VEDTAKSTYPE),
-    }),
   vedtaksbrevFritekst: string().nullable().max(4000, DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN),
   fritekstSed: string().nullable().max(500, DU_KAN_IKKE_SKRIVE_MER_ENN_500_TEGN),
   vedtakstypebegrunnelse: string()
@@ -37,14 +30,22 @@ const artikkel13_x_vedtak = object().shape({
       is: (behandlingstype) => behandlingstype === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING,
       then: (schema) => schema.required(OPPGI_BEGRUNNELSE),
     }),
-  mottakerinstitusjoner: array().of(
-    object().shape({
-      kreverMottakerinstitusjon: bool(),
-      id: string().when("kreverMottakerinstitusjon", {
-        is: true,
-        then: (schema) => schema.required(MOTTAKERINSTITUSJON_KREVES),
-      }),
-    }),
+  // Én institusjon per landkode, f.eks. { SE: { id, kreverMottakerinstitusjon } }
+  mottakerinstitusjoner: lazy((perLand) =>
+    object(
+      Object.fromEntries(
+        Object.keys(perLand ?? {}).map((landkode) => [
+          landkode,
+          object({
+            kreverMottakerinstitusjon: bool(),
+            id: string().when("kreverMottakerinstitusjon", {
+              is: true,
+              then: (schema) => schema.required(MOTTAKERINSTITUSJON_KREVES),
+            }),
+          }),
+        ]),
+      ),
+    ),
   ),
 });
 
