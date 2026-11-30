@@ -72,6 +72,7 @@ type ConfigOverrides = {
   erPensjonistToggleEnabled?: boolean;
   erPensjonistEØSToggleEnabled?: boolean;
   visFakturainformasjonForArtikkel13?: boolean;
+  visFakturainformasjonForArtikkel12?: boolean;
 };
 
 const createConfig = (overrides: ConfigOverrides = {}) => {
@@ -113,6 +114,19 @@ describe("LinkGroupsFactory", () => {
         behandlingstema: ARBEID_FLERE_LAND,
         visFakturainformasjonForArtikkel13: false,
       });
+      expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).not.toContain("Fakturainformasjon");
+    });
+
+    it.each([UTSENDT_ARBEIDSTAKER, MKV.Koder.behandlinger.behandlingstema.UTSENDT_SELVSTENDIG])(
+      "inkluderes for %s når periode- og trygdeavgiftsteget vises for artikkel 12",
+      (behandlingstema) => {
+        const config = createConfig({ behandlingstema, visFakturainformasjonForArtikkel12: true });
+        expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).toContain("Fakturainformasjon");
+      },
+    );
+
+    it("inkluderes IKKE for UTSENDT_ARBEIDSTAKER uten periode- og trygdeavgiftsteget", () => {
+      const config = createConfig({ behandlingstema: UTSENDT_ARBEIDSTAKER, visFakturainformasjonForArtikkel12: false });
       expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).not.toContain("Fakturainformasjon");
     });
   });

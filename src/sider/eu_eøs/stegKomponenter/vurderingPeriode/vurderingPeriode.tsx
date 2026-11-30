@@ -4,7 +4,7 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 
-import MKV from "../../../../melosyskodeverk";
+import MKV, { MKVUtils } from "../../../../melosyskodeverk";
 import * as KV from "../../../../kodeverk";
 import * as Nav from "../../../../navFrontend";
 import * as Utils from "../../../../utils";
@@ -61,6 +61,8 @@ interface Props {
   lovvalgsbestemmelseSomSkalLagres?: string;
   lovvalgsbestemmelseSomSkalVises?: string;
   valgbareLovvalgsbestemmelser?: KTObject[];
+  /** Bestemmelsen er valgt i et tidligere steg og vises som tekst. Arbeid i flere land låses uansett. */
+  låsLovvalgsbestemmelse?: boolean;
   oppdaterData: (data: unknown) => void;
   slettData: (data?: unknown) => void;
   tilbake: () => void;
@@ -74,6 +76,7 @@ export function VurderingPeriode({
   lovvalgsbestemmelseSomSkalLagres = "",
   lovvalgsbestemmelseSomSkalVises = "",
   valgbareLovvalgsbestemmelser = LOVVALGSBESTEMMELSER_ARBEID_TJENESTEPERSON,
+  låsLovvalgsbestemmelse = false,
   oppdaterData,
   slettData,
   tilbake,
@@ -89,7 +92,8 @@ export function VurderingPeriode({
     useSelector(behandlingerSelectors.BehandlingstemaKodeSelector) ===
     MKV.Koder.behandlinger.behandlingstema.ARBEID_FLERE_LAND;
   const lagretLovvalgsbestemmelse = useSelector(lovvalgsperioderSelectors.LovvalgBestemmelseSelector);
-  const låstLovvalgsbestemmelse = erArbeidFlereLand ? lagretLovvalgsbestemmelse : undefined;
+  const lagretTilleggsbestemmelse = useSelector(lovvalgsperioderSelectors.TilleggBestemmelseSelector);
+  const låstLovvalgsbestemmelse = erArbeidFlereLand || låsLovvalgsbestemmelse ? lagretLovvalgsbestemmelse : undefined;
 
   const forkortLovvalgsperiode =
     !redigerbart && Utils.dato.datoDiffPure(mottatteOpplysningerTom, lovvalgsTomDato, "days") !== 0;
@@ -131,10 +135,12 @@ export function VurderingPeriode({
   }, []);
 
   const låstLovvalgsbestemmelseTerm = låstLovvalgsbestemmelse
-    ? MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.find(
-        ({ kode }: { kode: string }) => kode === låstLovvalgsbestemmelse,
-      )?.term || låstLovvalgsbestemmelse
+    ? MKVUtils.lovvalgsbestemmelseTilObjekt(låstLovvalgsbestemmelse)?.term || låstLovvalgsbestemmelse
     : undefined;
+  const låstTilleggsbestemmelseTerm =
+    låsLovvalgsbestemmelse && lagretTilleggsbestemmelse
+      ? MKVUtils.lovvalgsbestemmelseTilObjekt(lagretTilleggsbestemmelse)?.term || lagretTilleggsbestemmelse
+      : undefined;
 
   useEffect(() => {
     if (låstLovvalgsbestemmelse) return;
@@ -215,6 +221,16 @@ export function VurderingPeriode({
               <Nav.BodyLong size="small" data-testid="lovvalgsbestemmelse">
                 {låstLovvalgsbestemmelseTerm}
               </Nav.BodyLong>
+              {låstTilleggsbestemmelseTerm && (
+                <>
+                  <Nav.BodyLong weight="semibold" size="small" className="undertittel">
+                    Tilleggsbestemmelse
+                  </Nav.BodyLong>
+                  <Nav.BodyLong size="small" data-testid="tilleggsbestemmelse">
+                    {låstTilleggsbestemmelseTerm}
+                  </Nav.BodyLong>
+                </>
+              )}
             </>
           ) : (
             <Forms.RadioGroup

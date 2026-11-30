@@ -30,6 +30,9 @@ const FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE = moment("2026-
 // TODO MELOSYS-8410: Sett til tidspunktet melosys.artikkel_13.forskuddsfakturering skrus på i prod (UTC).
 const FLYT_PRODUKSJON_DATO_EØS_13_X = moment("2026-11-12T00:00:00Z");
 
+// TODO MELOSYS-8426: Sett til tidspunktet melosys.artikkel_12.forskuddsfakturering skrus på i prod (UTC).
+const FLYT_PRODUKSJON_DATO_EØS_12_X = moment("2026-11-12T00:00:00Z");
+
 /**
  * Tidspunktet togglen for forskuddsfakturering av trygdeavgift for Avtaleland ble skrudd på i prod.
  * Avsluttede behandlinger endret før dette er fattet med perioden i vedtakssteget og uten trygdeavgiftssteg.
@@ -380,6 +383,7 @@ export {
   isoStringTilDate,
   MAX_AR_FREM_I_TID,
   FLYT_PRODUKSJON_DATO_EØS_11_3_B,
+  FLYT_PRODUKSJON_DATO_EØS_12_X,
   FLYT_PRODUKSJON_DATO_EØS_13_X,
   FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_ARBEID_KUN_NORGE,
   FLYT_PRODUKSJON_DATO_FORSKUDDSFAKTURERING_AVTALELAND,

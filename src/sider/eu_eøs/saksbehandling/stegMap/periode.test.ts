@@ -91,6 +91,7 @@ describe("Periode steg-klasse", () => {
       expect(relevantData).toEqual({
         redigerbart: true,
         lovvalgsbestemmelseSomSkalVises: "FO_883_2004_ART11_4",
+        låsLovvalgsbestemmelse: false,
         aktivtSteg: true,
       });
     });
@@ -110,6 +111,7 @@ describe("Periode steg-klasse", () => {
         redigerbart: false,
         lovvalgsbestemmelseSomSkalVises: undefined,
         lovvalgsbestemmelseSomSkalLagres: undefined,
+        låsLovvalgsbestemmelse: false,
         aktivtSteg: false,
       });
     });

@@ -215,6 +215,45 @@ describe("Lovvalgsperioder operations", () => {
       });
     });
 
+    describe("utsending etter artikkel 12", () => {
+      const ART12_1 = MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART12_1;
+
+      const byggUtsending = (lovvalgsperiode?: PerioderStegState["lovvalgsperiode"]) => {
+        const store = createTestStore({
+          ...initialState,
+          vilkar: { data: [{ vilkaar: ART12_1, oppfylt: true, begrunnelseKoder: [], begrunnelseFritekst: null }] },
+          mottatteOpplysninger: { data: { data: { periode: { fom: "2026-01-01", tom: "2026-12-31" } } } } as any,
+        });
+        const stegState: PerioderStegState = {
+          lovvalgsbestemmelse: ART12_1,
+          tilleggbestemmelse: undefined,
+          unntakfrabestemmelse: undefined,
+          lovvalgsland: undefined,
+          lovvalgsperiode,
+        };
+        (store.dispatch as any)(operations.oppdaterLovvalgsperioderState(stegState));
+        return (store.getState() as any).lovvalgsperioder.data[0];
+      };
+
+      it("bruker søknadsperioden når periodesteget ikke har satt en periode", () => {
+        expect(byggUtsending()).toMatchObject({
+          fomDato: "2026-01-01",
+          tomDato: "2026-12-31",
+          lovvalgsbestemmelse: ART12_1,
+        });
+      });
+
+      it("bruker perioden fra periodesteget", () => {
+        expect(byggUtsending({ fomDato: "2026-03-01", tomDato: "2026-09-30" })).toMatchObject({
+          fomDato: "2026-03-01",
+          tomDato: "2026-09-30",
+          lovvalgsbestemmelse: ART12_1,
+          lovvalgsland: MKV.Koder.landkoder.NO,
+          medlemskapstype: MKV.Koder.medlemskapstyper.PLIKTIG,
+        });
+      });
+    });
+
     it("updates lovvalgsperioder when tilleggbestemmelse is selected", () => {
       const tilleggbestemmelse = MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5;
 

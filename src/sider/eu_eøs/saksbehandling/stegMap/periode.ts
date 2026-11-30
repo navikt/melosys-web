@@ -5,6 +5,7 @@ import VurderingPeriode, {
 } from "../../stegKomponenter/vurderingPeriode/vurderingPeriode";
 import type { PropsLight } from "../../../../felleskomponenter/stegvelger/stegMotor/typer";
 import { harPeriodeOgTrygdeavgiftSteg, NorskLovvalgPropsLight } from "../norskLovvalgFlyt";
+import { skalVisePeriodeOgTrygdeavgiftForArtikkel12 } from "./artikkel12Flyt";
 
 import MKV from "../../../../melosyskodeverk";
 import { KTObject } from "@navikt/melosys-kodeverk";
@@ -16,6 +17,7 @@ interface PeriodeRelevanteData {
   lovvalgsbestemmelseSomSkalVises?: string;
   lovvalgsbestemmelseSomSkalLagres?: string;
   valgbareLovvalgsbestemmelser?: KTObject[];
+  låsLovvalgsbestemmelse: boolean;
   aktivtSteg: boolean;
 }
 
@@ -29,6 +31,8 @@ class Periode extends Steg {
     super(propsLight, stegPosisjon);
 
     const erNorskLovvalg = harPeriodeOgTrygdeavgiftSteg(propsLight as PropsLight & NorskLovvalgPropsLight);
+    // Artikkel 12-bestemmelsen er valgt i vurderingssteget, og vises derfor bare som tekst her.
+    const erArtikkel12 = skalVisePeriodeOgTrygdeavgiftForArtikkel12(propsLight);
 
     // I 11.3.b-flyten lagres 11.5 som 11.3a med tilleggsbestemmelse 11.5, så 11.3a vises som 11.5.
     const lovvalgsbestemmelseSomSkalVises =
@@ -52,6 +56,7 @@ class Periode extends Steg {
       redigerbart: _propsLight.generiskStegRedigerbart,
       lovvalgsbestemmelseSomSkalVises,
       valgbareLovvalgsbestemmelser: erNorskLovvalg ? LOVVALGSBESTEMMELSER_NORSK_LOVVALG : undefined,
+      låsLovvalgsbestemmelse: erArtikkel12,
       aktivtSteg: _propsLight.aktivtSteg,
     });
     this.beregnRelevantUI = (): PeriodeRelevantUI => ({
