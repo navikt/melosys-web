@@ -169,6 +169,10 @@ function Datovelger({
           })}
           size="small"
           onBlur={handleOnBlur}
+          onKeyDown={(event) => {
+            // Enter skal ikke sende skjemaet datofeltet står i, f.eks. fatte vedtak.
+            if (event.key === "Enter") event.preventDefault();
+          }}
           readOnly={readOnly}
           onChange={handleOnChange}
         />
