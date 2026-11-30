@@ -96,6 +96,70 @@ describe("soknadSchema", () => {
       );
       expect(errors.some((e) => e.includes("25 tegn"))).toBe(true);
     });
+
+    it("should reject postnummer over 25 chars", async () => {
+      const errors = await getErrors(
+        schema,
+        {
+          arbeidsforholdUtland: [{ navn: "Firma AS", adresse: { postnummer: "a".repeat(26) } }],
+          soknadsperiodeFom: "01.01.2024",
+        },
+        defaultContext,
+      );
+      expect(errors.some((e) => e.includes("Postnummer kan ikke være lenger enn 25 tegn"))).toBe(true);
+    });
+
+    it("should accept postnummer of 25 chars", async () => {
+      const errors = await getErrors(
+        schema,
+        {
+          arbeidsforholdUtland: [{ navn: "Firma AS", adresse: { postnummer: "a".repeat(25) } }],
+          soknadsperiodeFom: "01.01.2024",
+        },
+        defaultContext,
+      );
+      expect(errors.some((e) => e.includes("Postnummer"))).toBe(false);
+    });
+  });
+
+  describe("selvstendigNaeringsvirksomhetUtland", () => {
+    it("should reject postnummer over 25 chars", async () => {
+      const errors = await getErrors(
+        schema,
+        {
+          selvstendigNaeringsvirksomhetUtland: [{ navn: "Firma AS", adresse: { postnummer: "a".repeat(26) } }],
+          soknadsperiodeFom: "01.01.2024",
+        },
+        defaultContext,
+      );
+      expect(errors.some((e) => e.includes("Postnummer kan ikke være lenger enn 25 tegn"))).toBe(true);
+    });
+  });
+
+  describe("arbeidPaaLand", () => {
+    it("should reject postnummer over 25 chars on fysisk arbeidssted", async () => {
+      const errors = await getErrors(
+        schema,
+        {
+          arbeidPaaLand: { fysiskeArbeidssteder: [{ adresse: { postnummer: "a".repeat(26) } }] },
+          soknadsperiodeFom: "01.01.2024",
+        },
+        defaultContext,
+      );
+      expect(errors.some((e) => e.includes("Postnummer kan ikke være lenger enn 25 tegn"))).toBe(true);
+    });
+
+    it("should accept fysisk arbeidssted without adresse", async () => {
+      const errors = await getErrors(
+        schema,
+        {
+          arbeidPaaLand: { fysiskeArbeidssteder: [{ adresse: null }] },
+          soknadsperiodeFom: "01.01.2024",
+        },
+        defaultContext,
+      );
+      expect(errors.some((e) => e.includes("Postnummer"))).toBe(false);
+    });
   });
 
   describe("soknadsperiodeFom", () => {
