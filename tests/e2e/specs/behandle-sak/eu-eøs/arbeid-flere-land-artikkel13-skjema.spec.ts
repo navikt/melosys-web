@@ -68,14 +68,16 @@ test.describe("EU/EØS Arbeid i flere land, artikkel 13 - skjema for utpek land 
     await flereLandPage.velgInstitusjon(SVERIGE, INSTITUSJON_2.navn);
     await flereLandPage.verifiserKanFatteVedtak(true);
 
-    await flereLandPage.forkortPeriode(KORTERE_LOVVALG, "20.10.2027");
-    await flereLandPage.verifiserTekst("01.10.2027 - 20.10.2027");
+    await flereLandPage.forkortPeriode(KORTERE_LOVVALG, "20.10.2027", "05.10.2027");
+    await flereLandPage.velgKorterePeriode(KORTERE_LOVVALG, false);
+    await flereLandPage.velgKorterePeriode(KORTERE_LOVVALG, true);
+    await flereLandPage.verifiserTekst("05.10.2027 - 20.10.2027");
     await flereLandPage.skrivBegrunnelse(BEGRUNNELSE);
     await flereLandPage.skrivTekst("Ytterligere informasjon til SED (valgfri)", SED_TEKST);
     await flereLandPage.fattVedtak();
 
     expect(sisteKall(mock, "POST", `/api/lovvalgsperioder/${behandlingID}`)?.body).toEqual([
-      expect.objectContaining({ fomDato: SØKEPERIODE_FOM, tomDato: "2027-10-20", lovvalgsland: "NO" }),
+      expect.objectContaining({ fomDato: "2027-10-05", tomDato: "2027-10-20", lovvalgsland: "NO" }),
     ]);
     expect(sisteKall(mock, "POST", `/api/saksflyt/vedtak/${behandlingID}/fatt`)?.body).toEqual({
       behandlingsresultatTypeKode: "FORELOEPIG_FASTSATT_LOVVALGSLAND",

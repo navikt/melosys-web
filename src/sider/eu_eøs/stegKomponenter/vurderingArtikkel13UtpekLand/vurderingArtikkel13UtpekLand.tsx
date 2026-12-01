@@ -95,7 +95,6 @@ function VurderingArtikkel13UtpekLand({
       fomDato: Utils.dato.formatterDatoTilNorsk(utpekingsperiode.fomDato || soknadsperiode.fom),
       tomDato: Utils.dato.formatterDatoTilNorsk(utpekingsperiode.tomDato || soknadsperiode.tom),
       fritekstOrienteringsbrev: useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector),
-      kreverMottakerinstitusjon: false,
       fritekstSed: null,
       lovvalgsland: lagretLovvalgsland,
       mottakerinstitusjoner: {},
@@ -253,8 +252,8 @@ function VurderingArtikkel13UtpekLand({
         checkboxLabel="Utpekingen gjelder for en kortere periode"
         fomFeltnavn="fomDato"
         tomFeltnavn="tomDato"
-        minDate={Utils.dato.norskStringTilDate(soknadsperiode.fom)}
-        maxDate={Utils.dato.norskStringTilDate(soknadsperiode.tom)}
+        minDate={Utils.dato.isoStringTilDate(soknadsperiode.fom)}
+        maxDate={Utils.dato.isoStringTilDate(soknadsperiode.tom)}
         onCheckedChange={endreForkortUtpekingsperiode}
         onFomChange={debouncedOppdaterUtpekingsperiode}
         onTomChange={debouncedOppdaterUtpekingsperiode}

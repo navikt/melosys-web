@@ -65,7 +65,6 @@ function VurderingArtikkel13_x_vedtak({
   const redigerbart = useSelector(redigerbartSelectors.RedigerbartSelector);
   const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector);
   const behandlingstype = useSelector(behandlingerSelectors.BehandlingstypeKodeSelector);
-  const lovvalgsperiode = useSelector(lovvalgsperioderSelectors.LovvalgsperiodeSelector) ?? {};
   const lovvalgsperiodeTom = useSelector(lovvalgsperioderSelectors.TomDatoSelector);
   const soknadsperiode = useSelector(mottatteOpplysningerSelectors.PeriodeSelector);
   const mottatteOpplysningerStatus = useSelector(mottatteOpplysningerSelectors.MottatteOpplysningerStatusSelector);
@@ -86,7 +85,7 @@ function VurderingArtikkel13_x_vedtak({
 
   const erNyVurdering = behandlingstype === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING;
 
-  const { control, watch, handleSubmit, trigger, formState } = useForm({
+  const { control, watch, getValues, handleSubmit, trigger, formState } = useForm({
     context: { soknadsperiode, behandlingstype },
     resolver: yupResolver<FieldValues, unknown, FieldValues>(VurderingArtikkel13_x_vedtakSchema),
     mode: "onChange",
@@ -153,19 +152,17 @@ function VurderingArtikkel13_x_vedtak({
     dispatch(lovvalgsperioderOperations.lagre());
   };
 
-  const endreTomDato = (nyTomDato: string) => {
+  const lagreLovvalgsperiode = () => {
     if (!redigerbart || !visPeriode) return;
-    const isoTomDato = Utils.dato.formatterDatoTilISO(nyTomDato, null);
-    if (isoTomDato) {
-      oppdaterLovvalgsperiode(lovvalgsperiode.fomDato, isoTomDato);
+    const verdier = getValues();
+    if (!verdier.forkortLovvalgsperiode) {
+      oppdaterLovvalgsperiode(soknadsperiode.fom, soknadsperiode.tom);
+    } else {
+      const isoFomDato = Utils.dato.formatterDatoTilISO(verdier.fomDato, null);
+      const isoTomDato = Utils.dato.formatterDatoTilISO(verdier.tomDato, null);
+      if (isoFomDato && isoTomDato) oppdaterLovvalgsperiode(isoFomDato, isoTomDato);
     }
     debouncedKontrollerBehandling({ aktivtSteg, formIsValid, mottatteOpplysningerStatus, vedtakstype });
-  };
-
-  const endreForkortLovvalgsperiode = (forkort: boolean) => {
-    if (!forkort) {
-      oppdaterLovvalgsperiode(soknadsperiode.fom, soknadsperiode.tom);
-    }
   };
 
   const skalViseSedAlternativer = redigerbart && harLandSomKreverSED;
@@ -246,8 +243,9 @@ function VurderingArtikkel13_x_vedtak({
           tomFeltnavn="tomDato"
           minDate={Utils.dato.isoStringTilDate(soknadsperiode.fom)}
           maxDate={Utils.dato.isoStringTilDate(soknadsperiode.tom)}
-          onCheckedChange={endreForkortLovvalgsperiode}
-          onTomChange={endreTomDato}
+          onCheckedChange={lagreLovvalgsperiode}
+          onFomChange={lagreLovvalgsperiode}
+          onTomChange={lagreLovvalgsperiode}
         />
       )}
       {erNyVurdering && (

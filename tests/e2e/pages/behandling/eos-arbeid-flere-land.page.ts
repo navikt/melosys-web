@@ -225,16 +225,28 @@ export class EosArbeidFlereLandPage {
     await this.aktivtSteg.getByRole("textbox", { name: felt }).fill(tekst);
   }
 
-  /** Krysser av for kortere periode og setter sluttdato (dd.mm.åååå) */
+  /** Krysser av for kortere periode og setter datoene (dd.mm.åååå) */
   async forkortPeriode(
     valg: "Lovvalget innvilges for en kortere periode" | "Utpekingen gjelder for en kortere periode",
     sluttdato: string,
+    startdato?: string,
   ): Promise<void> {
-    await this.aktivtSteg.getByRole("checkbox", { name: valg }).check();
+    await this.velgKorterePeriode(valg, true);
+    if (startdato) {
+      const start = this.aktivtSteg.getByRole("textbox", { name: "Startdato" });
+      await start.fill(startdato);
+      await start.press("Tab");
+    }
     const felt = this.aktivtSteg.getByRole("textbox", { name: "Sluttdato" });
     await felt.fill(sluttdato);
-    // Enter sender skjemaet
     await felt.press("Tab");
+  }
+
+  async velgKorterePeriode(
+    valg: "Lovvalget innvilges for en kortere periode" | "Utpekingen gjelder for en kortere periode",
+    kortere: boolean,
+  ): Promise<void> {
+    await this.aktivtSteg.getByRole("checkbox", { name: valg }).setChecked(kortere);
   }
 
   async velgGrunnForNyttVedtak(grunn: string): Promise<void> {

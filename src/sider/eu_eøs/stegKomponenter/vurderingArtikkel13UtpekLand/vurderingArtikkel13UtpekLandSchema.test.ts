@@ -18,7 +18,6 @@ const getErrors = async (schema: any, values: any, context?: any): Promise<strin
 
 const baseValid = {
   forkortUtpekingsperiode: false,
-  kreverMottakerinstitusjon: false,
   fritekstSed: null,
   fritekstOrienteringsbrev: null,
   mottakerinstitusjoner: {},

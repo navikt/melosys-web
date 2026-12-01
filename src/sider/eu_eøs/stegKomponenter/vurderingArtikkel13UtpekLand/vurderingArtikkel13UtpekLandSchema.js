@@ -21,7 +21,6 @@ const artikkel13_utpek = object().shape({
     then: (schema) =>
       schema.erInnenforSoknadsperioden().erEtterDatofelt("fomDato").erGyldigDato().required(MAA_FYLLES_UT),
   }),
-  kreverMottakerinstitusjon: bool().required(),
   fritekstSed: string().nullable().max(500, DU_KAN_IKKE_SKRIVE_MER_ENN_500_TEGN),
   fritekstOrienteringsbrev: string().nullable().max(4000, DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN),
   // Én institusjon per landkode, f.eks. { SE: { id, kreverMottakerinstitusjon } }
