@@ -82,4 +82,30 @@ describe("vurderingVedtakSchema (eu_eøs)", () => {
     );
     expect(errors.some((e) => e.includes("4000 tegn"))).toBe(true);
   });
+
+  it("should reject vedtaksbrevFritekst over 4000 bytes even when under 4000 chars", async () => {
+    const errors = await getErrors(
+      schema,
+      {
+        kreverMottakerinstitusjon: false,
+        vedtaksbrevFritekst: "ø".repeat(2001),
+        fritekstSed: null,
+      },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
+    );
+    expect(errors.some((e) => e.includes("4000 tegn"))).toBe(true);
+  });
+
+  it("should accept vedtaksbrevFritekst of exactly 4000 bytes", async () => {
+    const errors = await getErrors(
+      schema,
+      {
+        kreverMottakerinstitusjon: false,
+        vedtaksbrevFritekst: "ø".repeat(2000),
+        fritekstSed: null,
+      },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
+    );
+    expect(errors).toEqual([]);
+  });
 });

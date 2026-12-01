@@ -14,6 +14,8 @@ import {
   tryParseFloat,
   tryParseBool,
   harStrengInnhold,
+  antallBytes,
+  maxLengthForBytegrense,
 } from "./streng";
 import { BOOLSK_STRING } from "../constants";
 
@@ -291,6 +293,36 @@ describe("streng.js", () => {
     });
     test("håndterer undefined", () => {
       expect(storeForbokstaver(undefined)).toBeUndefined();
+    });
+  });
+
+  describe("antallBytes", () => {
+    test("teller ett byte per ASCII-tegn", () => {
+      expect(antallBytes("abc\n")).toBe(4);
+    });
+    test("teller to byte for æ, ø og å", () => {
+      expect(antallBytes("æøå")).toBe(6);
+    });
+    test("teller tre byte for typografiske anførselstegn og tankestrek", () => {
+      expect(antallBytes("“–”")).toBe(9);
+    });
+    test("håndterer null og undefined", () => {
+      expect(antallBytes(null)).toBe(0);
+      expect(antallBytes(undefined)).toBe(0);
+    });
+  });
+
+  describe("maxLengthForBytegrense", () => {
+    test("gir bytegrensen når teksten bare har ASCII-tegn", () => {
+      expect(maxLengthForBytegrense("abc", 4000)).toBe(4000);
+    });
+    test("trekker fra ekstra byte slik at maxLength minus lengde blir gjenværende byte", () => {
+      const tekst = "blå “x”";
+      const maxLength = maxLengthForBytegrense(tekst, 4000);
+      expect(maxLength - tekst.length).toBe(4000 - antallBytes(tekst));
+    });
+    test("håndterer tom verdi", () => {
+      expect(maxLengthForBytegrense(undefined, 4000)).toBe(4000);
     });
   });
 });

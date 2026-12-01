@@ -99,3 +99,14 @@ export function harStrengInnhold(streng?: string | null): boolean {
   // htmlEditor har defaultverdi <p></p> når feltet er tomt.
   return !!streng && streng.replace("<p></p>", "").replace("<p><br></p>", "").trim() !== "";
 }
+
+export function antallBytes(streng?: string | null): number {
+  return new TextEncoder().encode(streng ?? "").length;
+}
+
+// Aksel sin Textarea-teller viser maxLength minus antall tegn. Oracle-kolonner som VARCHAR2(4000)
+// begrenser byte (UTF-8), og æøå og typografiske tegn tar mer enn ett byte. Ved å trekke fra
+// de ekstra bytene viser telleren gjenværende byte.
+export function maxLengthForBytegrense(streng: string | null | undefined, maksBytes: number): number {
+  return maksBytes - (antallBytes(streng) - (streng?.length ?? 0));
+}
