@@ -12,7 +12,11 @@ import { fagsakSelectors } from "../../../../ducks/fagsaker";
 
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEffect, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
+import {
+  useFeltlisteMedRadvalidering,
+  useRadvalideringVedListeendring,
+} from "../../../../hooks/useRadvalideringVedListeendring";
 import { behandlingerSelectors } from "../../../../ducks/behandlinger";
 import { menypanelOperations } from "../../../../ducks/menypanel";
 import { useAsyncCallbackState, useDispatch } from "../../../../hooks";
@@ -51,13 +55,14 @@ function Fullmektige({ redigerbart, finnOrganisasjonAdresse, finnPersonAdresse }
     behandlingstype,
   );
 
+  const radvalidering = useRadvalideringVedListeendring();
   const {
     control,
     watch,
     trigger,
     formState: { errors, isValid },
   } = useForm({
-    resolver: yupResolver(fullmektig_schema),
+    resolver: radvalidering.resolver(yupResolver(fullmektig_schema)),
     mode: "all",
     defaultValues: {
       fullmektige: [],
@@ -69,10 +74,13 @@ function Fullmektige({ redigerbart, finnOrganisasjonAdresse, finnPersonAdresse }
     update,
     remove,
     replace: resetFullmektige,
-  } = useFieldArray({
-    control,
-    name: "fullmektige",
-  }) as any;
+  } = useFeltlisteMedRadvalidering(
+    {
+      control,
+      name: "fullmektige",
+    },
+    radvalidering,
+  ) as any;
   const formValues = watch();
   const fullmektige = watch("fullmektige");
 

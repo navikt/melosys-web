@@ -1,6 +1,10 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FieldValue, useFieldArray, useForm } from "react-hook-form";
+import { FieldValue, useForm } from "react-hook-form";
+import {
+  useFeltlisteMedRadvalidering,
+  useRadvalideringVedListeendring,
+} from "../../../../../hooks/useRadvalideringVedListeendring";
 import { useSelector } from "react-redux";
 import { useDispatch } from "../../../../../hooks";
 
@@ -99,6 +103,7 @@ export function VurderingPerioder({ bekreft, tilbake, aktivtSteg, oppdaterStatus
   );
   const erDelvisOpphørValgt = useSelector(oppsummertfaktaSelectors.ErDelvisOpphørValgtSelector);
 
+  const radvalidering = useRadvalideringVedListeendring();
   const {
     control,
     watch,
@@ -106,7 +111,7 @@ export function VurderingPerioder({ bekreft, tilbake, aktivtSteg, oppdaterStatus
     formState: { isValid: formIsValid },
     trigger,
   } = useForm({
-    resolver: yupResolver(vurderingPerioderSchema),
+    resolver: radvalidering.resolver(yupResolver(vurderingPerioderSchema)),
     mode: "onChange",
     context: { soknadsperiode, soknadsland },
     defaultValues: {
@@ -119,10 +124,13 @@ export function VurderingPerioder({ bekreft, tilbake, aktivtSteg, oppdaterStatus
     remove,
     update,
     replace: resetMedlemskapsperioder,
-  } = useFieldArray({
-    control: control as any,
-    name: "medlemskapsperioder",
-  }) as any;
+  } = useFeltlisteMedRadvalidering(
+    {
+      control: control as any,
+      name: "medlemskapsperioder",
+    },
+    radvalidering,
+  ) as any;
   const formValues = watch();
 
   const aktivFeilmeldingType = finnAktivFeilmelding(
