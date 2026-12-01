@@ -1,64 +1,82 @@
-import { describe, it, expect, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
-import * as MKV from "@navikt/melosys-kodeverk";
-
-import { reduxForm } from "redux-form";
-import { VurderingArtikkel13_x_vedtak } from "./vurderingArtikkel13_x_vedtak";
+import MKV from "../../../../melosyskodeverk";
+import VurderingArtikkel13_x_vedtak from "./vurderingArtikkel13_x_vedtak";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
-import * as KV from "../../../../kodeverk";
 
-vi.mock("../../../featuretoggle", () => ({
-  useFeatureToggle: vi.fn(),
-}));
-
-describe("VurderingArtikkel13_x_Vedtak", () => {
-  const props = {
-    tilstand: {
-      overskrift: "Omfattet av norsk lovgivning, etter artikkel 13, nr 1, a",
+const lagState = (behandlingstype: string) => ({
+  behandlinger: {
+    data: {
+      behandlingID: 4,
+      redigerbart: true,
+      oppsummering: { behandlingstype: { kode: behandlingstype } },
     },
-    redigerbart: true,
-    behandlingID: 4,
-    lovvalgsperiode: {},
-    endreLovvalgsPeriode: vi.fn(),
-    tilbake: vi.fn(),
-    formIsValid: true,
-    formValues: {},
-    form: "form",
-    touchAll: vi.fn(),
-    handleSubmit: vi.fn(),
-    byggLovvalgsperioder: vi.fn(),
-    lagreLovvalgsperioder: vi.fn(),
-    kontrollerFerdigbehandling: vi.fn(),
-    // @ts-expect-error Property 'Koder' does not exist on type
-    behandlingstype: MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG,
-    harLandSomKreverSED: true,
-    soknadsperiode: { tom: "", fom: "" },
-    validerMottatteOpplysninger: vi.fn(),
-    fattVedtak: vi.fn(),
-    harFeilmeldinger: false,
-    mottatteOpplysningerStatus: "OK",
-  };
+  },
+  behandlingsresultat: { data: { begrunnelseKoder: [] } },
+  mottatteOpplysninger: { data: { data: { periode: { fom: "2027-01-01", tom: "2027-12-31" } } } },
+  lovvalgsperioder: { data: [{ fomDato: "2027-01-01", tomDato: "2027-12-31" }] },
+});
 
-  const WrappedVurderingArtikkel13_x_vedtak = reduxForm({ form: KV.Form.ARTIKKEL_13_X_VEDTAK })(
-    VurderingArtikkel13_x_vedtak as any,
-  ) as any;
+const fattKall = () =>
+  vi
+    .mocked(global.fetch)
+    .mock.calls.filter(([url]) => String(url).endsWith("/fatt"))
+    .map(([, init]) => JSON.parse(String(init?.body)));
 
-  it("kaller handleSubmit ved submit-event", () => {
-    const { container } = renderWithProviders(<WrappedVurderingArtikkel13_x_vedtak {...props} />);
-    fireEvent.submit(container.querySelector("form")!);
-    expect(props.handleSubmit).toHaveBeenCalledTimes(1);
+describe("VurderingArtikkel13_x_vedtak", () => {
+  let props: any;
+
+  const renderSkjema = (behandlingstype = MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG) =>
+    renderWithProviders(<VurderingArtikkel13_x_vedtak {...props} />, { preloadedState: lagState(behandlingstype) });
+  const fattVedtakKnapp = () => screen.getByRole("button", { name: "Fatt vedtak" });
+
+  beforeEach(() => {
+    global.fetch = vi.fn(() => {
+      const response = { ok: true, status: 204, json: () => Promise.resolve({}), clone: () => response };
+      return Promise.resolve(response);
+    }) as any;
+
+    props = {
+      tilstand: { overskrift: "Omfattet av norsk lovgivning etter artikkel 13 nr. 3" },
+      harFeilmeldinger: false,
+      tilbake: vi.fn(),
+      kontrollerFerdigbehandling: vi.fn().mockResolvedValue(undefined),
+      validerMottatteOpplysninger: vi.fn().mockResolvedValue(undefined),
+    };
   });
 
-  it("snapshot test", () => {
-    const { container } = renderWithProviders(<WrappedVurderingArtikkel13_x_vedtak {...props} />);
-    expect(container).toMatchSnapshot();
+  it("fatter vedtak med fritekst", async () => {
+    const user = userEvent.setup();
+    renderSkjema();
+
+    await user.type(screen.getByRole("textbox", { name: "Fritekst til begrunnelse" }), "Begrunnelse");
+    await waitFor(() => expect(fattVedtakKnapp()).toBeEnabled());
+    await user.click(fattVedtakKnapp());
+
+    await waitFor(() =>
+      expect(fattKall()).toEqual([
+        {
+          behandlingsresultatTypeKode: "FORELOEPIG_FASTSATT_LOVVALGSLAND",
+          fritekst: "Begrunnelse",
+          fritekstSed: null,
+          mottakerinstitusjoner: [],
+          vedtakstype: "FØRSTEGANGSVEDTAK",
+        },
+      ]),
+    );
   });
 
-  it("viser ikke lovvalgsperiode når den velges i periodesteget", () => {
-    renderWithProviders(<WrappedVurderingArtikkel13_x_vedtak {...props} visPeriode={false} />);
+  it("krever grunn for nytt vedtak ved ny vurdering", async () => {
+    const user = userEvent.setup();
+    renderSkjema(MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING);
 
-    expect(screen.queryByText("Lovvalgsperiode")).not.toBeInTheDocument();
-    expect(screen.queryByText("Lovvalget innvilges for en kortere periode")).not.toBeInTheDocument();
+    await waitFor(() => expect(fattVedtakKnapp()).toBeDisabled());
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /Oppgi grunn for nytt vedtak/ }),
+      MKV.Koder.begrunnelser.nyvurderingbakgrunner.NYE_OPPLYSNINGER,
+    );
+    await waitFor(() => expect(fattVedtakKnapp()).toBeEnabled());
   });
 });

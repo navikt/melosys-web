@@ -1,4 +1,4 @@
-import { ControllerRenderProps, UseFormStateReturn } from "react-hook-form";
+import { ControllerRenderProps, get, UseFormStateReturn } from "react-hook-form";
 
 export const extractMessage = (message: unknown): string | undefined => {
   if (typeof message === "string") return message;
@@ -21,5 +21,5 @@ export const getErrorMessage = (
     return extractMessage(formState.errors?.[arrayName]?.[index]?.[propertyName]?.message);
   }
 
-  return extractMessage(formState.errors?.[field.name]?.message);
+  return extractMessage((get(formState.errors, field.name) as { message?: unknown } | undefined)?.message);
 };

@@ -1,17 +1,13 @@
-import { useDispatch } from "react-redux";
 import { useEffect } from "react";
 import { konverterAvklartfaktaTilStegData, lagAvklartfakta } from "../../../../../felleskomponenter/stegvelger/index";
 import MKV from "../../../../../melosyskodeverk/index";
 import { BOOLSK_STRING } from "../../../../../constants";
-import { reset } from "redux-form";
-import * as KV from "../../../../../kodeverk/index";
 import PT from "prop-types";
 import * as MPT from "../../../../../proptypes/index";
 import * as Nav from "../../../../../navFrontend/index";
 
 function MarginaltArbeidCheckbox(props) {
   const { arbeidsland, avklartMarginaltArbeidILand = undefined, oppdaterData } = props;
-  const dispatch = useDispatch();
 
   useEffect(() => {
     if (avklartMarginaltArbeidILand) {
@@ -27,12 +23,6 @@ function MarginaltArbeidCheckbox(props) {
   const oppdaterDataOnCheck = () => {
     const verdi = erMarginaltArbeidIArbeidsland ? BOOLSK_STRING.USANN : BOOLSK_STRING.SANN;
     oppdaterData(lagAvklartfakta(MKV.Koder.avklartefaktatyper.MARGINALT_ARBEID, arbeidsland.kode, verdi));
-
-    /* Ved valg av marginale land(skal ikke ha SED), reinitialize former med mottakerinstitusjoner,
-    slik at mottakerinstitusjoner i vedtakssteget/utpekingssteg oppdateres.
-    Unngår at bruker må endre på radioknapp "Vurdering av vesentlig aktivitet i Norge" for å oppdatere de nevnte stegene. */
-    dispatch(reset(KV.Form.ARTIKKEL_13_X_VEDTAK));
-    dispatch(reset(KV.Form.ARTIKKEL_13_UTPEKLAND));
   };
 
   return (
