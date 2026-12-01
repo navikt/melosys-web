@@ -188,4 +188,75 @@ export class EosArbeidFlereLandPage {
     await this.verifiserKanVideresende(true);
     await this.videresendKnapp.click();
   }
+
+  /** Velgeren per land i «Utpek land» og vedtak etter artikkel 13 */
+  institusjonsvelger(land: string): Locator {
+    return this.aktivtSteg.getByRole("combobox", { name: `Velg institusjon i ${land} som skal motta SED` });
+  }
+
+  async velgInstitusjon(land: string, navn: string): Promise<void> {
+    await this.institusjonsvelger(land).selectOption({ label: navn });
+  }
+
+  async verifiserValgtInstitusjon(land: string, id: string): Promise<void> {
+    await expect(this.institusjonsvelger(land), `Feil valgt institusjon i ${land}`).toHaveValue(id);
+  }
+
+  async verifiserIngenInstitusjonsvelger(): Promise<void> {
+    await expect(
+      this.aktivtSteg.getByRole("combobox", { name: /som skal motta SED/ }),
+      "Institusjonsvelger skal ikke vises",
+    ).toHaveCount(0);
+  }
+
+  async verifiserKanFatteVedtak(kan: boolean): Promise<void> {
+    const knapp = this.aktivtSteg.getByRole("button", { name: "Fatt vedtak" });
+    if (kan) {
+      await expect(knapp, `"Fatt vedtak" er ikke aktiv`).toBeEnabled();
+    } else {
+      await expect(knapp, `"Fatt vedtak" skal ikke være aktiv`).toBeDisabled();
+    }
+  }
+
+  async skrivTekst(
+    felt: "Ytterligere informasjon til SED (valgfri)" | "Fritekst til orienteringsbrev",
+    tekst: string,
+  ): Promise<void> {
+    await this.aktivtSteg.getByRole("textbox", { name: felt }).fill(tekst);
+  }
+
+  /** Krysser av for kortere periode og setter datoene (dd.mm.åååå) */
+  async forkortPeriode(
+    valg: "Lovvalget innvilges for en kortere periode" | "Utpekingen gjelder for en kortere periode",
+    sluttdato: string,
+    startdato?: string,
+  ): Promise<void> {
+    await this.velgKorterePeriode(valg, true);
+    if (startdato) {
+      const start = this.aktivtSteg.getByRole("textbox", { name: "Startdato" });
+      await start.fill(startdato);
+      await start.press("Tab");
+    }
+    const felt = this.aktivtSteg.getByRole("textbox", { name: "Sluttdato" });
+    await felt.fill(sluttdato);
+    await felt.press("Tab");
+  }
+
+  async velgKorterePeriode(
+    valg: "Lovvalget innvilges for en kortere periode" | "Utpekingen gjelder for en kortere periode",
+    kortere: boolean,
+  ): Promise<void> {
+    await this.aktivtSteg.getByRole("checkbox", { name: valg }).setChecked(kortere);
+  }
+
+  async velgGrunnForNyttVedtak(grunn: string): Promise<void> {
+    await this.aktivtSteg.getByRole("combobox", { name: /Oppgi grunn for nytt vedtak/ }).selectOption({ label: grunn });
+  }
+
+  async kryssAvMarginaltArbeid(land: string): Promise<void> {
+    await this.aktivtSteg
+      .getByRole("group", { name: "Kryss av for land hvor det utføres marginalt arbeid (> 5%)" })
+      .getByRole("checkbox", { name: land })
+      .check();
+  }
 }

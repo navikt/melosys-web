@@ -1,5 +1,6 @@
 import { ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import * as Utils from "../../utils";
 
@@ -34,6 +35,20 @@ describe("Datovelger", () => {
     fireEvent.change(datePicker, { target: { value: "21.03.2024 " } });
 
     expect(dato).toEqual(Utils.dato.norskStringTilDate("21.03.2024"));
+  });
+
+  it("sender ikke skjemaet ved Enter", async () => {
+    const onSubmit = vi.fn((event) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Datovelger {...props} />
+        <button type="submit">Send</button>
+      </form>,
+    );
+
+    await userEvent.type(screen.getByRole("textbox"), "{Enter}");
+
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("viser riktige verdier dersom datovelger er disabled", () => {

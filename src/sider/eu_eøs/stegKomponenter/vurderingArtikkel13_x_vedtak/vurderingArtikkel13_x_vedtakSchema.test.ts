@@ -39,29 +39,14 @@ describe("vurderingArtikkel13_x_vedtakSchema", () => {
       schema,
       {
         forkortLovvalgsperiode: false,
-        vedtakstype: null,
         vedtakstypebegrunnelse: null,
         vedtaksbrevFritekst: null,
         fritekstSed: null,
-        mottakerinstitusjoner: [],
+        mottakerinstitusjoner: {},
       },
       { behandlingstype: "FØRSTEGANGSBEHANDLING" },
     );
     expect(errors).toEqual([]);
-  });
-
-  it("should require vedtakstype for NY_VURDERING", async () => {
-    const errors = await getErrors(
-      schema,
-      {
-        forkortLovvalgsperiode: false,
-        vedtakstype: undefined,
-        vedtakstypebegrunnelse: "Begrunnelse",
-        mottakerinstitusjoner: [],
-      },
-      { behandlingstype: "NY_VURDERING" },
-    );
-    expect(errors.some((e) => e.includes("Velg en vedtakstype"))).toBe(true);
   });
 
   it("should reject vedtaksbrevFritekst over 4000 chars", async () => {
@@ -70,7 +55,7 @@ describe("vurderingArtikkel13_x_vedtakSchema", () => {
       {
         forkortLovvalgsperiode: false,
         vedtaksbrevFritekst: "a".repeat(4001),
-        mottakerinstitusjoner: [],
+        mottakerinstitusjoner: {},
       },
       { behandlingstype: "FØRSTEGANGSBEHANDLING" },
     );
@@ -82,10 +67,25 @@ describe("vurderingArtikkel13_x_vedtakSchema", () => {
       schema,
       {
         forkortLovvalgsperiode: false,
-        mottakerinstitusjoner: [{ kreverMottakerinstitusjon: true, id: undefined }],
+        mottakerinstitusjoner: { SE: { kreverMottakerinstitusjon: true, id: undefined } },
       },
       { behandlingstype: "FØRSTEGANGSBEHANDLING" },
     );
     expect(errors.some((e) => e.includes("institusjon kreves"))).toBe(true);
+  });
+
+  it("should accept a chosen mottakerinstitusjon", async () => {
+    const errors = await getErrors(
+      schema,
+      {
+        forkortLovvalgsperiode: false,
+        mottakerinstitusjoner: {
+          SE: { kreverMottakerinstitusjon: true, id: "SE:1" },
+          DK: { kreverMottakerinstitusjon: false, id: "" },
+        },
+      },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
+    );
+    expect(errors).toEqual([]);
   });
 });

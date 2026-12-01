@@ -18,10 +18,9 @@ const getErrors = async (schema: any, values: any, context?: any): Promise<strin
 
 const baseValid = {
   forkortUtpekingsperiode: false,
-  kreverMottakerinstitusjon: false,
   fritekstSed: null,
   fritekstOrienteringsbrev: null,
-  mottakerinstitusjoner: [],
+  mottakerinstitusjoner: {},
 };
 
 describe("vurderingArtikkel13UtpekLandSchema", () => {
@@ -59,5 +58,13 @@ describe("vurderingArtikkel13UtpekLandSchema", () => {
       fritekstOrienteringsbrev: "a".repeat(500),
     });
     expect(errors).toEqual([]);
+  });
+
+  it("skal kreve mottakerinstitusjon for land som har institusjoner", async () => {
+    const errors = await getErrors(schema, {
+      ...baseValid,
+      mottakerinstitusjoner: { SE: { kreverMottakerinstitusjon: true, id: "" } },
+    });
+    expect(errors).toContain("Mottakerinstitusjon kreves");
   });
 });

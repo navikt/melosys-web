@@ -9,6 +9,7 @@ import FellesInputFnrDnrOrgnrSaksnr from "./fellesInputFnrDnrOrgnrSaksnr";
 import LandVelger from "./landVelger";
 import Textarea from "./textarea";
 import Mottakerinstitusjonvelger from "./mottakerinstitusjonvelger";
+import PeriodeForkorter from "./periodeForkorter";
 
 export {
   Datovelger,
@@ -22,4 +23,5 @@ export {
   LandVelger,
   Textarea,
   Mottakerinstitusjonvelger,
+  PeriodeForkorter,
 };
