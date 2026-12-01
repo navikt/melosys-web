@@ -1,6 +1,10 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FieldValue, useFieldArray, useForm } from "react-hook-form";
+import { FieldValue, useForm } from "react-hook-form";
+import {
+  useFeltlisteMedRadvalidering,
+  useRadvalideringVedListeendring,
+} from "../../../hooks/useRadvalideringVedListeendring";
 import { useSelector } from "react-redux";
 import * as Mui from "../../../felleskomponenter/ui";
 import * as Nav from "../../../navFrontend";
@@ -97,13 +101,14 @@ export function VurderingTrygdeavgift({ bekreft, tilbake, aktivtSteg, oppdaterSt
   const erNyVurderingEllerManglendeInnbetaling =
     behandlingstype === NY_VURDERING || behandlingstype === MANGLENDE_INNBETALING_TRYGDEAVGIFT;
 
+  const radvalidering = useRadvalideringVedListeendring();
   const {
     control,
     watch,
     formState: { isValid: formIsValid, isValidating },
     trigger,
   } = useForm({
-    resolver: yupResolver(vurderingTrygdeavgiftSchema),
+    resolver: radvalidering.resolver(yupResolver(vurderingTrygdeavgiftSchema)),
     context: { medlemskapsperiode: innvilgetMedlemskapsperiode, medlemskapsTypeErPliktig, erÅpenSluttDato },
     mode: "onChange",
     defaultValues: {
@@ -116,14 +121,14 @@ export function VurderingTrygdeavgift({ bekreft, tilbake, aktivtSteg, oppdaterSt
     append: skattAppend,
     remove: skattRemove,
     replace: resetSkatteforholdsperioder,
-  } = useFieldArray({ control: control as any, name: "skatteforholdsperioder" }) as any;
+  } = useFeltlisteMedRadvalidering({ control: control as any, name: "skatteforholdsperioder" }, radvalidering) as any;
   const {
     fields: inntektFields,
     append: inntektAppend,
     remove: inntektRemove,
     update: inntektUpdate,
     replace: resetInntektskilder,
-  } = useFieldArray({ control: control as any, name: "inntektskilder" }) as any;
+  } = useFeltlisteMedRadvalidering({ control: control as any, name: "inntektskilder" }, radvalidering) as any;
   const formValues = watch();
 
   const trygdeavgiftErIkkeTom = !Utils._isEmpty(lagretTrygdeavgift?.trygdeavgiftsperioder);
