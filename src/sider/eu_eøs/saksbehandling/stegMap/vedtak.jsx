@@ -9,6 +9,7 @@ import { VurderingVedtak11_3_og_13_3a } from "../../stegKomponenter/vurderingVed
 import { erStorbritanniaKonvBestemmelse } from "../../../../melosyskodeverk/utils";
 import { VurderingYrkesaktivitetTyper } from "../../../../kodeverk/koder";
 import { erNorskLovvalgFlyt, harPeriodeOgTrygdeavgiftSteg } from "../norskLovvalgFlyt";
+import { skalVisePeriodeOgTrygdeavgiftForArtikkel12 } from "./artikkel12Flyt";
 
 class Vedtak extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -161,7 +162,8 @@ class Vedtak extends Steg {
         erArtikkel11_4,
         pdfDokumenter,
         harFeilmeldinger: _propsLight.harFeilmeldinger,
-        visPeriode: !harPeriodeOgTrygdeavgiftSteg(_propsLight),
+        visPeriode:
+          !harPeriodeOgTrygdeavgiftSteg(_propsLight) && !skalVisePeriodeOgTrygdeavgiftForArtikkel12(_propsLight),
       };
     };
     this.beregnRelevantUI = () => ({});

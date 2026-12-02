@@ -136,6 +136,74 @@ describe("VurderingPeriode", () => {
       });
     });
 
+    describe("ved utsending etter artikkel 12", () => {
+      const { FO_883_2004_ART12_1 } = MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004;
+      const { FO_883_2004_ART11_5 } = MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004;
+      const term = (liste: any[], kode: string) => liste.find((b: any) => b.kode === kode).term;
+      const renderArtikkel12 = (tilleggBestemmelse: string | null = null) =>
+        renderWithProviders(<VurderingPeriode {...props} låsLovvalgsbestemmelse />, {
+          preloadedState: {
+            ...initialReduxState,
+            lovvalgsperioder: {
+              ...initialReduxState.lovvalgsperioder,
+              data: [
+                {
+                  ...initialReduxState.lovvalgsperioder.data[0],
+                  lovvalgsbestemmelse: FO_883_2004_ART12_1,
+                  tilleggBestemmelse,
+                },
+              ],
+            },
+          },
+        });
+
+      it("viser bestemmelsen som tekst, og lar perioden kunne forkortes", () => {
+        renderArtikkel12();
+
+        expect(screen.getByTestId("lovvalgsbestemmelse")).toHaveTextContent(
+          term(MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004, FO_883_2004_ART12_1),
+        );
+        expect(screen.queryAllByRole("radio")).toHaveLength(0);
+        expect(screen.queryByTestId("tilleggsbestemmelse")).not.toBeInTheDocument();
+        expect(
+          screen.getByRole("checkbox", { name: "Lovvalget innvilges for en kortere periode" }),
+        ).toBeInTheDocument();
+        const skrevneTyper = props.oppdaterData.mock.calls.map(([data]: any) => data?.type);
+        expect(skrevneTyper).not.toContain("lovvalgsbestemmelse");
+      });
+
+      it("viser bestemmelse etter Storbritannia-konvensjonen som tekst", () => {
+        const { KONV_EFTA_STORBRITANNIA_ART14_1 } =
+          MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia;
+        renderWithProviders(<VurderingPeriode {...props} låsLovvalgsbestemmelse />, {
+          preloadedState: {
+            ...initialReduxState,
+            lovvalgsperioder: {
+              ...initialReduxState.lovvalgsperioder,
+              data: [
+                { ...initialReduxState.lovvalgsperioder.data[0], lovvalgsbestemmelse: KONV_EFTA_STORBRITANNIA_ART14_1 },
+              ],
+            },
+          },
+        });
+
+        expect(screen.getByTestId("lovvalgsbestemmelse")).toHaveTextContent(
+          term(
+            MKV.KTObjects.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia,
+            KONV_EFTA_STORBRITANNIA_ART14_1,
+          ),
+        );
+      });
+
+      it("viser tilleggsbestemmelsen", () => {
+        renderArtikkel12(FO_883_2004_ART11_5);
+
+        expect(screen.getByTestId("tilleggsbestemmelse")).toHaveTextContent(
+          term(MKV.KTObjects.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004, FO_883_2004_ART11_5),
+        );
+      });
+    });
+
     it("viser ART11_3A og ART13_3A, og lagrer ART11_3A uten tilleggsbestemmelse, når de er valgbare", async () => {
       props.valgbareLovvalgsbestemmelser = LOVVALGSBESTEMMELSER_NORSK_LOVVALG;
       renderWithProviders(<VurderingPeriode {...props} />, {

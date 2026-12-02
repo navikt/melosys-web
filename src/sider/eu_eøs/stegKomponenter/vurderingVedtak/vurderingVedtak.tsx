@@ -142,6 +142,8 @@ type VurderingVedtakProps = PropsFromRedux & {
   harFeilmeldinger: boolean;
   aktivtSteg?: boolean;
   validerMottatteOpplysninger: () => Promise<void>;
+  /** Usann når lovvalgsbestemmelse og -periode vises i periodesteget. */
+  visPeriode?: boolean;
 };
 
 function VurderingVedtak({
@@ -157,6 +159,7 @@ function VurderingVedtak({
   validerMottatteOpplysninger,
   lovvalgsperiode,
   erArtikkel11_4,
+  visPeriode = true,
 }: VurderingVedtakProps & InjectedFormProps<FormValuesProps, VurderingVedtakProps>) {
   const dispatch = useDispatch();
   const [vedtakPending, setVedtakPending] = useState(false);
@@ -295,28 +298,30 @@ function VurderingVedtak({
         Omfattet av norsk trygdelovgivning
       </Nav.Heading>
       <div>
-        <Nav.Row>
-          <Nav.Column xs="4">
-            <Nav.BodyLong weight="semibold" size="small">
-              Lovvalgsperiode
-            </Nav.BodyLong>
-            <EnkeltDato dato={fomDato} />
-            &nbsp;-&nbsp;
-            <EnkeltDato dato={tomDato} />
-          </Nav.Column>
-          <Nav.Column xs="4">
-            <Nav.BodyLong weight="semibold" size="small">
-              Lovvalgsbestemmelse
-            </Nav.BodyLong>
-            {lovvalgsbestemmelseKT?.term}
-          </Nav.Column>
-          <Nav.Column xs="4">
-            <Nav.BodyLong weight="semibold" size="small">
-              Tilleggsbestemmelse
-            </Nav.BodyLong>
-            {tilleggBestemmelseKT?.term}
-          </Nav.Column>
-        </Nav.Row>
+        {visPeriode && (
+          <Nav.Row>
+            <Nav.Column xs="4">
+              <Nav.BodyLong weight="semibold" size="small">
+                Lovvalgsperiode
+              </Nav.BodyLong>
+              <EnkeltDato dato={fomDato} />
+              &nbsp;-&nbsp;
+              <EnkeltDato dato={tomDato} />
+            </Nav.Column>
+            <Nav.Column xs="4">
+              <Nav.BodyLong weight="semibold" size="small">
+                Lovvalgsbestemmelse
+              </Nav.BodyLong>
+              {lovvalgsbestemmelseKT?.term}
+            </Nav.Column>
+            <Nav.Column xs="4">
+              <Nav.BodyLong weight="semibold" size="small">
+                Tilleggsbestemmelse
+              </Nav.BodyLong>
+              {tilleggBestemmelseKT?.term}
+            </Nav.Column>
+          </Nav.Row>
+        )}
         {erNyVurdering && <Skjema.Vedtakstype className="vedtaksType" redigerbart={redigerbart} />}
         <Nav.Row className="fritekst">
           <Nav.Column xs="7">

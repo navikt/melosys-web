@@ -1,0 +1,45 @@
+{
+  "tom": {
+    "trygdeavgiftsperioder": [],
+    "trygdeavgiftsgrunnlag": {
+      "skatteforholdsperioder": [],
+      "inntektskilder": []
+    },
+    "beregningsforklaringer": []
+  },
+  "beregnet": {
+    "trygdeavgiftsperioder": [
+      {
+        "fom": "2026-08-01",
+        "tom": "2026-08-15",
+        "trygdedekning": "FULL_DEKNING_EOSFO",
+        "inntektskildetype": "ARBEIDSINNTEKT",
+        "avgiftssats": 7.6,
+        "avgiftPerMd": 3800,
+        "beregningsregel": "ORDINÆR",
+        "harSammenslåtteInntektskilder": false,
+        "avgiftsdel": null
+      }
+    ],
+    "trygdeavgiftsgrunnlag": {
+      "skatteforholdsperioder": [
+        {
+          "fomDato": "2026-08-01",
+          "tomDato": "2026-08-15",
+          "skatteplikttype": "IKKE_SKATTEPLIKTIG"
+        }
+      ],
+      "inntektskilder": [
+        {
+          "type": "ARBEIDSINNTEKT",
+          "arbeidsgiversavgiftBetales": false,
+          "avgiftspliktigInntekt": 50000,
+          "fomDato": "2026-08-01",
+          "tomDato": "2026-08-15",
+          "erMaanedsbelop": true
+        }
+      ]
+    },
+    "beregningsforklaringer": []
+  }
+}

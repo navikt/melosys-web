@@ -31,10 +31,11 @@ const finnOppfyltVilkar = (alleLovvalgsVilkar: Vilkaar[]): string | undefined =>
 const byggLovvalgsperiodeUtsending = (stegState: PerioderStegState, reduxState: RootState): Lovvalgsperiode[] => {
   const søknadsperiode = mottatteOpplysningerSelectors.PeriodeSelector(reduxState);
   const medlemskapsperiodeID = lovvalgsperioderSelectors.MedlemskapsperiodeIDSelector(reduxState);
+  // Perioden settes bare i periodesteget, som artikkel 12 har når trygdeavgift skal forskuddsfaktureres.
   return [
     {
-      fomDato: søknadsperiode.fom,
-      tomDato: søknadsperiode.tom,
+      fomDato: stegState.lovvalgsperiode?.fomDato || søknadsperiode.fom,
+      tomDato: stegState.lovvalgsperiode?.tomDato || søknadsperiode.tom,
       lovvalgsbestemmelse: stegState.lovvalgsbestemmelse,
       medlemskapsperiodeID,
       tilleggBestemmelse: stegState.tilleggbestemmelse,
