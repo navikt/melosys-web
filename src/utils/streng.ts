@@ -100,8 +100,10 @@ export function harStrengInnhold(streng?: string | null): boolean {
   return !!streng && streng.replace("<p></p>", "").replace("<p><br></p>", "").trim() !== "";
 }
 
+const textEncoder = new TextEncoder();
+
 export function antallBytes(streng?: string | null): number {
-  return new TextEncoder().encode(streng ?? "").length;
+  return textEncoder.encode(streng ?? "").length;
 }
 
 export function maxLengthForBytegrense(streng: string | null | undefined, maksBytes: number): number {

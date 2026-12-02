@@ -25,6 +25,7 @@ import LabelMedHjelpetekst from "../../../felleskomponenter/labelMedHjelpetekst"
 import { NY_VURDERING_BAKGRUNN_HJELPETEKST } from "../../ikkeYrkesaktiv/stegKomponenter/vurderingVedtak/tekster";
 
 import VurderingAvslagArtikkel12Og16Schema from "./vurderingAvslag12_x_og_16Schema";
+import { VEDTAKSBREV_FRITEKST_MAKS_BYTES } from "./vedtaksbrevFritekstSchema";
 import { VurderingYrkesaktivitetTyper } from "../../../kodeverk/koder";
 import { avklartefaktaSelectors } from "../../../ducks/avklartefakta";
 
@@ -242,7 +243,7 @@ function VurderingAvslag12_x_og_16({
             name="vedtaksbrevFritekst"
             label="Fritekst til begrunnelse"
             readOnly={!redigerbart}
-            maxLength={4000}
+            maxLength={Utils.streng.maxLengthForBytegrense(vedtaksbrevFritekst, VEDTAKSBREV_FRITEKST_MAKS_BYTES)}
             control={control}
           />
         </Nav.Column>

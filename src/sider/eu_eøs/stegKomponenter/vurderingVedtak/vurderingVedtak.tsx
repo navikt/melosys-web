@@ -23,7 +23,8 @@ import Dokumentliste, {
 } from "../../../../felleskomponenter/dokumentliste";
 import Mottakerinstitusjonvelger from "../../../../felleskomponenter/mottakerinstitusjonvelger";
 import { lagYupToReduxformErrorMapper } from "../../../../yup";
-import VurderingVedtakSchema, { VEDTAKSBREV_FRITEKST_MAKS_BYTES } from "./vurderingVedtakSchema";
+import VurderingVedtakSchema from "./vurderingVedtakSchema";
+import { VEDTAKSBREV_FRITEKST_MAKS_BYTES } from "../vedtaksbrevFritekstSchema";
 import "./vurderingVedtak.less";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 import * as Api from "../../../../services/api";
