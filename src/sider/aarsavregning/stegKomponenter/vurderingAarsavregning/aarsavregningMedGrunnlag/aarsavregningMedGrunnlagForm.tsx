@@ -1,7 +1,11 @@
 /* eslint-disable max-lines */
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FieldValue, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { FieldValue, useForm, useWatch } from "react-hook-form";
+import {
+  useFeltlisteMedRadvalidering,
+  useRadvalideringVedListeendring,
+} from "../../../../../hooks/useRadvalideringVedListeendring";
 import { useSelector } from "react-redux";
 import { behandlingerSelectors } from "../../../../../ducks/behandlinger";
 import { behandlingsresultatSelectors } from "../../../../../ducks/behandlingsresultat";
@@ -130,6 +134,7 @@ export function AarsavregningMedGrunnlagForm({ initiellData, bekreft, oppdaterSt
     sisteGjeldendeAvgiftspliktigperioder !== undefined &&
     Utils._isEmpty(sisteGjeldendeAvgiftspliktigperioder) &&
     initiellData.aarsavregningResponse?.tidligereTrygdeavgiftsGrunnlagsopplysninger !== undefined;
+  const radvalidering = useRadvalideringVedListeendring();
   const {
     control,
     watch,
@@ -138,7 +143,7 @@ export function AarsavregningMedGrunnlagForm({ initiellData, bekreft, oppdaterSt
     getValues,
     setValue,
   } = useForm({
-    resolver: yupResolver(aarsavregningMedGrunnlagSchema),
+    resolver: radvalidering.resolver(yupResolver(aarsavregningMedGrunnlagSchema)),
     context: {
       avgiftspliktigperiode: initialAvgiftspliktigperiode,
       medlemskapsTypeErPliktig: medlemskapstypeErPliktig,
@@ -152,20 +157,20 @@ export function AarsavregningMedGrunnlagForm({ initiellData, bekreft, oppdaterSt
     fields: skattFields,
     append: skattAppend,
     remove: skattRemove,
-  } = useFieldArray({ control, name: "skatteforholdsperioder" });
+  } = useFeltlisteMedRadvalidering({ control, name: "skatteforholdsperioder" }, radvalidering);
 
   const {
     fields: inntektFields,
     append: inntektAppend,
     remove: inntektRemove,
     update: inntektUpdate,
-  } = useFieldArray({ control, name: "inntektskilder" });
+  } = useFeltlisteMedRadvalidering({ control, name: "inntektskilder" }, radvalidering);
 
   const {
     fields: medlemskapsperioderFields,
     append: medlemskapsperioderAppend,
     remove: medlemskapsperioderRemove,
-  } = useFieldArray({ control, name: "avgiftspliktigperioder" });
+  } = useFeltlisteMedRadvalidering({ control, name: "avgiftspliktigperioder" }, radvalidering);
 
   const formValues = watch();
   const skatteforholdsperioder = watch("skatteforholdsperioder");

@@ -1,7 +1,11 @@
 /* eslint-disable max-lines */
 import { yupResolver } from "@hookform/resolvers/yup";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FieldValue, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { FieldValue, useForm, useWatch } from "react-hook-form";
+import {
+  useFeltlisteMedRadvalidering,
+  useRadvalideringVedListeendring,
+} from "../../../../../hooks/useRadvalideringVedListeendring";
 import { useSelector } from "react-redux";
 import { behandlingerSelectors } from "../../../../../ducks/behandlinger";
 import { behandlingsresultatSelectors } from "../../../../../ducks/behandlingsresultat";
@@ -128,6 +132,7 @@ export function AarsavregningUtenEllerDeltGrunnlagForm({
 
   const dispatch = useDispatch();
 
+  const radvalidering = useRadvalideringVedListeendring();
   const {
     control,
     watch,
@@ -136,7 +141,7 @@ export function AarsavregningUtenEllerDeltGrunnlagForm({
     getValues,
     formState: { isValid: formIsValid, errors },
   } = useForm({
-    resolver: yupResolver(aarsavregningUtenEllerDeltGrunnlagSchema),
+    resolver: radvalidering.resolver(yupResolver(aarsavregningUtenEllerDeltGrunnlagSchema)),
     context: {
       aar: initiellData.valgtÅr,
       harInnbetaltTrygdeavgift,
@@ -149,20 +154,20 @@ export function AarsavregningUtenEllerDeltGrunnlagForm({
     fields: medlemskapsperioderFields,
     append: medlemskapsperioderAppend,
     remove: medlemskapsperioderRemove,
-  } = useFieldArray({ control, name: "avgiftspliktigperioder" });
+  } = useFeltlisteMedRadvalidering({ control, name: "avgiftspliktigperioder" }, radvalidering);
 
   const {
     fields: skattFields,
     append: skattAppend,
     remove: skattRemove,
-  } = useFieldArray({ control, name: "skatteforholdsperioder" });
+  } = useFeltlisteMedRadvalidering({ control, name: "skatteforholdsperioder" }, radvalidering);
 
   const {
     fields: inntektFields,
     append: inntektAppend,
     remove: inntektRemove,
     update: inntektUpdate,
-  } = useFieldArray({ control, name: "inntektskilder" });
+  } = useFeltlisteMedRadvalidering({ control, name: "inntektskilder" }, radvalidering);
 
   const formValues = watch();
   const bestemmelse = useWatch({ control, name: "bestemmelse" });
