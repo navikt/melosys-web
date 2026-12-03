@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import type { ValidationError } from "yup";
+import { DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN } from "../../../../kodeverk/feilmeldinger";
 
 const getErrors = async (schema: any, values: any, context?: any): Promise<string[]> => {
   try {
@@ -81,5 +82,31 @@ describe("vurderingVedtakSchema (eu_eøs)", () => {
       { behandlingstype: "FØRSTEGANGSBEHANDLING" },
     );
     expect(errors.some((e) => e.includes("4000 tegn"))).toBe(true);
+  });
+
+  it("should reject vedtaksbrevFritekst over 4000 bytes even when under 4000 chars", async () => {
+    const errors = await getErrors(
+      schema,
+      {
+        kreverMottakerinstitusjon: false,
+        vedtaksbrevFritekst: "ø".repeat(2001),
+        fritekstSed: null,
+      },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
+    );
+    expect(errors).toContain(DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN);
+  });
+
+  it("should accept vedtaksbrevFritekst of exactly 4000 bytes", async () => {
+    const errors = await getErrors(
+      schema,
+      {
+        kreverMottakerinstitusjon: false,
+        vedtaksbrevFritekst: "ø".repeat(2000),
+        fritekstSed: null,
+      },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
+    );
+    expect(errors).toEqual([]);
   });
 });

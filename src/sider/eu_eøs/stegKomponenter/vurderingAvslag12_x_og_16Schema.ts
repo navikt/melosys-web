@@ -1,7 +1,7 @@
 import { object, string } from "yup";
 
 import MKV from "../../../melosyskodeverk";
-import { DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN } from "../../../kodeverk/feilmeldinger";
+import { vedtaksbrevFritekstSchema } from "./vedtaksbrevFritekstSchema";
 
 const OPPGI_BEGRUNNELSE = { melding: "Oppgi begrunnelse" };
 
@@ -12,7 +12,7 @@ const avslag_artikkel_12_og_16 = object().shape({
       is: (behandlingstype: string) => behandlingstype === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING,
       then: (schema) => schema.required(OPPGI_BEGRUNNELSE),
     }),
-  vedtaksbrevFritekst: string().nullable().max(4000, DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN),
+  vedtaksbrevFritekst: vedtaksbrevFritekstSchema,
 });
 
 export default avslag_artikkel_12_og_16;

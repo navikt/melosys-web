@@ -24,6 +24,7 @@ import Dokumentliste, {
 import Mottakerinstitusjonvelger from "../../../../felleskomponenter/mottakerinstitusjonvelger";
 import { lagYupToReduxformErrorMapper } from "../../../../yup";
 import VurderingVedtakSchema from "./vurderingVedtakSchema";
+import { VEDTAKSBREV_FRITEKST_MAKS_BYTES } from "../vedtaksbrevFritekstSchema";
 import "./vurderingVedtak.less";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 import * as Api from "../../../../services/api";
@@ -328,7 +329,10 @@ function VurderingVedtak({
             <Skjema.Textarea
               feltNavn="vedtaksbrevFritekst"
               label="Fritekstfelt til begrunnelse"
-              maxLength={4000}
+              maxLength={Utils.streng.maxLengthForBytegrense(
+                formValues?.vedtaksbrevFritekst,
+                VEDTAKSBREV_FRITEKST_MAKS_BYTES,
+              )}
               readOnly={!redigerbart}
             />
           </Nav.Column>

@@ -99,3 +99,14 @@ export function harStrengInnhold(streng?: string | null): boolean {
   // htmlEditor har defaultverdi <p></p> når feltet er tomt.
   return !!streng && streng.replace("<p></p>", "").replace("<p><br></p>", "").trim() !== "";
 }
+
+const textEncoder = new TextEncoder();
+
+export function antallBytes(streng?: string | null): number {
+  return textEncoder.encode(streng ?? "").length;
+}
+
+export function maxLengthForBytegrense(streng: string | null | undefined, maksBytes: number): number {
+  const bytesUtoverAntallTegn = antallBytes(streng) - (streng?.length ?? 0);
+  return maksBytes - bytesUtoverAntallTegn;
+}
