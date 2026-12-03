@@ -11,6 +11,9 @@ import { mockGraphql, svarJson } from "./mockUtils";
  *
  * `legacyInnsyn` gir en avsluttet behandling, endret før FLYT_PRODUKSJON_DATO_EØS_11_3_B, der brukeren er
  * informert til `informertLand`. Da vises vedtakssteget med den gamle komponenten i innsynsmodus.
+ *
+ * `art11_3B` gir lovvalg etter art. 11.3 b i stedet for 11.3 a/11.5. `nyVurdering` gjør behandlingen til en
+ * ny vurdering. `institusjoner` overstyrer institusjonene i Sverige.
  */
 
 export interface LagretKall {
@@ -28,14 +31,18 @@ export interface EuEosArbeidTjenestepersonEllerFlyMock {
 }
 
 export const MOTTAKERINSTITUSJON_SVERIGE = { id: "SE:FK", navn: "Försäkringskassan", landkode: "SE" };
+export const MOTTAKERINSTITUSJON_SVERIGE_2 = { id: "SE:PM", navn: "Pensionsmyndigheten", landkode: "SE" };
 
 interface Valg {
   legacyInnsyn?: { informertLand: string };
+  art11_3B?: boolean;
+  nyVurdering?: boolean;
+  institusjoner?: (typeof MOTTAKERINSTITUSJON_SVERIGE)[];
 }
 
 export async function mockEuEosArbeidTjenestepersonEllerFly(
   page: Page,
-  { legacyInnsyn }: Valg = {},
+  { legacyInnsyn, art11_3B, nyVurdering, institusjoner = [MOTTAKERINSTITUSJON_SVERIGE] }: Valg = {},
 ): Promise<EuEosArbeidTjenestepersonEllerFlyMock> {
   const { saksnummer, behandlingID, graphql } = fixture;
   const get: Record<string, unknown> = structuredClone(fixture.get);
@@ -66,6 +73,16 @@ export async function mockEuEosArbeidTjenestepersonEllerFly(
       },
     ];
   }
+  if (art11_3B) {
+    const [periode] = get[`/api/lovvalgsperioder/${behandlingID}`] as Record<string, unknown>[];
+    periode.lovvalgsbestemmelse = "FO_883_2004_ART11_3B";
+    periode.tilleggBestemmelse = null;
+  }
+  if (nyVurdering) {
+    (
+      get[`/api/behandlinger/${behandlingID}`] as { oppsummering: { behandlingstype: unknown } }
+    ).oppsummering.behandlingstype = { kode: "NY_VURDERING", term: "Ny vurdering" };
+  }
   get["/api/oppgaver/oversikt"] = { journalforing: [], saksbehandling: [] };
 
   const speiles = [
@@ -90,7 +107,7 @@ export async function mockEuEosArbeidTjenestepersonEllerFly(
 
       if (method === "GET" && pathname === "/api/eessi/mottakerinstitusjoner/LA_BUC_05") {
         const landkoder = url.searchParams.getAll("landkoder");
-        return svarJson(route, landkoder.includes("SE") ? [MOTTAKERINSTITUSJON_SVERIGE] : []);
+        return svarJson(route, landkoder.includes("SE") ? institusjoner : []);
       }
 
       if (method === "GET" && pathname in get) {
