@@ -38,6 +38,14 @@ const Perioder = () => {
       ))}
       {errors.perioder?.root && <span>{errors.perioder.root.message}</span>}
       <button onClick={() => append({ fom: "" })}>Legg til</button>
+      <button
+        onClick={async () => {
+          append({ fom: "" });
+          await trigger("perioder");
+        }}
+      >
+        Legg til og valider
+      </button>
       <button onClick={() => remove(0)}>Fjern første</button>
     </>
   );
@@ -54,6 +62,15 @@ describe("useFeltlisteMedRadvalidering", () => {
     await act(async () => {
       await triggerAlle();
     });
+    expect(screen.getByText("Må fylles ut")).toBeDefined();
+  });
+
+  it("beholder radfeil når lista valideres i samme handler som listeendringen", async () => {
+    render(<Perioder />);
+
+    await act(async () => screen.getByText("Legg til og valider").click());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
     expect(screen.getByText("Må fylles ut")).toBeDefined();
   });
 

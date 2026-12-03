@@ -37,6 +37,13 @@ const lagRadvalidering = () => {
       ): Resolver<TFieldValues, TContext, TTransformedValues> =>
       async (values, context, options) => {
         const navn = options.names?.length === 1 ? options.names[0] : undefined;
+        // En validering som dekker lista før effekten har kjørt (f.eks. trigger i samme handler) er eksplisitt,
+        // og da skal effektens validering publiseres som vanlig.
+        for (const liste of ventendeListeendringer) {
+          if (options.names?.some((n) => n === liste || n.startsWith(`${liste}.`) || n.startsWith(`${liste}[`))) {
+            ventendeListeendringer.delete(liste);
+          }
+        }
         const erListeendring = navn !== undefined && listerUnderValidering.delete(navn);
         const resultat = await resolver(values, context, options);
         if (!erListeendring || !control) return resultat;
@@ -48,11 +55,9 @@ const lagRadvalidering = () => {
         set(errors, navn, eksisterende);
         return { ...resultat, errors } as typeof resultat;
       },
-    kobleTil: (nyControl: Control<any, any, any> | undefined) => {
-      control = nyControl;
-    },
     merkListeendring: (navn: string) => ventendeListeendringer.add(navn),
-    startValidering: (navn: string) => {
+    startValidering: (navn: string, nyControl: Control<any, any, any>) => {
+      control = nyControl;
       if (ventendeListeendringer.delete(navn)) listerUnderValidering.add(navn);
     },
     avsluttValidering: (navn: string) => listerUnderValidering.delete(navn),
@@ -80,11 +85,10 @@ export const useFeltlisteMedRadvalidering = <
   radvalidering: Radvalidering,
 ): UseFieldArrayReturn<TFieldValues, TFieldArrayName, TKeyName> => {
   const { name } = props;
-  radvalidering.kobleTil(props.control as unknown as Control);
 
   // Effektene kjører i rekkefølge, og rammer inn effekten i useFieldArray som validerer etter listeendringen.
   useEffect(() => {
-    radvalidering.startValidering(name);
+    radvalidering.startValidering(name, props.control as unknown as Control);
   });
   const feltliste = useFieldArray(props);
   useEffect(() => {
