@@ -23,12 +23,19 @@ export class EosArbeidTjenestepersonEllerFlyPage extends EosArbeidFlereLandPage 
     return new SingleSelectComponent(this.page, this.landSomSkalInformeresCombobox);
   }
 
+  /** Spørsmålet heter «… informeres?» ved art. 11.5 og «… informeres med SED A010?» ved art. 11.3 b */
   async velgInformerUtenlandskTrygdemyndighet(valg: "Ja" | "Nei"): Promise<void> {
     const radio = this.vedtakssteg
-      .getByRole("radiogroup", { name: "Skal utenlandsk trygdemyndighet informeres?" })
+      .getByRole("radiogroup", { name: /^Skal utenlandsk trygdemyndighet informeres/ })
       .getByRole("radio", { name: valg, exact: true });
     await radio.check();
     await expect(radio, `"${valg}" ble ikke valgt`).toBeChecked();
+  }
+
+  async sendOrienteringsbrevTilArbeidsgiver(send: boolean): Promise<void> {
+    await this.vedtakssteg
+      .getByRole("checkbox", { name: "Send orienteringsbrev til arbeidsgiver/virksomhet" })
+      .setChecked(send);
   }
 
   async verifiserLåstLandSomSkalInformeres(land: string): Promise<void> {

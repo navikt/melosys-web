@@ -27,14 +27,13 @@ const getErrors = async (schema: any, values: any, context?: any): Promise<strin
 };
 
 const baseValid = {
-  vedtakstype: null,
   vedtakstypebegrunnelse: null,
   vedtaksbrevFritekst: undefined,
   fritekstSed: undefined,
   kreverMottakerinstitusjon: false,
   mottakerinstitusjon: undefined,
   informerUtenlandskTrygdemyndighet: false,
-  mottakerinstitusjoner: [],
+  mottakerinstitusjoner: {},
 };
 
 describe("vurderingArbeidTjenestepersonEllerFlyVedtakSchema", () => {
@@ -50,19 +49,10 @@ describe("vurderingArbeidTjenestepersonEllerFlyVedtakSchema", () => {
     expect(errors).toEqual([]);
   });
 
-  it("should require vedtakstype for NY_VURDERING", async () => {
-    const errors = await getErrors(
-      schema,
-      { ...baseValid, vedtakstype: undefined },
-      { behandlingstype: "NY_VURDERING" },
-    );
-    expect(errors.some((e) => e.includes("Velg en vedtakstype"))).toBe(true);
-  });
-
   it("should require vedtakstypebegrunnelse for NY_VURDERING", async () => {
     const errors = await getErrors(
       schema,
-      { ...baseValid, vedtakstype: "AVSLAG", vedtakstypebegrunnelse: undefined },
+      { ...baseValid, vedtakstypebegrunnelse: undefined },
       { behandlingstype: "NY_VURDERING" },
     );
     expect(errors.some((e) => e.includes("Oppgi begrunnelse"))).toBe(true);
@@ -77,22 +67,40 @@ describe("vurderingArbeidTjenestepersonEllerFlyVedtakSchema", () => {
     expect(errors.some((e) => e.includes("Mottakerinstitusjon kreves"))).toBe(true);
   });
 
-  it("should require informerUtenlandskTrygdemyndighet", async () => {
+  it("should require informerUtenlandskTrygdemyndighet for art. 11.5", async () => {
     const errors = await getErrors(
       schema,
-      { ...baseValid, informerUtenlandskTrygdemyndighet: undefined },
-      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
+      { ...baseValid, informerUtenlandskTrygdemyndighet: null },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING", erArt11_5: true },
     );
     expect(errors.some((e) => e.includes("utenlandsk trygdemyndighet"))).toBe(true);
   });
 
-  it("should require mottakerLand when informerUtenlandskTrygdemyndighet is true", async () => {
+  it("should require mottakerLand when informerUtenlandskTrygdemyndighet is true for art. 11.5", async () => {
     const errors = await getErrors(
       schema,
       { ...baseValid, informerUtenlandskTrygdemyndighet: true, mottakerLand: undefined },
-      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING", erArt11_5: true },
     );
     expect(errors.some((e) => e.includes("Velg land"))).toBe(true);
+  });
+
+  it("should not require informer choice or mottakerLand when not art. 11.5", async () => {
+    const errors = await getErrors(
+      schema,
+      { ...baseValid, informerUtenlandskTrygdemyndighet: true, mottakerLand: undefined },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING", erArt11_5: false },
+    );
+    expect(errors).toEqual([]);
+  });
+
+  it("should require institusjon per land when the land has institusjoner", async () => {
+    const errors = await getErrors(
+      schema,
+      { ...baseValid, mottakerinstitusjoner: { SE: { kreverMottakerinstitusjon: true, id: "" } } },
+      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
+    );
+    expect(errors.some((e) => e.includes("Mottakerinstitusjon kreves"))).toBe(true);
   });
 
   it("should reject vedtaksbrevFritekst over 4000 chars", async () => {

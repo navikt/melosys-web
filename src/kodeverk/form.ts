@@ -101,4 +101,3 @@ export interface RegistreringPanelerFormData {
   oppgittAdressePoststed: string;
   oppgittAdresseLand: string;
 }
-export const ARBEID_TJENESTEPERSON_ELLER_FLY_VEDTAK = "arbeid_tjenesteperson_eller_fly_vedtak";
