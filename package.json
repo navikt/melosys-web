@@ -26,7 +26,7 @@
     "@tanstack/react-query-devtools": "^5.108.4",
     "classnames": "^2.2.6",
     "eessi-kodeverk": "1.4.3",
-    "graphql": "^16.15.0",
+    "graphql": "^17.1.0",
     "graphql-tag": "^2.12.7",
     "lodash": "^4.18.0",
     "moment": "^2.31.0",
