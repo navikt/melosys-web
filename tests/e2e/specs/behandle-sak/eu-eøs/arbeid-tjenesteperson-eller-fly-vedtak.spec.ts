@@ -112,6 +112,26 @@ test.describe("EU/EØS Offentlig tjenesteperson/flyvende personell - vedtak", ()
     });
   });
 
+  test("skal sende tom institusjonsliste når landet ikke har institusjoner", async ({ page }) => {
+    await åpne(page, { institusjoner: [] });
+    const { behandlingID } = mock;
+
+    await behandlingPage.gåTilSteg("Vedtak");
+    await behandlingPage.verifiserStegTittel(STEG.VEDTAK);
+    await behandlingPage.velgInformerUtenlandskTrygdemyndighet("Ja");
+    await behandlingPage.landSomSkalInformeres.velgMedAutocomplete(SVERIGE, "Sveri");
+    await behandlingPage.fattVedtak();
+
+    expect(sisteKall(mock, "POST", `/api/saksflyt/vedtak/${behandlingID}/fatt`)?.body).toEqual({
+      behandlingsresultatTypeKode: "FASTSATT_LOVVALGSLAND",
+      fritekst: null,
+      fritekstSed: "",
+      kopiTilArbeidsgiver: true,
+      mottakerinstitusjoner: [],
+      vedtakstype: "FØRSTEGANGSVEDTAK",
+    });
+  });
+
   test("skal kreve institusjon når landet har flere", async ({ page }) => {
     await åpne(page, { institusjoner: [MOTTAKERINSTITUSJON_SVERIGE, MOTTAKERINSTITUSJON_SVERIGE_2] });
     const { behandlingID } = mock;

@@ -239,7 +239,9 @@ function VurderingArbeidTjenestepersonEllerFlyVedtak({
 
   const lagMottakerinstitusjoner = (verdier: FieldValues) => {
     if (erArt11_5) {
-      return verdier.informerUtenlandskTrygdemyndighet && verdier.mottakerLand ? [verdier.mottakerinstitusjon] : [];
+      return verdier.informerUtenlandskTrygdemyndighet && verdier.mottakerinstitusjon
+        ? [verdier.mottakerinstitusjon]
+        : [];
     }
     if (erArt11_3B) {
       if (!verdier.informerUtenlandskTrygdemyndighet) return null;
