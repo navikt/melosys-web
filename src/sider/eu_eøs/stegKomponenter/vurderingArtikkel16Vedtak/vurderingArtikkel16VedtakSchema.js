@@ -6,7 +6,6 @@ import { DU_KAN_IKKE_SKRIVE_MER_ENN_4000_TEGN } from "../../../../kodeverk/feilm
 
 import MKV from "../../../../melosyskodeverk";
 
-const VELG_EN_VEDTAKSTYPE = { melding: "Velg en vedtakstype" };
 const OPPGI_BEGRUNNELSE = { melding: "Oppgi begrunnelse" };
 
 const { TIDLIGERE_ENN_OPPRINNELIG_FOM, SENERE_ENN_OPPRINNELIG_TOM, TIDLIGERE_ENN_FOM, SENERE_ENN_TOM, MAA_FYLLES_UT } =
@@ -51,12 +50,6 @@ const erEtterFomTest = {
 };
 
 const artikkel16_vedtak = object().shape({
-  vedtakstype: string()
-    .nullable()
-    .when("$behandlingstype", {
-      is: (behandlingstype) => behandlingstype === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING,
-      then: (schema) => schema.required(VELG_EN_VEDTAKSTYPE),
-    }),
   vedtakstypebegrunnelse: string()
     .nullable()
     .when("$behandlingstype", {

@@ -6,8 +6,7 @@ import MKV from "../../../../melosyskodeverk";
 
 import { VurderingArtikkel16Vedtak } from "./vurderingArtikkel16Vedtak";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
-import { reduxForm } from "redux-form";
-import * as KV from "../../../../kodeverk";
+import { STATUS } from "../../../../services";
 
 vi.mock("../../../featuretoggle", () => ({
   useFeatureToggle: vi.fn(),
@@ -40,6 +39,14 @@ vi.mock("../../../../ducks/kontroll", async (importOriginal) => {
   };
 });
 
+vi.mock("../../../../ducks/lovvalgsperioder", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../../../ducks/lovvalgsperioder")>();
+  return {
+    ...original,
+    lovvalgsperioderOperations: { ...original.lovvalgsperioderOperations, hent: () => ({ type: "TEST_HENT" }) },
+  };
+});
+
 vi.mock("../../../../ducks/vedtak", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../../../ducks/vedtak")>();
   return { ...original, vedtakOperations: { ...original.vedtakOperations, fatt: mocks.fatt } };
@@ -47,62 +54,70 @@ vi.mock("../../../../ducks/vedtak", async (importOriginal) => {
 
 describe("VurderingArtikkel16Vedtak", () => {
   let props: any;
+  let anmodningsperiodeSvarType: string | null;
+  let behandlingstype: string;
+
+  const periode = { fomDato: "2031-01-01", tomDato: "2031-12-31" };
+
+  const lagState = (ekstra: object = {}) => ({
+    behandlinger: { data: { behandlingID: 1, oppsummering: { behandlingstype: { kode: behandlingstype } } } },
+    behandlingsresultat: { data: { begrunnelseKoder: [], begrunnelseFritekst: "Test" } },
+    anmodningsperioder: { data: [periode] },
+    lovvalgsperioder: { data: [periode] },
+    anmodningsperiodesvar: {
+      status: STATUS.OK,
+      data: {
+        anmodningsperiodeSvarType,
+        endretPeriode: { fom: periode.fomDato, tom: periode.tomDato },
+        begrunnelseFritekst: "fritekst",
+      },
+    },
+    ...ekstra,
+  });
+
+  const renderVedtak = (ekstraProps: object = {}, ekstraState: object = {}) =>
+    renderWithProviders(<VurderingArtikkel16Vedtak {...props} {...ekstraProps} />, {
+      preloadedState: lagState(ekstraState),
+    });
 
   beforeEach(() => {
     mocks.harValgtNorskArbeidsgiver = false;
     mocks.kontrollerFerdigbehandling.mockClear();
     mocks.fatt.mockClear();
+    anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE;
+    behandlingstype = MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG;
     props = {
-      anmodningsperiodesvar: {
-        anmodningsperiodeSvarType: MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE,
-        endretPeriode: { fom: "datofom", tom: "datotom" },
-        begrunnelseFritekst: "fritekst",
-      },
-      behandlingID: 1,
       tilbake: vi.fn(),
       redigerbart: true,
-      formIsValid: true,
-      behandlingstype: MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG,
-      touch: vi.fn(),
-      formValues: {
-        vedtakstypebegrunnelse: MKV.Koder.begrunnelser.nyvurderingbakgrunner.FEIL_I_BEHANDLING,
-        vedtakstype: MKV.Koder.vedtakstyper.KORRIGERINGSVEDTAK,
-        vedtaksbrevFritekst: "Test",
-      },
       validerMottatteOpplysninger: vi.fn().mockImplementation(() => Promise.resolve()),
-      fattVedtak: vi.fn(),
       harFeilmeldinger: false,
-      mottatteOpplysningerStatus: "OK",
-      anmodningsperiode: {},
     };
   });
 
-  const WrappedArtikkel16Vedtak = reduxForm({ form: KV.Form.ARTIKKEL_16_1_VEDTAK })(VurderingArtikkel16Vedtak as any);
-
   it("viser innvilgelse-komponent ved innvilgelse", () => {
-    props.anmodningsperiodesvar.anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.INNVILGELSE;
-    renderWithProviders(<WrappedArtikkel16Vedtak {...props} />);
+    anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.INNVILGELSE;
+    renderVedtak();
     const innvilgelseTekst = "Omfattet av norsk trygdelovgivning";
     expect(screen.getByText(innvilgelseTekst)).toBeInTheDocument();
   });
 
   it('viser "delvis innvilgelse"-komponent ved delvis innvilgelse', () => {
-    props.anmodningsperiodesvar.anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE;
-    renderWithProviders(<WrappedArtikkel16Vedtak {...props} />);
+    anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE;
+    renderVedtak();
     const delvisInnvilgelseTekst = "Delvis innvilgelse";
     expect(screen.getByText(delvisInnvilgelseTekst)).toBeInTheDocument();
   });
 
   it("viser avslag-komponent ved avslag", () => {
-    props.anmodningsperiodesvar.anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.AVSLAG;
-    renderWithProviders(<WrappedArtikkel16Vedtak {...props} />);
+    anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.AVSLAG;
+    renderVedtak();
     const avslagTekst = "Avslag";
     expect(screen.getByText(avslagTekst)).toBeInTheDocument();
   });
 
   it("viser feilmelding og hindrer vedtak når svar på anmodningen mangler", () => {
-    props.anmodningsperiodesvar.anmodningsperiodeSvarType = null;
-    renderWithProviders(<WrappedArtikkel16Vedtak {...props} />);
+    anmodningsperiodeSvarType = null;
+    renderVedtak();
 
     expect(
       screen.getByText("Det mangler svar på anmodningen. Vedtak kan ikke fattes før svaret er registrert."),
@@ -116,31 +131,25 @@ describe("VurderingArtikkel16Vedtak", () => {
 
     beforeEach(() => {
       mocks.harValgtNorskArbeidsgiver = true;
-      props.anmodningsperiodesvar.anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.INNVILGELSE;
-      props.behandlingstype = MKV.Koder.behandlinger.behandlingstyper.FØRSTEGANG;
-      props.formValues = { ...props.formValues, vedtakstype: undefined, kopiTilArbeidsgiver: true };
-      props.initialValues = { kopiTilArbeidsgiver: true };
+      anmodningsperiodeSvarType = MKV.Koder.anmodningsperiodesvartyper.INNVILGELSE;
     });
 
-    it("viser avkrysset valg når norsk arbeidsgiver er valgt", () => {
-      renderWithProviders(<WrappedArtikkel16Vedtak {...props} />);
+    it("viser valget uten avkrysning når norsk arbeidsgiver er valgt", () => {
+      renderVedtak();
 
-      expect(screen.getByRole("checkbox", { name: label })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: label })).not.toBeChecked();
     });
 
     it("viser ikke valget uten norsk arbeidsgiver", () => {
       mocks.harValgtNorskArbeidsgiver = false;
 
-      renderWithProviders(<WrappedArtikkel16Vedtak {...props} />);
+      renderVedtak();
 
       expect(screen.queryByRole("checkbox", { name: label })).not.toBeInTheDocument();
     });
 
     it("ignorerer kontroll av opphørt arbeidsgiver og sender ikke kopi når valget er fjernet", async () => {
-      props.formValues = { ...props.formValues, kopiTilArbeidsgiver: false };
-      props.initialValues = { kopiTilArbeidsgiver: false };
-
-      renderWithProviders(<WrappedArtikkel16Vedtak {...props} aktivtSteg />, { preloadedState });
+      renderVedtak({ aktivtSteg: true }, preloadedState);
 
       await waitFor(() =>
         expect(mocks.kontrollerFerdigbehandling).toHaveBeenCalledWith(
@@ -162,7 +171,7 @@ describe("VurderingArtikkel16Vedtak", () => {
   });
 
   it("snapshot test", () => {
-    const { container } = renderWithProviders(<WrappedArtikkel16Vedtak {...props} />);
+    const { container } = renderVedtak();
     expect(container).toMatchSnapshot();
   });
 });

@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
-import { connect, ConnectedProps, useSelector } from "react-redux";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
+import { FieldValues, useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { KTObject } from "@navikt/melosys-kodeverk";
 import { useDispatch } from "../../../../hooks";
-import { getFormValues, InjectedFormProps, isValid, reduxForm } from "redux-form";
 import MKV from "../../../../melosyskodeverk";
 import * as Nav from "../../../../navFrontend";
 import * as KV from "../../../../kodeverk";
-import * as Skjema from "../../../../felleskomponenter/skjema";
+import * as Forms from "../../../../felleskomponenter/forms";
 import * as Mui from "../../../../felleskomponenter/ui";
 import * as Utils from "../../../../utils";
+import LabelMedHjelpetekst from "../../../../felleskomponenter/labelMedHjelpetekst";
+import { NY_VURDERING_BAKGRUNN_HJELPETEKST } from "../../../ikkeYrkesaktiv/stegKomponenter/vurderingVedtak/tekster";
 import { behandlingerSelectors } from "../../../../ducks/behandlinger";
 import { behandlingsresultatSelectors } from "../../../../ducks/behandlingsresultat";
 import { anmodningsperiodesvarSelectors } from "../../../../ducks/anmodningsperiodesvar";
@@ -15,15 +19,11 @@ import { anmodningsperioderSelectors } from "../../../../ducks/anmodningsperiode
 import { lovvalgsperioderOperations, lovvalgsperioderSelectors } from "../../../../ducks/lovvalgsperioder";
 import { vedtakOperations } from "../../../../ducks/vedtak";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
-import { lagYupToReduxformErrorMapper } from "../../../../yup";
 import VurderingArtikkel16VedtakSchema from "./vurderingArtikkel16VedtakSchema";
 import "./vurderingArtikkel16Vedtak.less";
 import Innvilgelse from "./komponenter/innvilgelse";
 import DelvisInnvilgelse from "./komponenter/delvisInnvilgelse";
 import { Avslag } from "./komponenter/avslag";
-import { AnmodningsperiodesvarResDto } from "../../../../services/modules/anmodningsperioder/svar/svar";
-import { Anmodningsperiode } from "../../../../services/modules/anmodningsperioder";
-import { RootState } from "AppTypes";
 import { erLovvalgsperiodeForkortet, hentLovvalgsperiode } from "./komponenter/utils";
 import { kontrollOperations } from "../../../../ducks/kontroll";
 import { flytSelectors } from "../../../../ducks/flyt";
@@ -42,72 +42,76 @@ export interface FormValuesProps {
   kopiTilArbeidsgiver: boolean;
 }
 
-const mapStateToProps = (state: RootState) => {
-  const forkortLovvalgsperiode = erLovvalgsperiodeForkortet(state);
-  return {
-    behandlingstype: behandlingerSelectors.BehandlingstypeKodeSelector(state),
-    behandlingstema: behandlingerSelectors.BehandlingstemaKodeSelector(state),
-    lovvalgsperioder: lovvalgsperioderSelectors.LovvalgsperioderSelector(state),
-    anmodningsperiode: anmodningsperioderSelectors.AnmodningsperiodeSelector(state),
-    anmodningsperiodesvar: anmodningsperiodesvarSelectors.AnmodningsperiodesvarSelector(state),
-    formValues: getFormValues(KV.Form.ARTIKKEL_16_1_VEDTAK)(state) as FormValuesProps,
-    initialValues: {
-      forkortLovvalgsperiode,
-      fomDato: forkortLovvalgsperiode
-        ? Utils.dato.formatterDatoTilNorsk(lovvalgsperioderSelectors.FomDatoSelector(state))
-        : "",
-      tomDato: forkortLovvalgsperiode
-        ? Utils.dato.formatterDatoTilNorsk(lovvalgsperioderSelectors.TomDatoSelector(state))
-        : "",
-      vedtakstypebegrunnelse: behandlingsresultatSelectors.BegrunnelseKoderSelector(state)[0],
-      vedtakstype: behandlingsresultatSelectors.VedtakstypeSelector(state),
-      vedtaksbrevFritekst: behandlingsresultatSelectors.BegrunnelseFritekstSelector(state),
-      kopiTilArbeidsgiver: false,
-    },
-  };
-};
-
-const connector = connect(mapStateToProps);
-
-type PropsFromRedux = ConnectedProps<typeof connector>;
-
-type VurderingArtikkel16VedtakProps = PropsFromRedux & {
-  anmodningsperiodesvar: AnmodningsperiodesvarResDto;
-  anmodningsperiode: Anmodningsperiode;
-  behandlingstype: string;
-  behandlingstema: string;
-  formValues: FormValuesProps;
+interface VurderingArtikkel16VedtakProps {
   tilbake: () => void;
   redigerbart: boolean;
   harFeilmeldinger: boolean;
   aktivtSteg: boolean | undefined;
   validerMottatteOpplysninger: () => Promise<void>;
-};
+}
 
 export function VurderingArtikkel16Vedtak({
   redigerbart,
-  anmodningsperiode,
-  anmodningsperiodesvar,
-  formValues,
-  behandlingstype,
-  behandlingstema,
-  touch,
   tilbake,
   harFeilmeldinger,
   aktivtSteg = false,
   validerMottatteOpplysninger,
-}: VurderingArtikkel16VedtakProps & InjectedFormProps<FormValuesProps, VurderingArtikkel16VedtakProps>) {
+}: VurderingArtikkel16VedtakProps) {
   const dispatch = useDispatch();
   const [vedtakPending, setVedtakPending] = useState(false);
-  let oppdaterFørKontroll = true;
+  const oppdaterFørKontroll = useRef(true);
 
   const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector);
+  const behandlingstype = useSelector(behandlingerSelectors.BehandlingstypeKodeSelector);
+  const behandlingstema = useSelector(behandlingerSelectors.BehandlingstemaKodeSelector);
+  const anmodningsperiode = useSelector(anmodningsperioderSelectors.AnmodningsperiodeSelector);
+  const anmodningsperiodesvar = useSelector(anmodningsperiodesvarSelectors.AnmodningsperiodesvarSelector);
   const mottatteOpplysningerStatus = useSelector(
     mottatteOpplysningerSelectors.MottatteOpplysningerStatusSelector,
   ) as string;
   const harValgtNorskArbeidsgiver = useSelector(flytSelectors.HarValgtNorskArbeidsgiverSelector);
-  const formIsValid = useSelector(isValid(KV.Form.ARTIKKEL_16_1_VEDTAK));
   const lovvalgsbestemmelse = useSelector(lovvalgsperioderSelectors.LovvalgBestemmelseSelector);
+  const forkortLovvalgsperiode = useSelector(erLovvalgsperiodeForkortet);
+  const lovvalgsperiodeFom = useSelector(lovvalgsperioderSelectors.FomDatoSelector);
+  const lovvalgsperiodeTom = useSelector(lovvalgsperioderSelectors.TomDatoSelector);
+  const vedtakstypebegrunnelse = useSelector(behandlingsresultatSelectors.BegrunnelseKoderSelector)[0];
+  const vedtakstype = useSelector(behandlingsresultatSelectors.VedtakstypeSelector);
+  const vedtaksbrevFritekst = useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector);
+
+  const gjeldendePeriode = hentLovvalgsperiode(anmodningsperiodesvar, anmodningsperiode);
+
+  // Lovvalgsperioden hentes på nytt når svaret på anmodningen endres. Felt brukeren har endret, beholdes.
+  const values = useMemo<FormValuesProps>(
+    () => ({
+      forkortLovvalgsperiode,
+      fomDato: forkortLovvalgsperiode ? Utils.dato.formatterDatoTilNorsk(lovvalgsperiodeFom) : "",
+      tomDato: forkortLovvalgsperiode ? Utils.dato.formatterDatoTilNorsk(lovvalgsperiodeTom) : "",
+      vedtakstypebegrunnelse,
+      vedtakstype,
+      vedtaksbrevFritekst,
+      kopiTilArbeidsgiver: false,
+    }),
+    [
+      forkortLovvalgsperiode,
+      lovvalgsperiodeFom,
+      lovvalgsperiodeTom,
+      vedtakstypebegrunnelse,
+      vedtakstype,
+      vedtaksbrevFritekst,
+    ],
+  );
+  const { control, watch, getValues, handleSubmit, trigger, formState } = useForm<FieldValues>({
+    context: {
+      behandlingstype,
+      lovvalgsperiode: gjeldendePeriode,
+    },
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(VurderingArtikkel16VedtakSchema),
+    mode: "onChange",
+    values,
+    resetOptions: { keepDirtyValues: true },
+  });
+  const formValues = watch() as FormValuesProps;
+  const formIsValid = formState.isValid;
 
   const endreLovvalgsperiode = (fomdato?: string | null, tomdato?: string | null) =>
     dispatch(lovvalgsperioderOperations.endreLovvalgsPeriode(fomdato ?? "", tomdato ?? undefined));
@@ -119,55 +123,45 @@ export function VurderingArtikkel16Vedtak({
     dispatch(lovvalgsperioderOperations.hent(behandlingID));
   }, [anmodningsperiodesvar]);
 
-  async function kontroller(data: {
-    aktivtSteg: boolean;
-    mottatteOpplysningerStatus: string;
-    formIsValid: boolean;
-    formValues: FormValuesProps;
-  }) {
+  async function kontroller(data: { aktivtSteg: boolean; mottatteOpplysningerStatus: string; formIsValid: boolean }) {
     if (redigerbart && data.mottatteOpplysningerStatus === "OK" && data.aktivtSteg && data.formIsValid) {
       setVedtakPending(true);
       const request = {
         behandlingID,
-        vedtakstype: data.formValues.vedtakstype || FØRSTEGANGSVEDTAK,
+        vedtakstype: getValues("vedtakstype") || FØRSTEGANGSVEDTAK,
         behandlingsresultattype: FASTSATT_LOVVALGSLAND,
-        kontrollerSomSkalIgnoreres: data.formValues.kopiTilArbeidsgiver
+        kontrollerSomSkalIgnoreres: getValues("kopiTilArbeidsgiver")
           ? []
           : [MKV.Koder.begrunnelser.kontroll_begrunnelser.OPPHØRT_ARBEIDSGIVER],
-        skalRegisteropplysningerOppdateres: oppdaterFørKontroll,
+        skalRegisteropplysningerOppdateres: oppdaterFørKontroll.current,
       };
-      oppdaterFørKontroll = false;
+      oppdaterFørKontroll.current = false;
       await dispatch(kontrollOperations.kontrollerFerdigbehandling(request));
       setVedtakPending(false);
     }
   }
 
   const debouncedKontrollerBehandling = useCallback(Utils._debounce(kontroller, 500), []);
+  const kontrollerBehandling = () =>
+    debouncedKontrollerBehandling({ aktivtSteg, mottatteOpplysningerStatus, formIsValid });
 
   useEffect(() => {
-    debouncedKontrollerBehandling({ aktivtSteg, formValues, mottatteOpplysningerStatus, formIsValid });
+    kontrollerBehandling();
     return () => debouncedKontrollerBehandling.cancel();
-  }, [aktivtSteg, formIsValid, mottatteOpplysningerStatus, formValues?.kopiTilArbeidsgiver]);
+  }, [aktivtSteg, formIsValid, mottatteOpplysningerStatus]);
 
-  const validerForm = () => {
-    touch("vedtakstype");
-    touch("vedtakstypebegrunnelse");
-    touch("fomDato");
-    touch("tomDato");
-    return formIsValid;
-  };
-
-  const forkortLovvalgsperiode = () =>
+  const lagreForkortetLovvalgsperiode = (verdier: FormValuesProps) =>
     endreLovvalgsperiode(
-      Utils.dato.formatterDatoTilISO(formValues.fomDato),
-      Utils.dato.formatterDatoTilISO(formValues.tomDato),
+      Utils.dato.formatterDatoTilISO(verdier.fomDato),
+      Utils.dato.formatterDatoTilISO(verdier.tomDato),
     );
 
   const vedKlikkForhandsvis = async () => {
-    if (!validerForm()) return false;
+    if (!(await trigger())) return false;
 
-    if (formValues.forkortLovvalgsperiode) {
-      await forkortLovvalgsperiode();
+    const verdier = getValues() as FormValuesProps;
+    if (verdier.forkortLovvalgsperiode) {
+      await lagreForkortetLovvalgsperiode(verdier);
     }
 
     await dispatch(lovvalgsperioderOperations.lagre());
@@ -175,13 +169,12 @@ export function VurderingArtikkel16Vedtak({
     return true;
   };
 
-  const vedKlikk = async () => {
+  const fattVedtak = async (data: FieldValues) => {
     debouncedKontrollerBehandling.cancel?.();
+    const verdier = data as FormValuesProps;
 
-    if (!validerForm()) return;
-
-    if (formValues.forkortLovvalgsperiode) {
-      await forkortLovvalgsperiode();
+    if (verdier.forkortLovvalgsperiode) {
+      await lagreForkortetLovvalgsperiode(verdier);
     }
 
     setVedtakPending(true);
@@ -190,13 +183,13 @@ export function VurderingArtikkel16Vedtak({
       .then(() => {
         const request = {
           behandlingsresultatTypeKode: FASTSATT_LOVVALGSLAND,
-          fritekst: formValues.vedtaksbrevFritekst,
-          begrunnelseFritekst: formValues.vedtaksbrevFritekst,
+          fritekst: verdier.vedtaksbrevFritekst,
+          begrunnelseFritekst: verdier.vedtaksbrevFritekst,
           fritekstSed: null,
-          kopiTilArbeidsgiver: formValues.kopiTilArbeidsgiver,
+          kopiTilArbeidsgiver: verdier.kopiTilArbeidsgiver,
           mottakerinstitusjoner: null,
-          vedtakstype: formValues.vedtakstype || FØRSTEGANGSVEDTAK,
-          nyVurderingBakgrunn: formValues.vedtakstypebegrunnelse,
+          vedtakstype: verdier.vedtakstype || FØRSTEGANGSVEDTAK,
+          nyVurderingBakgrunn: verdier.vedtakstypebegrunnelse,
         };
         dispatch(vedtakOperations.fatt(behandlingID, request)).then((res) => {
           if (res.data?.data?.error) {
@@ -209,19 +202,15 @@ export function VurderingArtikkel16Vedtak({
 
   const { anmodningsperiodeSvarType } = anmodningsperiodesvar;
 
-  const renderFritekstFelt = useCallback(
-    () => (
-      <Skjema.Textarea
-        feltNavn="vedtaksbrevFritekst"
-        label="Fritekstfelt til begrunnelse"
-        readOnly={!redigerbart}
-        maxLength={4000}
-      />
-    ),
-    [formValues?.vedtaksbrevFritekst, redigerbart],
+  const renderFritekstFelt = () => (
+    <Forms.Textarea
+      name="vedtaksbrevFritekst"
+      control={control}
+      label="Fritekstfelt til begrunnelse"
+      readOnly={!redigerbart}
+      maxLength={4000}
+    />
   );
-
-  if (!formValues) return null;
 
   const erStorbrittaniaArt181Bestemmelse =
     lovvalgsbestemmelse ===
@@ -233,11 +222,15 @@ export function VurderingArtikkel16Vedtak({
     redigerbart && visOrienteringsbrevArbeidsgiver ? (
       <Nav.Row>
         <Nav.Column xs="7">
-          <Skjema.Checkbox feltNavn="kopiTilArbeidsgiver" label="Send orienteringsbrev til arbeidsgiver/virksomhet" />
+          <Forms.Checkbox
+            name="kopiTilArbeidsgiver"
+            control={control}
+            label="Send orienteringsbrev til arbeidsgiver/virksomhet"
+            onChange={kontrollerBehandling}
+          />
         </Nav.Column>
       </Nav.Row>
     ) : null;
-  const gjeldendePeriode = hentLovvalgsperiode(anmodningsperiodesvar, anmodningsperiode);
   const gjenopprettUforkortetPeriode = () => endreLovvalgsperiode(gjeldendePeriode.fom, gjeldendePeriode.tom);
   const erUtsendt =
     MKV.Koder.behandlinger.behandlingstema.UTSENDT_ARBEIDSTAKER === behandlingstema ||
@@ -264,6 +257,7 @@ export function VurderingArtikkel16Vedtak({
             visOrienteringsbrevArbeidsgiver={skalSendeOrienteringsbrevArbeidsgiver}
             renderKopiTilArbeidsgiverFelt={renderKopiTilArbeidsgiverFelt}
             onPeriodeForkorterUncheck={gjenopprettUforkortetPeriode}
+            control={control}
             formValues={formValues}
             vedKlikkForhandsvis={vedKlikkForhandsvis}
             stegErGyldig={stegErGyldig}
@@ -282,6 +276,7 @@ export function VurderingArtikkel16Vedtak({
             visOrienteringsbrevArbeidsgiver={skalSendeOrienteringsbrevArbeidsgiver}
             renderKopiTilArbeidsgiverFelt={renderKopiTilArbeidsgiverFelt}
             onPeriodeForkorterUncheck={gjenopprettUforkortetPeriode}
+            control={control}
             formValues={formValues}
             vedKlikkForhandsvis={vedKlikkForhandsvis}
             stegErGyldig={stegErGyldig}
@@ -320,7 +315,29 @@ export function VurderingArtikkel16Vedtak({
       {vedtakInnhold}
       <Nav.Row>
         <Nav.Column xs="7">
-          {erNyVurdering && <Skjema.Vedtakstype redigerbart={redigerbart} className="vedtakstype" />}
+          {erNyVurdering && (
+            <Nav.Row className="vedtakstype">
+              <Nav.Column xs="7">
+                <Forms.Select
+                  label={
+                    <LabelMedHjelpetekst
+                      label="Oppgi grunn for nytt vedtak (Obligatorisk)"
+                      hjelpetekst={NY_VURDERING_BAKGRUNN_HJELPETEKST}
+                    />
+                  }
+                  name="vedtakstypebegrunnelse"
+                  readOnly={!redigerbart}
+                  control={control}
+                >
+                  {MKV.KTObjects.begrunnelser.nyvurderingbakgrunner?.map((bakgrunn: KTObject) => (
+                    <option key={bakgrunn.kode} value={bakgrunn.kode}>
+                      {bakgrunn.term}
+                    </option>
+                  ))}
+                </Forms.Select>
+              </Nav.Column>
+            </Nav.Row>
+          )}
           {erNyVurdering && redigerbart && (
             <Nav.Alert variant="info">{KV.Koder.AlertstripeTekst.NY_VURDERING_MEDL_TEKST}</Nav.Alert>
           )}
@@ -328,7 +345,7 @@ export function VurderingArtikkel16Vedtak({
             bekreftKnappProps={{
               loading: vedtakPending,
               disabled: !stegErGyldig,
-              onClick: vedKlikk,
+              onClick: handleSubmit(fattVedtak),
             }}
             bekreftTekst="Fatt vedtak"
             tilbakeKnappProps={{
@@ -342,19 +359,4 @@ export function VurderingArtikkel16Vedtak({
   );
 }
 
-const VurderingArtikkel16VedtakForm = reduxForm<FormValuesProps, VurderingArtikkel16VedtakProps>({
-  form: KV.Form.ARTIKKEL_16_1_VEDTAK,
-  enableReinitialize: true,
-  destroyOnUnmount: true,
-  keepDirtyOnReinitialize: true,
-  updateUnregisteredFields: true,
-  validate: (values, props) =>
-    lagYupToReduxformErrorMapper(VurderingArtikkel16VedtakSchema, {
-      context: {
-        behandlingstype: props.behandlingstype,
-        lovvalgsperiode: hentLovvalgsperiode(props.anmodningsperiodesvar, props.anmodningsperiode),
-      },
-    })(values),
-})(VurderingArtikkel16Vedtak);
-
-export default connector(VurderingArtikkel16VedtakForm);
+export default VurderingArtikkel16Vedtak;

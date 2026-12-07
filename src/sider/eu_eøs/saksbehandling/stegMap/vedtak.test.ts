@@ -16,7 +16,6 @@ const lagArbeidKunNorgePropsLight = (toggle: boolean) => ({
     behandlingsstatus: { kode: MKV.Koder.behandlinger.behandlingsstatus.UNDER_BEHANDLING },
     endretDato: "2026-11-05",
   },
-  artikkel12_vedtak_skjema: {},
   tilgjengeligeHandlers: {
     tilbake: vi.fn(),
     validerMottatteOpplysninger: vi.fn(),

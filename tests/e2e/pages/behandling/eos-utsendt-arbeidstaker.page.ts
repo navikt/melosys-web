@@ -1,4 +1,4 @@
-import { Page } from "@playwright/test";
+import { expect, Page } from "@playwright/test";
 import { EosArbeidFlereLandPage } from "./eos-arbeid-flere-land.page";
 
 /**
@@ -26,6 +26,14 @@ export class EosUtsendtArbeidstakerPage extends EosArbeidFlereLandPage {
     await this.aktivtStegLocator
       .getByRole("combobox", { name: "Velg bestemmelse" })
       .selectOption({ label: bestemmelse });
+  }
+
+  async velgOrienteringsbrevTilArbeidsgiver(): Promise<void> {
+    const avkrysning = this.aktivtStegLocator.getByRole("checkbox", {
+      name: "Send orienteringsbrev til arbeidsgiver/virksomhet",
+    });
+    await avkrysning.check();
+    await expect(avkrysning, "Orienteringsbrev til arbeidsgiver skal være valgt").toBeChecked();
   }
 
   async skrivFritekst(tekst: string): Promise<void> {

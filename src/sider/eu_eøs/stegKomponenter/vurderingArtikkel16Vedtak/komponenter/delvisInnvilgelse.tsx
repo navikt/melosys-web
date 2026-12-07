@@ -1,7 +1,8 @@
 import MKV from "../../../../../melosyskodeverk";
 import { ReactElement } from "react";
 import * as Nav from "../../../../../navFrontend";
-import * as Skjema from "../../../../../felleskomponenter/skjema";
+import { Control, FieldValues } from "react-hook-form";
+import * as Forms from "../../../../../felleskomponenter/forms";
 import * as Utils from "../../../../../utils";
 import Dokumentliste, {
   BrevDokumentMetadataType,
@@ -27,6 +28,7 @@ interface DelvisInnvilgelseProps {
   visOrienteringsbrevArbeidsgiver: boolean;
   renderKopiTilArbeidsgiverFelt: () => ReactElement | null;
   onPeriodeForkorterUncheck: () => void;
+  control: Control<FieldValues>;
   formValues: FormValuesProps;
   vedKlikkForhandsvis: () => Promise<boolean>;
   stegErGyldig: boolean;
@@ -43,6 +45,7 @@ function DelvisInnvilgelse({
   visOrienteringsbrevArbeidsgiver,
   renderKopiTilArbeidsgiverFelt,
   onPeriodeForkorterUncheck,
+  control,
   formValues,
   vedKlikkForhandsvis,
   stegErGyldig,
@@ -137,20 +140,16 @@ function DelvisInnvilgelse({
       <DatoOgBestemmelse fomDato={gjeldendePeriode.fom} tomDato={gjeldendePeriode.tom} />
       <Nav.Row>
         <Nav.Column xs="12">
-          <Skjema.PeriodeForkorter
+          <Forms.PeriodeForkorter
+            control={control}
             redigerbart={redigerbart}
-            fomRedigerbar
-            checkboxClassName="forkortLovvalgsperiode"
-            checkboxLabel="Lovvalget innvilges for en kortere periode"
             checkboxFeltnavn="forkortLovvalgsperiode"
-            onUncheck={onPeriodeForkorterUncheck}
-            forkortPeriode={formValues.forkortLovvalgsperiode}
-            fomLabel="Startdato"
-            fomFeltNavn="fomDato"
-            minDate={Utils.dato.norskStringTilDate(formValues.fomDato)!}
+            checkboxLabel="Lovvalget innvilges for en kortere periode"
+            fomFeltnavn="fomDato"
+            tomFeltnavn="tomDato"
+            minDate={Utils.dato.norskStringTilDate(formValues.fomDato)}
             maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
-            tomLabel="Sluttdato"
-            tomFeltNavn="tomDato"
+            onCheckedChange={(checked) => !checked && onPeriodeForkorterUncheck()}
           />
         </Nav.Column>
       </Nav.Row>

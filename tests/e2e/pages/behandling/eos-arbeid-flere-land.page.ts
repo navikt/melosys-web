@@ -249,6 +249,22 @@ export class EosArbeidFlereLandPage {
     await this.aktivtSteg.getByRole("checkbox", { name: valg }).setChecked(kortere);
   }
 
+  private get dokumentlenker(): Locator {
+    return this.aktivtSteg.getByRole("table").locator("tbody tr td:nth-child(1)");
+  }
+
+  async verifiserDokumenter(navn: string[]): Promise<void> {
+    await expect(this.dokumentlenker, "Feil dokumenter i forhåndsvisningen").toHaveText(navn);
+  }
+
+  async verifiserIngenDokumenter(): Promise<void> {
+    await expect(this.aktivtSteg.getByRole("table"), "Forhåndsvisningen skal ikke vises").toHaveCount(0);
+  }
+
+  async forhåndsvis(dokument: string): Promise<void> {
+    await this.dokumentlenker.getByRole("link", { name: dokument }).click();
+  }
+
   async velgGrunnForNyttVedtak(grunn: string): Promise<void> {
     await this.aktivtSteg.getByRole("combobox", { name: /Oppgi grunn for nytt vedtak/ }).selectOption({ label: grunn });
   }

@@ -47,7 +47,6 @@ const lagPropsLight = (overrides: Record<string, unknown> = {}): any => ({
   avklartefakta: [],
   arbeidsland: [{ kode: "EE" }],
   vilkar: [],
-  artikkel12_vedtak_skjema: {},
   oppsummering: { behandlingsstatus: { kode: UNDER_BEHANDLING }, endretDato: DATO_ETTER_PRODUKSJON },
   tilgjengeligeHandlers: {
     bekreftOgFortsett: vi.fn(),

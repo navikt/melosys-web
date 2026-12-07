@@ -21,10 +21,12 @@ exports[`VurderingArtikkel16Vedtak > snapshot test 1`] = `
     </div>
     <div class="row">
       <div class="col col-xs-5">
-        <time datetime="datofom">
+        <time datetime="2031-01-01">
+          01.01.2031
         </time>
         &nbsp;-&nbsp;
-        <time datetime="datotom">
+        <time datetime="2031-12-31">
+          31.12.2031
         </time>
       </div>
       <div class="col col-xs-7">
@@ -37,7 +39,7 @@ exports[`VurderingArtikkel16Vedtak > snapshot test 1`] = `
         <div>
           <div class="row forkortLovvalgsperiode">
             <div class="col col-xs-8">
-              <div class="aksel-checkbox aksel-checkbox--small">
+              <div class="aksel-checkbox aksel-checkbox--medium">
                 <div
                   class="aksel-checkbox__input-wrapper"
                   data-standalone="false"
@@ -46,7 +48,7 @@ exports[`VurderingArtikkel16Vedtak > snapshot test 1`] = `
                     id="333"
                     class="aksel-checkbox__input"
                     type="checkbox"
-                    value
+                    value="false"
                     name="333"
                   >
                   <svg
@@ -66,7 +68,7 @@ exports[`VurderingArtikkel16Vedtak > snapshot test 1`] = `
                 </div>
                 <label
                   for="333"
-                  class="aksel-checkbox__label aksel-body-short aksel-body-short--small"
+                  class="aksel-checkbox__label aksel-body-short aksel-body-short--medium"
                 >
                   Lovvalget innvilges for en kortere periode
                 </label>
@@ -92,12 +94,12 @@ exports[`VurderingArtikkel16Vedtak > snapshot test 1`] = `
           <textarea
             rows="2"
             style="--__axc-textarea-height: auto; overflow: hidden;"
-            textareaclass="skjemaelement__input input--fullbredde"
             name="333"
             id="333"
             aria-describedby="333"
             class="aksel-textarea__input aksel-body-short aksel-body-short--small"
           >
+            Test
           </textarea>
           <textarea
             aria-hidden="true"
@@ -114,7 +116,7 @@ exports[`VurderingArtikkel16Vedtak > snapshot test 1`] = `
             Tekstområde med plass til 4000 tegn.
           </span>
           <p class="aksel-textarea__counter aksel-body-short aksel-body-short--small">
-            4000 tegn igjen
+            3996 tegn igjen
           </p>
           <div
             class="aksel-form-field__error"
@@ -127,66 +129,12 @@ exports[`VurderingArtikkel16Vedtak > snapshot test 1`] = `
       </div>
     </div>
     <div class="row">
-      <div class="col col-xs-10">
-        <div class="dokumentliste ">
-          <table class="aksel-table aksel-table--small">
-            <thead class="aksel-table__header">
-              <tr
-                class="aksel-table__row aksel-table__row--shade-on-hover"
-                data-interactive="false"
-              >
-                <th class="aksel-table__header-cell aksel-label aksel-label--small">
-                  Forhåndsvisning av brev
-                </th>
-                <th class="aksel-table__header-cell aksel-label aksel-label--small">
-                  Mottaker
-                </th>
-              </tr>
-            </thead>
-            <tbody class="aksel-table__body">
-              <tr
-                class="aksel-table__row aksel-table__row--shade-on-hover"
-                data-interactive="false"
-              >
-                <td class="aksel-table__data-cell aksel-body-short aksel-body-short--small">
-                  <a
-                    href="#"
-                    title="Åpnes i ny fane"
-                    class="aksel-link"
-                  >
-                    Innvilgelse yrkesaktiv
-                    <svg
-                      width="24"
-                      height="24"
-                      viewbox="0 0 24 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        fill-rule="evenodd"
-                        clip-rule="evenodd"
-                        d="M20.5857 2H14V0H24V10H22V3.41417L10.7071 14.7071L9.29285 13.2929L20.5857 2ZM0 5C0 3.89543 0.895431 3 2 3H10.5V5L2 5V22H19V13.5H21V22C21 23.1046 20.1046 24 19 24H2C0.895429 24 0 23.1046 0 22V5Z"
-                        fill="#0067C5"
-                      >
-                      </path>
-                    </svg>
-                  </a>
-                </td>
-                <td class="aksel-table__data-cell aksel-body-short aksel-body-short--small">
-                  BRUKER
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <div class="row">
       <div class="col col-xs-7">
         <div class="stegKnapper">
           <button
             data-variant="primary"
-            class="stegKnapper__bekreft aksel-button aksel-button--small"
+            class="stegKnapper__bekreft aksel-button aksel-button--small aksel-button--disabled"
+            disabled
           >
             <span class="aksel-label aksel-label--small">
               Fatt vedtak

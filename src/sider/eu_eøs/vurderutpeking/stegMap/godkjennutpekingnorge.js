@@ -14,14 +14,12 @@ class GodkjennUtpekingNorge extends Steg {
     this.tittel = "Vedtak";
     this.komponent = VurderingVedtak;
     this.samleRelevanteData = (_propsLight) => {
-      const formValues = _propsLight.artikkel12_vedtak_skjema;
-
-      const pdfDokumenterNorgeErUtpekt11_3_a = [
+      const lagPdfDokumenterNorgeErUtpekt11_3_a = (skjemaverdier) => [
         {
           dokumentData: {
             produserbardokument: MKV.Koder.brev.produserbaredokumenter.INNVILGELSE_EFTA_STORBRITANNIA,
             mottaker: MKV.Koder.mottakerroller.BRUKER,
-            fritekst: formValues.vedtaksbrevFritekst,
+            fritekst: skjemaverdier.vedtaksbrevFritekst,
           },
         },
         {
@@ -33,36 +31,36 @@ class GodkjennUtpekingNorge extends Steg {
         {
           sedType: EKV.Koder.sedtyper.A012,
           sedData: {
-            fritekst: formValues.fritekstSed,
+            fritekst: skjemaverdier.fritekstSed,
           },
         },
       ];
 
-      const pdfDokumenterGodkjennUtpekingNorge = [
+      const lagPdfDokumenterGodkjennUtpekingNorge = (skjemaverdier) => [
         {
           dokumentData: {
             produserbardokument: MKV.Koder.brev.produserbaredokumenter.INNVILGELSE_YRKESAKTIV_FLERE_LAND,
             mottaker: MKV.Koder.mottakerroller.BRUKER,
-            fritekst: formValues.vedtaksbrevFritekst,
+            fritekst: skjemaverdier.vedtaksbrevFritekst,
           },
         },
         {
           sedType: EKV.Koder.sedtyper.A012,
           sedData: {
-            fritekst: formValues.fritekstSed,
+            fritekst: skjemaverdier.fritekstSed,
           },
         },
       ];
 
-      const pdfDokumenter =
+      const lagPdfDokumenter =
         _propsLight.lovvalgsbestemmelse ===
         MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A
-          ? pdfDokumenterNorgeErUtpekt11_3_a
-          : pdfDokumenterGodkjennUtpekingNorge;
+          ? lagPdfDokumenterNorgeErUtpekt11_3_a
+          : lagPdfDokumenterGodkjennUtpekingNorge;
 
       return {
         redigerbart: _propsLight.generiskStegRedigerbart,
-        pdfDokumenter,
+        lagPdfDokumenter,
         harFeilmeldinger: _propsLight.harFeilmeldinger,
       };
     };
