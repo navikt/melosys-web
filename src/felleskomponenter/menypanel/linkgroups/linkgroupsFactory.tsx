@@ -41,6 +41,7 @@ interface LinkGroupsConfig {
   erPensjonistToggleEnabled: boolean | undefined;
   erPensjonistEØSToggleEnabled: boolean | undefined;
   visFakturainformasjonForArtikkel13?: boolean;
+  visFakturainformasjonForNorgeUtpekt?: boolean;
 }
 
 class LinkGroupsFactory {
@@ -55,6 +56,7 @@ class LinkGroupsFactory {
     erPensjonistToggleEnabled,
     erPensjonistEØSToggleEnabled,
     visFakturainformasjonForArtikkel13,
+    visFakturainformasjonForNorgeUtpekt,
   }: LinkGroupsConfig): LinkGroup[] {
     if (
       skalViseIngenFlyt(
@@ -170,9 +172,11 @@ class LinkGroupsFactory {
           .build();
       }
       case BESLUTNING_LOVVALG_NORGE: {
+        const fraRegister = new LinksBuilder(contentProps).addMedlemskap().addArbeidsforholdOgInntekt();
+        if (visFakturainformasjonForNorgeUtpekt) fraRegister.addFaktureringskomponenten();
         return new LinkgroupsBuilder()
           .addFraRegisterOgBruker(new LinksBuilder(contentProps).addPerson().addFamilieForhold().build())
-          .addFraRegister(new LinksBuilder(contentProps).addMedlemskap().addArbeidsforholdOgInntekt().build())
+          .addFraRegister(fraRegister.build())
           .addFraBruker(
             new LinksBuilder(contentProps)
               .addArbeidsgiverEllerVirksomhet()

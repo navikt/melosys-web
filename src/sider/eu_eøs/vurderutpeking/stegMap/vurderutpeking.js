@@ -5,6 +5,7 @@ import { FANE_STATUS, STEG } from "../../../../felleskomponenter/stegvelger";
 import VurderingUtpekt from "../../stegKomponenter/vurderingUtpekt/vurderingUtpekt";
 
 import { hentLovvalgsbestemmelse } from "../../../../domeneUtils";
+import { nesteStegVedGodkjentUtpekingAvNorge } from "../norgeUtpektFlyt";
 
 class VurderUtpeking extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -33,7 +34,7 @@ class VurderUtpeking extends Steg {
     this.kriterier = [
       {
         exec: () => harAvklaring && utpekingErGodkjent && lovvalgNorge,
-        nesteSteg: STEG.GODKJENN_UTPEKING_NORGE,
+        nesteSteg: nesteStegVedGodkjentUtpekingAvNorge(propsLight),
       },
       {
         exec: () => harAvklaring && utpekingErGodkjent && lovvalgAnnetLand,
