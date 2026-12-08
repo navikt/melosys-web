@@ -187,20 +187,20 @@ importers:
         specifier: ^3.0.12
         version: 3.0.29(@azure/msal-browser@4.30.0)(react@19.3.1)
       '@hookform/resolvers':
-        specifier: ^7.0.9
-        version: 7.0.9(@standard-schema/spec@1.1.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(yup@1.7.1)(zod@4.6.7)
+        specifier: ^7.0.10
+        version: 7.0.10(@standard-schema/spec@1.1.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(yup@1.7.1)(zod@4.6.7)
       '@navikt/aksel-icons':
-        specifier: ^8.23.2
-        version: 8.23.2
+        specifier: ^8.24.0
+        version: 8.24.0
       '@navikt/ds-css':
-        specifier: ^8.23.2
-        version: 8.23.2
+        specifier: ^8.24.0
+        version: 8.24.0
       '@navikt/ds-react':
-        specifier: ^8.23.2
-        version: 8.23.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^8.24.0
+        version: 8.24.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@navikt/melosys-kodeverk':
-        specifier: 5.15.367
-        version: 5.15.367
+        specifier: 5.15.369
+        version: 5.15.369
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -273,7 +273,7 @@ importers:
     devDependencies:
       '@axe-core/playwright':
         specifier: ^4.14.1
-        version: 4.14.1(playwright-core@1.65.1)
+        version: 4.14.1(playwright-core@1.65.2)
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
@@ -299,11 +299,11 @@ importers:
         specifier: ^3.2.0
         version: 3.2.0(graphql@17.1.0)
       '@playwright/test':
-        specifier: ^1.65.1
-        version: 1.65.1
+        specifier: ^1.65.2
+        version: 1.65.2
       '@reduxjs/toolkit':
-        specifier: ^2.15.0
-        version: 2.15.0(@types/react@19.3.3)(react-redux@9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
+        specifier: ^2.16.0
+        version: 2.16.0(@types/react@19.3.3)(react-redux@9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
@@ -362,8 +362,8 @@ importers:
         specifier: ^7.1.1
         version: 7.1.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       globals:
-        specifier: ^17.14.0
-        version: 17.14.0
+        specifier: ^17.15.0
+        version: 17.15.0
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -374,8 +374,8 @@ importers:
         specifier: ^4.9.1
         version: 4.9.1(supports-color@7.2.0)
       lint-staged:
-        specifier: ^17.6.2
-        version: 17.6.2
+        specifier: ^17.6.3
+        version: 17.6.3
       msw:
         specifier: ^3.0.8
         version: 3.0.8(@types/node@26.6.11)(graphql@17.1.0)(supports-color@7.2.0)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.11)(jiti@2.7.0)(less@4.9.1(supports-color@7.2.0))(yaml@2.9.1))
@@ -990,8 +990,8 @@ packages:
     peerDependencies:
       graphql: ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
 
-  '@hookform/resolvers@7.0.9':
-    resolution: {integrity: sha512-Ir3c/wEDz3+bryCwavOP4i930LIAqBugJalnipVZnAR5zC2yGieRMHVLs1D5PxzJBwCmQB4WVAvNlo5HJMa2WQ==}
+  '@hookform/resolvers@7.0.10':
+    resolution: {integrity: sha512-3SXIeYbLXTCSdYak7+YOxt7iu74fEkGH2IiDv+eJsFESghUzl07ntvGRV9AdFh+BGDPXfUaJYp7gnIVlYY9uag==}
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
       '@vinejs/vine': ^2.0.0 || ^3.0.0 || ^4.0.0
@@ -1285,24 +1285,24 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
 
-  '@navikt/aksel-icons@8.23.2':
-    resolution: {integrity: sha512-xeDJGv3KirGHu81ia2SCQ3unA198f0JuOUgyYVD+XYP2L9e82GsTNmC10CUjksLjK6JZgcrdJmYY7yOTJIRx2g==, tarball: https://npm.pkg.github.com/download/@navikt/aksel-icons/8.23.2/5e08ff39bcc83b9c5da45941c483c4b2b485b0a2}
+  '@navikt/aksel-icons@8.24.0':
+    resolution: {integrity: sha512-Idx1iSyyzP1cvc0p6bNo/aAMN23gdj1CBvP3OTbUSfy/PFJNCrd9B9PMpz5V+FMDtc4Ii1oH8TGtuUuZP3psSQ==, tarball: https://npm.pkg.github.com/download/@navikt/aksel-icons/8.24.0/428b0c6f7dd71d6014b3152ce86d389b88a912be}
 
-  '@navikt/ds-css@8.23.2':
-    resolution: {integrity: sha512-rpENJsItsRplriuvuipTQDPF/JKgp2Vmp1940nCUcnN+V/++DvQ9jFUXJ1YsQoysaJF6Fl8oMSI1rNn2eVZVZA==, tarball: https://npm.pkg.github.com/download/@navikt/ds-css/8.23.2/33564fb91d614933a702d75f70301ef0139a1885}
+  '@navikt/ds-css@8.24.0':
+    resolution: {integrity: sha512-3ZOiD48WtJ7pXQopVN2KSYDREY5qO1D7xWFj6X8vNRDTYHgw51N2Oq07OEe9sNcDjvJd/sk5rD3NET+Hq/4bBw==, tarball: https://npm.pkg.github.com/download/@navikt/ds-css/8.24.0/cf2dd5efd2a710d99e55b9796e81f881661ed5e7}
 
-  '@navikt/ds-react@8.23.2':
-    resolution: {integrity: sha512-w0cYhoJRaBqaCN8mruQNAb6tR2bRbbCA+JhSUe0BK3Yj1xWoYVAGOo0gO9wApe30eU4q2qaq1Kons01BjbudmA==, tarball: https://npm.pkg.github.com/download/@navikt/ds-react/8.23.2/7a0cf077cc0520434f86189286111d2c95e44555}
+  '@navikt/ds-react@8.24.0':
+    resolution: {integrity: sha512-WHdw1SmYVKZxZzI7ybVszk/DcQn4lDSVqNQ5n94I2fY2ewCzpZUDgEzjtG82kSVdi6Eoe/CNYCmYbL7evYQLCw==, tarball: https://npm.pkg.github.com/download/@navikt/ds-react/8.24.0/ab253d5e8c337ed7eb30a24a66339204b15dc825}
     peerDependencies:
       '@types/react': ^17.0.30 || ^18 || ^19
       react: ^17 || ^18 || ^19
       react-dom: ^17 || ^18 || ^19
 
-  '@navikt/ds-tokens@8.23.2':
-    resolution: {integrity: sha512-ShgPiGRUOCyLEn0w7RpkAZJFUhZSKBDTOIhNJpRUO0zbVP0OzpFERsF2zMrcUv7Bk8DAqosxQeaXSHu+lX+Slg==, tarball: https://npm.pkg.github.com/download/@navikt/ds-tokens/8.23.2/f81e8ca281eeb12b0ed253fb5b7ddd1683a902b5}
+  '@navikt/ds-tokens@8.24.0':
+    resolution: {integrity: sha512-s5rMY2WdKXp/gxv/9sQ3gX/wqie+hDCXK+86xcxSf4+L9Drjk54AX0vCiI0ygl2yPPf6wsP4O8hd1Exo1ARwqA==, tarball: https://npm.pkg.github.com/download/@navikt/ds-tokens/8.24.0/d4575dcb12694992fce622d5a53dbb60171be03c}
 
-  '@navikt/melosys-kodeverk@5.15.367':
-    resolution: {integrity: sha512-/dVpRweOcCEooDtBL0J6rtmNo+ZFMLC/2s8S7NdKl8S/cOE6FGRgE87qsbcoZpMuTVh5CYEPWlX7n147S85lMw==, tarball: https://npm.pkg.github.com/download/@navikt/melosys-kodeverk/5.15.367/373a9ad9e11019fbdf353d6857f600399e5da8ff}
+  '@navikt/melosys-kodeverk@5.15.369':
+    resolution: {integrity: sha512-8eOJcBT8RJe74uOhFf35UIln63XUBoXfR4uyMO4//Ohnl7KQbM9+JTimhz2Ouzyph7Rc3Q7OgBpBQ2JMlM0bDg==, tarball: https://npm.pkg.github.com/download/@navikt/melosys-kodeverk/5.15.369/2593d920cda7d310f5dff97dd91527e669147e93}
     engines: {node: '>=22.12.0'}
 
   '@open-draft/until@3.0.1':
@@ -1315,13 +1315,13 @@ packages:
     resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
-  '@playwright/test@1.65.1':
-    resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
+  '@playwright/test@1.65.2':
+    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
     engines: {node: '>=20'}
     hasBin: true
 
-  '@reduxjs/toolkit@2.15.0':
-    resolution: {integrity: sha512-tHrFdR/AAbhhnL0/D3Abu60mAeyRqMAaq3pMeIKWRFWpzZek9LbGKk9J2U+Cl43FixzEDaYKk3zUoK7sFl98FA==}
+  '@reduxjs/toolkit@2.16.0':
+    resolution: {integrity: sha512-MZAZNNvsNJrMttw/+rfBhay3+/zxPZNmuK/lFmahE+SAJTemxW643i+USptYg69guUohrtUu/4/XXbocOxVFIA==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.9.0 || ^17.0.0 || ^18 || ^19
@@ -2530,8 +2530,8 @@ packages:
     resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}
     engines: {node: 18 || 20 || >=22}
 
-  globals@17.14.0:
-    resolution: {integrity: sha512-UtdkTVyAJePQv0J2M9Xe4L0ruNSDV314XiIJsADI2Zf40bcdAonE/D/OhAU8AT99oij9mhLByb+NvA3QWZYgCg==}
+  globals@17.15.0:
+    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
     engines: {node: '>=18'}
 
   gopd@1.2.0:
@@ -2650,8 +2650,8 @@ packages:
     resolution: {integrity: sha512-/8UvqAPU9DGTI9k4mxtf49U37Isfwr8Uts96+SBHIkFxPJnHS0Ew4f00sM4Scd8V8EjM0jUNtVDdv1kPdt35lg==}
     engines: {node: '>= 4'}
 
-  immer@11.2.9:
-    resolution: {integrity: sha512-IQ4UEtXjZjyefyWjtLEDXUSrF6T2hwjKPi6BIJl3bY/2XXW24d6cNGdXJSBOA/+KNnuiXkZY6DR0C3efolhitA==}
+  immer@11.2.14:
+    resolution: {integrity: sha512-Xujh/D+NWN1mM/eJb30ASOOTrI74DA6BV+SdkvfeIvHt8Pk70h0lP5l4LRIvBcEujxbw7LbVTFvcxgGg6pgvKA==}
 
   immutable@3.8.4:
     resolution: {integrity: sha512-ZQv17KolYrYmsDoDB8N67zhIKsNi9mGYlk96y/yuxyAqJB2hLzSGSM7k/sB0/ZvO4kx27U9+fBeD/XlLGh/uXQ==}
@@ -2931,8 +2931,8 @@ packages:
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
 
-  lint-staged@17.6.2:
-    resolution: {integrity: sha512-c/JaXaXmleubmKUwwp4OAcq55RV9Z3HTUNdqdqPh2srtmP9Of3bcR6o00GoWDUye+9JhMuoYkhYqAVPIOZKcsw==}
+  lint-staged@17.6.3:
+    resolution: {integrity: sha512-MuBskhLFmGK37UlEVMRS5GrMEE3lDZsnCuI9jF0zlxJ+sTSeNiTKaPcx3ewVmAHYXQmrQZapeVuC1RMpDARWsQ==}
     engines: {node: '>=22.22.1'}
     hasBin: true
 
@@ -3271,13 +3271,13 @@ packages:
     resolution: {integrity: sha512-HRDzbaKjC+AOWVXxAU/x54COGeIv9eb+6CkDSQoNTt4XyWoIJvuPsXizxu/Fr23EiekbtZwmh1IcIG/l/a10GQ==}
     engines: {node: '>=8'}
 
-  playwright-core@1.65.1:
-    resolution: {integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==}
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.1:
-    resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3708,6 +3708,10 @@ packages:
     resolution: {integrity: sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==}
     engines: {node: '>=18'}
 
+  tinyexec@1.4.0:
+    resolution: {integrity: sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==}
+    engines: {node: '>=18'}
+
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
@@ -4071,10 +4075,10 @@ snapshots:
       immutable: 3.8.4
       invariant: 2.2.4
 
-  '@axe-core/playwright@4.14.1(playwright-core@1.65.1)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.2)':
     dependencies:
       axe-core: 4.14.1
-      playwright-core: 1.65.1
+      playwright-core: 1.65.2
 
   '@azure/msal-browser@4.30.0':
     dependencies:
@@ -4846,7 +4850,7 @@ snapshots:
     dependencies:
       graphql: 17.1.0
 
-  '@hookform/resolvers@7.0.9(@standard-schema/spec@1.1.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(yup@1.7.1)(zod@4.6.7)':
+  '@hookform/resolvers@7.0.10(@standard-schema/spec@1.1.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(yup@1.7.1)(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.92.0(@types/react@19.3.3)(react@19.3.1)
@@ -5080,25 +5084,25 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@navikt/aksel-icons@8.23.2': {}
+  '@navikt/aksel-icons@8.24.0': {}
 
-  '@navikt/ds-css@8.23.2': {}
+  '@navikt/ds-css@8.24.0': {}
 
-  '@navikt/ds-react@8.23.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@navikt/ds-react@8.24.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@navikt/aksel-icons': 8.23.2
-      '@navikt/ds-tokens': 8.23.2
+      '@navikt/aksel-icons': 8.24.0
+      '@navikt/ds-tokens': 8.24.0
       '@types/react': 19.3.3
       date-fns: 4.4.0
       react: 19.3.1
       react-day-picker: 10.0.2(@types/react@19.3.3)(react@19.3.1)
       react-dom: 19.3.1(react@19.3.1)
 
-  '@navikt/ds-tokens@8.23.2': {}
+  '@navikt/ds-tokens@8.24.0': {}
 
-  '@navikt/melosys-kodeverk@5.15.367': {}
+  '@navikt/melosys-kodeverk@5.15.369': {}
 
   '@open-draft/until@3.0.1': {}
 
@@ -5106,15 +5110,15 @@ snapshots:
 
   '@pkgr/core@0.3.6': {}
 
-  '@playwright/test@1.65.1':
+  '@playwright/test@1.65.2':
     dependencies:
-      playwright: 1.65.1
+      playwright: 1.65.2
 
-  '@reduxjs/toolkit@2.15.0(@types/react@19.3.3)(react-redux@9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)':
+  '@reduxjs/toolkit@2.16.0(@types/react@19.3.3)(react-redux@9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@standard-schema/utils': 0.3.0
-      immer: 11.2.9
+      immer: 11.2.14
       redux: 5.0.1
       redux-thunk: 3.1.0(redux@5.0.1)
       reselect: 5.3.0
@@ -6259,7 +6263,7 @@ snapshots:
       minipass: 7.1.3
       path-scurry: 3.0.0
 
-  globals@17.14.0: {}
+  globals@17.15.0: {}
 
   gopd@1.2.0: {}
 
@@ -6371,7 +6375,7 @@ snapshots:
 
   ignore@7.0.12: {}
 
-  immer@11.2.9: {}
+  immer@11.2.14: {}
 
   immutable@3.8.4: {}
 
@@ -6627,11 +6631,11 @@ snapshots:
 
   lines-and-columns@1.2.4: {}
 
-  lint-staged@17.6.2:
+  lint-staged@17.6.3:
     dependencies:
       picomatch: 4.0.7
       string-argv: 0.4.0
-      tinyexec: 1.3.1
+      tinyexec: 1.4.0
     optionalDependencies:
       yaml: 2.9.1
 
@@ -6979,11 +6983,11 @@ snapshots:
     dependencies:
       find-up: 4.1.0
 
-  playwright-core@1.65.1: {}
+  playwright-core@1.65.2: {}
 
-  playwright@1.65.1:
+  playwright@1.65.2:
     dependencies:
-      playwright-core: 1.65.1
+      playwright-core: 1.65.2
 
   postcss@8.5.33:
     dependencies:
@@ -7404,6 +7408,8 @@ snapshots:
   tinybench@6.2.3: {}
 
   tinyexec@1.3.1: {}
+
+  tinyexec@1.4.0: {}
 
   tinyglobby@0.2.17:
     dependencies:
