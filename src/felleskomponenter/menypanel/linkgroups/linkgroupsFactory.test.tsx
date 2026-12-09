@@ -73,6 +73,7 @@ type ConfigOverrides = {
   erPensjonistEØSToggleEnabled?: boolean;
   visFakturainformasjonForArtikkel13?: boolean;
   visFakturainformasjonForArtikkel12?: boolean;
+  visFakturainformasjonForNorgeUtpekt?: boolean;
 };
 
 const createConfig = (overrides: ConfigOverrides = {}) => {
@@ -129,6 +130,19 @@ describe("LinkGroupsFactory", () => {
       const config = createConfig({ behandlingstema: UTSENDT_ARBEIDSTAKER, visFakturainformasjonForArtikkel12: false });
       expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).not.toContain("Fakturainformasjon");
     });
+
+    it.each([true, false])(
+      "inkluderes for BESLUTNING_LOVVALG_NORGE bare når trygdeavgiftssteget vises (%s)",
+      (visFakturainformasjonForNorgeUtpekt) => {
+        const config = createConfig({
+          behandlingstema: MKV.Koder.behandlinger.behandlingstema.BESLUTNING_LOVVALG_NORGE,
+          visFakturainformasjonForNorgeUtpekt,
+        });
+        expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config)).includes("Fakturainformasjon")).toBe(
+          visFakturainformasjonForNorgeUtpekt,
+        );
+      },
+    );
   });
 
   describe("ved årsavregning", () => {
