@@ -55,6 +55,11 @@ interface FormValues {
   tomDato?: string;
 }
 
+export interface ValgtLovvalgsperiode {
+  fomDato: string;
+  tomDato: string;
+}
+
 interface Props {
   redigerbart: boolean;
   byggLovvalgsperioder: () => void;
@@ -68,6 +73,10 @@ interface Props {
   tilbake: () => void;
   bekreftOgFortsett: () => void;
   aktivtSteg: boolean;
+  /** Perioden som kan forkortes. Søknadsperioden brukes hvis ikke satt. */
+  grunnperiode?: { fom?: string | null; tom?: string | null };
+  /** Lagrer valgt periode før neste steg, for flyter der perioden ikke lagres ved stegovergang. */
+  lagrePeriode?: (periode: ValgtLovvalgsperiode) => Promise<unknown>;
 }
 
 export function VurderingPeriode({
@@ -82,10 +91,13 @@ export function VurderingPeriode({
   tilbake,
   bekreftOgFortsett,
   aktivtSteg,
+  grunnperiode,
+  lagrePeriode,
 }: Props) {
-  const mottatteOpplysningerFom = useSelector(mottatteOpplysningerSelectors.PeriodeFomSelector);
-  const mottatteOpplysningerTom = useSelector(mottatteOpplysningerSelectors.PeriodeTomSelector);
-  const soknadsperiode = useSelector(mottatteOpplysningerSelectors.PeriodeSelector);
+  const søknadsperiode = useSelector(mottatteOpplysningerSelectors.PeriodeSelector);
+  const soknadsperiode = grunnperiode ?? søknadsperiode;
+  const mottatteOpplysningerFom = soknadsperiode.fom;
+  const mottatteOpplysningerTom = soknadsperiode.tom;
   const lovvalgsFomDato = useSelector(lovvalgsperioderSelectors.FomDatoSelector);
   const lovvalgsTomDato = useSelector(lovvalgsperioderSelectors.TomDatoSelector);
   const erArbeidFlereLand =
@@ -160,15 +172,19 @@ export function VurderingPeriode({
     }
   }, [formValues.lovvalgsbestemmelse]);
 
+  const finnValgtPeriode = () => ({
+    fomDato: formValues.forkortLovvalgsperiode
+      ? Utils.dato.formatterDatoTilISO(formValues.fomDato, null)
+      : mottatteOpplysningerFom,
+    tomDato: formValues.forkortLovvalgsperiode
+      ? Utils.dato.formatterDatoTilISO(formValues.tomDato, null)
+      : mottatteOpplysningerTom,
+  });
+
   // Oppdater lovvalgsperioden når brukeren endrer datoer eller checkbox
   useEffect(() => {
     if (redigerbart) {
-      const fomDato = formValues.forkortLovvalgsperiode
-        ? Utils.dato.formatterDatoTilISO(formValues.fomDato, null)
-        : mottatteOpplysningerFom;
-      const tomDato = formValues.forkortLovvalgsperiode
-        ? Utils.dato.formatterDatoTilISO(formValues.tomDato, null)
-        : mottatteOpplysningerTom;
+      const { fomDato, tomDato } = finnValgtPeriode();
 
       // Bare oppdater hvis vi har gyldige datoer
       if (fomDato && tomDato) {
@@ -188,7 +204,11 @@ export function VurderingPeriode({
     }
   };
 
-  const onSubmit = () => {
+  const onSubmit = async () => {
+    if (lagrePeriode) {
+      const { fomDato, tomDato } = finnValgtPeriode();
+      if (fomDato && tomDato) await lagrePeriode({ fomDato, tomDato });
+    }
     bekreftOgFortsett();
   };
 

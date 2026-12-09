@@ -13,6 +13,7 @@ export interface Anmodningsperiode {
   unntakFraLovvalgsland: string;
   trygdeDekning: string;
   medlemskapsperiodeID: string;
+  skalBeregneTrygdeavgift?: boolean | null;
 }
 
 export interface Anmodningsperioder {

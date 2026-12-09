@@ -50,7 +50,8 @@ export function lagre() {
     return dispatch(
       send(behandlingID, {
         anmodningsperioder: anmodningsperioder.map(
-          ({ sendtUtland, ...beholdProperties }: Api.Anmodningsperioder.Anmodningsperiode) => beholdProperties,
+          ({ sendtUtland, skalBeregneTrygdeavgift, ...beholdProperties }: Api.Anmodningsperioder.Anmodningsperiode) =>
+            beholdProperties,
         ),
       }),
     );
@@ -64,6 +65,8 @@ const byggAnmodningsperiode = (
   const søknadsperiode = mottatteOpplysningerSelectors.PeriodeSelector(reduxState);
   const soknadsland = mottatteOpplysningerSelectors.SoknadslandkoderSelector(reduxState);
   const medlemskapsperiodeID = lovvalgsperioderSelectors.MedlemskapsperiodeIDSelector(reduxState);
+  // Valget settes ved bestilling av anmodningen, ikke i stegene, og må overleve at perioden bygges på nytt.
+  const { skalBeregneTrygdeavgift } = Selectors.AnmodningsperiodeSelector(reduxState);
   return [
     {
       id: null,
@@ -76,6 +79,7 @@ const byggAnmodningsperiode = (
       unntakFraLovvalgsland: soknadsland.join(""),
       medlemskapsperiodeID: medlemskapsperiodeID || null,
       trygdeDekning: MKV.Koder.trygdedekninger.FULL_DEKNING_EOSFO,
+      skalBeregneTrygdeavgift,
     },
   ];
 };

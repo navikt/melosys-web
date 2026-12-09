@@ -31,6 +31,7 @@ interface InnvilgelseProps {
   stegErGyldig: boolean;
   erStorbrittaniaArt18_1Bestemmelse: boolean;
   erUtsendt: boolean;
+  visPeriodeForkorter?: boolean;
 }
 
 function Innvilgelse({
@@ -47,6 +48,7 @@ function Innvilgelse({
   stegErGyldig,
   erStorbrittaniaArt18_1Bestemmelse,
   erUtsendt,
+  visPeriodeForkorter = true,
 }: InnvilgelseProps) {
   const saksnummer = useSelector(fagsakSelectors.SaksnummerSelector) as string;
   const pdfDokumenter: (BrevDokumentMetadataType | SedDokumentMetadataType)[] = [];
@@ -132,25 +134,27 @@ function Innvilgelse({
         Omfattet av norsk trygdelovgivning
       </Nav.Heading>
       <DatoOgBestemmelse fomDato={gjeldendePeriode.fom} tomDato={gjeldendePeriode.tom} />
-      <Nav.Row>
-        <Nav.Column xs="7">
-          <Skjema.PeriodeForkorter
-            redigerbart={redigerbart}
-            fomRedigerbar
-            checkboxClassName="forkortLovvalgsperiode"
-            checkboxLabel="Lovvalget innvilges for en kortere periode"
-            checkboxFeltnavn="forkortLovvalgsperiode"
-            onUncheck={onPeriodeForkorterUncheck}
-            forkortPeriode={formValues.forkortLovvalgsperiode}
-            fomLabel="Startdato"
-            fomFeltNavn="fomDato"
-            minDate={Utils.dato.norskStringTilDate(formValues.fomDato)!}
-            maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
-            tomLabel="Sluttdato"
-            tomFeltNavn="tomDato"
-          />
-        </Nav.Column>
-      </Nav.Row>
+      {visPeriodeForkorter && (
+        <Nav.Row>
+          <Nav.Column xs="7">
+            <Skjema.PeriodeForkorter
+              redigerbart={redigerbart}
+              fomRedigerbar
+              checkboxClassName="forkortLovvalgsperiode"
+              checkboxLabel="Lovvalget innvilges for en kortere periode"
+              checkboxFeltnavn="forkortLovvalgsperiode"
+              onUncheck={onPeriodeForkorterUncheck}
+              forkortPeriode={formValues.forkortLovvalgsperiode}
+              fomLabel="Startdato"
+              fomFeltNavn="fomDato"
+              minDate={Utils.dato.norskStringTilDate(formValues.fomDato)!}
+              maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
+              tomLabel="Sluttdato"
+              tomFeltNavn="tomDato"
+            />
+          </Nav.Column>
+        </Nav.Row>
+      )}
       <Nav.Row>
         <Nav.Column xs="7">{renderFritekstFelt()}</Nav.Column>
       </Nav.Row>

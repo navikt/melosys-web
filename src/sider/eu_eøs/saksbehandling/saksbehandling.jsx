@@ -139,7 +139,9 @@ class Saksbehandling extends Component {
     if (anmodningsperioderErSendtUtlandet) return;
 
     sendAnmodningsperioder(behandlingID, {
-      anmodningsperioder: anmodningsperioder.map(({ sendtUtland, ...beholdProperties }) => beholdProperties),
+      anmodningsperioder: anmodningsperioder.map(
+        ({ sendtUtland, skalBeregneTrygdeavgift, ...beholdProperties }) => beholdProperties,
+      ),
     });
   };
 

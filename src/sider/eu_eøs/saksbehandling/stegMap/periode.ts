@@ -6,6 +6,8 @@ import VurderingPeriode, {
 import type { PropsLight } from "../../../../felleskomponenter/stegvelger/stegMotor/typer";
 import { harPeriodeOgTrygdeavgiftSteg, NorskLovvalgPropsLight } from "../norskLovvalgFlyt";
 import { skalVisePeriodeOgTrygdeavgiftForArtikkel12 } from "./artikkel12Flyt";
+import { skalVisePeriodeOgTrygdeavgiftForArtikkel16 } from "./artikkel16Flyt";
+import { VurderingPeriodeArtikkel16 } from "../../stegKomponenter/vurderingPeriode/vurderingPeriodeArtikkel16";
 
 import MKV from "../../../../melosyskodeverk";
 import { KTObject } from "@navikt/melosys-kodeverk";
@@ -33,6 +35,8 @@ class Periode extends Steg {
     const erNorskLovvalg = harPeriodeOgTrygdeavgiftSteg(propsLight as PropsLight & NorskLovvalgPropsLight);
     // Artikkel 12-bestemmelsen er valgt i vurderingssteget, og vises derfor bare som tekst her.
     const erArtikkel12 = skalVisePeriodeOgTrygdeavgiftForArtikkel12(propsLight);
+    // Perioden kommer fra svaret på anmodningen, og bestemmelsen er artikkel 16.1 eller 18.1.
+    const erArtikkel16 = skalVisePeriodeOgTrygdeavgiftForArtikkel16(propsLight);
 
     // I 11.3.b-flyten lagres 11.5 som 11.3a med tilleggsbestemmelse 11.5, så 11.3a vises som 11.5.
     const lovvalgsbestemmelseSomSkalVises =
@@ -51,12 +55,13 @@ class Periode extends Steg {
 
     this.id = STEG.VURDERING_PERIODE;
     this.tittel = "Periode";
-    this.komponent = VurderingPeriode;
+    this.komponent = erArtikkel16 ? VurderingPeriodeArtikkel16 : VurderingPeriode;
     this.samleRelevanteData = (_propsLight: PropsLight): PeriodeRelevanteData => ({
-      redigerbart: _propsLight.generiskStegRedigerbart,
+      // Stegene før svaret er låst når anmodningen er sendt, men stegene etter svaret skal kunne redigeres.
+      redigerbart: erArtikkel16 ? !!_propsLight.redigerbart : _propsLight.generiskStegRedigerbart,
       lovvalgsbestemmelseSomSkalVises,
       valgbareLovvalgsbestemmelser: erNorskLovvalg ? LOVVALGSBESTEMMELSER_NORSK_LOVVALG : undefined,
-      låsLovvalgsbestemmelse: erArtikkel12,
+      låsLovvalgsbestemmelse: erArtikkel12 || erArtikkel16,
       aktivtSteg: _propsLight.aktivtSteg,
     });
     this.beregnRelevantUI = (): PeriodeRelevantUI => ({

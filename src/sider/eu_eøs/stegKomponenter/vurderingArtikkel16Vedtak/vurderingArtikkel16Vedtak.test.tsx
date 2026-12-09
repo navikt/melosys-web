@@ -161,6 +161,31 @@ describe("VurderingArtikkel16Vedtak", () => {
     });
   });
 
+  describe("når perioden er valgt i periodesteget", () => {
+    const forkortCheckbox = "Lovvalget innvilges for en kortere periode";
+    const preloadedState = {
+      lovvalgsperioder: { status: "OK", data: [{ fomDato: "2026-03-01", tomDato: "2026-09-30" }] },
+    } as any;
+
+    it.each([
+      MKV.Koder.anmodningsperiodesvartyper.INNVILGELSE,
+      MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE,
+    ])("skjuler forkorting og viser lovvalgsperioden ved %s", (svartype) => {
+      props.anmodningsperiodesvar.anmodningsperiodeSvarType = svartype;
+      renderWithProviders(<WrappedArtikkel16Vedtak {...props} periodeErValgtIPeriodesteg />, { preloadedState });
+
+      expect(screen.queryByRole("checkbox", { name: forkortCheckbox })).not.toBeInTheDocument();
+      expect(screen.getByText("01.03.2026")).toBeInTheDocument();
+      expect(screen.getByText("30.09.2026")).toBeInTheDocument();
+    });
+
+    it("viser forkorting ellers", () => {
+      renderWithProviders(<WrappedArtikkel16Vedtak {...props} />, { preloadedState });
+
+      expect(screen.getByRole("checkbox", { name: forkortCheckbox })).toBeInTheDocument();
+    });
+  });
+
   it("snapshot test", () => {
     const { container } = renderWithProviders(<WrappedArtikkel16Vedtak {...props} />);
     expect(container).toMatchSnapshot();

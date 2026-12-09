@@ -63,6 +63,7 @@ export const STEG = {
 export interface PropsLight {
   behandlingID?: string;
   lovvalgsbestemmelse?: string;
+  redigerbart?: boolean;
   generiskStegRedigerbart: boolean;
   aktivtSteg: boolean;
   avklartefakta?: unknown[];

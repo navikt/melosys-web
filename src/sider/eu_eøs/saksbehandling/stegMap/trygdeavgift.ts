@@ -4,6 +4,7 @@ import { VurderingTrygdeavgift } from "../../../trygdeavgift/lovvalgsperiode/vur
 import type { PropsLight } from "../../../../felleskomponenter/stegvelger/stegMotor/typer";
 import { finnVedtaksstegEtterTrygdeavgift } from "./artikkel13Flyt";
 import { skalVisePeriodeOgTrygdeavgiftForArtikkel12 } from "./artikkel12Flyt";
+import { skalVisePeriodeOgTrygdeavgiftForArtikkel16 } from "./artikkel16Flyt";
 import { TrygdeavgiftIkkeFastsatt } from "../../stegKomponenter/trygdeavgiftIkkeFastsatt/trygdeavgiftIkkeFastsatt";
 import {
   erAvsluttetFørForskuddsfakturering,
@@ -35,13 +36,16 @@ class Trygdeavgift extends Steg {
     const erTrygdeavgiftIkkeFastsatt =
       harNorskLovvalgSteg && erAvsluttetFørForskuddsfakturering(norskLovvalgPropsLight);
 
+    const finnNesteSteg = () => {
+      if (skalVisePeriodeOgTrygdeavgiftForArtikkel16(propsLight)) return STEG.ARTIKKEL_16_VEDTAK;
+      if (harNorskLovvalgSteg || skalVisePeriodeOgTrygdeavgiftForArtikkel12(propsLight)) return STEG.VEDTAK;
+      return finnVedtaksstegEtterTrygdeavgift(propsLight);
+    };
+
     this.kriterier = [
       {
         exec: () => erTrygdeavgiftIkkeFastsatt || stegErGyldigState,
-        nesteSteg:
-          harNorskLovvalgSteg || skalVisePeriodeOgTrygdeavgiftForArtikkel12(propsLight)
-            ? STEG.VEDTAK
-            : finnVedtaksstegEtterTrygdeavgift(propsLight),
+        nesteSteg: finnNesteSteg(),
       },
     ];
 

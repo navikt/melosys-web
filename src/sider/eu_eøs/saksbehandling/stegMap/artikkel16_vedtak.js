@@ -1,6 +1,7 @@
 import Steg from "../../../../felleskomponenter/stegvelger/stegMotor/stegLegacy";
 import { FANE_STATUS, STEG } from "../../../../felleskomponenter/stegvelger";
 import VurderingArtikkel16Vedtak from "../../stegKomponenter/vurderingArtikkel16Vedtak/vurderingArtikkel16Vedtak";
+import { skalVisePeriodeOgTrygdeavgiftForArtikkel16 } from "./artikkel16Flyt";
 
 class Artikkel16Vedtak extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -12,6 +13,7 @@ class Artikkel16Vedtak extends Steg {
     this.samleRelevanteData = (_propsLight) => ({
       redigerbart: _propsLight.redigerbart,
       harFeilmeldinger: _propsLight.harFeilmeldinger,
+      periodeErValgtIPeriodesteg: skalVisePeriodeOgTrygdeavgiftForArtikkel16(_propsLight),
     });
     this.beregnRelevantUI = (_propsLight) => ({});
     this.handlers = {

@@ -42,8 +42,9 @@ export interface FormValuesProps {
   kopiTilArbeidsgiver: boolean;
 }
 
-const mapStateToProps = (state: RootState) => {
-  const forkortLovvalgsperiode = erLovvalgsperiodeForkortet(state);
+const mapStateToProps = (state: RootState, ownProps: { periodeErValgtIPeriodesteg?: boolean }) => {
+  // Perioden er forkortet i periodesteget, og skal ikke forkortes på nytt her.
+  const forkortLovvalgsperiode = !ownProps.periodeErValgtIPeriodesteg && erLovvalgsperiodeForkortet(state);
   return {
     behandlingstype: behandlingerSelectors.BehandlingstypeKodeSelector(state),
     behandlingstema: behandlingerSelectors.BehandlingstemaKodeSelector(state),
@@ -82,6 +83,8 @@ type VurderingArtikkel16VedtakProps = PropsFromRedux & {
   harFeilmeldinger: boolean;
   aktivtSteg: boolean | undefined;
   validerMottatteOpplysninger: () => Promise<void>;
+  /** Perioden er valgt og lagret i periodesteget før trygdeavgift, og kan ikke endres her. */
+  periodeErValgtIPeriodesteg?: boolean;
 };
 
 export function VurderingArtikkel16Vedtak({
@@ -96,6 +99,7 @@ export function VurderingArtikkel16Vedtak({
   harFeilmeldinger,
   aktivtSteg = false,
   validerMottatteOpplysninger,
+  periodeErValgtIPeriodesteg = false,
 }: VurderingArtikkel16VedtakProps & InjectedFormProps<FormValuesProps, VurderingArtikkel16VedtakProps>) {
   const dispatch = useDispatch();
   const [vedtakPending, setVedtakPending] = useState(false);
@@ -108,6 +112,7 @@ export function VurderingArtikkel16Vedtak({
   const harValgtNorskArbeidsgiver = useSelector(flytSelectors.HarValgtNorskArbeidsgiverSelector);
   const formIsValid = useSelector(isValid(KV.Form.ARTIKKEL_16_1_VEDTAK));
   const lovvalgsbestemmelse = useSelector(lovvalgsperioderSelectors.LovvalgBestemmelseSelector);
+  const lovvalgsperiode = useSelector(lovvalgsperioderSelectors.PeriodeSelector);
 
   const endreLovvalgsperiode = (fomdato?: string | null, tomdato?: string | null) =>
     dispatch(lovvalgsperioderOperations.endreLovvalgsPeriode(fomdato ?? "", tomdato ?? undefined));
@@ -165,6 +170,8 @@ export function VurderingArtikkel16Vedtak({
 
   const vedKlikkForhandsvis = async () => {
     if (!validerForm()) return false;
+    // Lovvalgsperioden er allerede lagret, og trygdeavgiften er beregnet for den.
+    if (periodeErValgtIPeriodesteg) return true;
 
     if (formValues.forkortLovvalgsperiode) {
       await forkortLovvalgsperiode();
@@ -180,7 +187,7 @@ export function VurderingArtikkel16Vedtak({
 
     if (!validerForm()) return;
 
-    if (formValues.forkortLovvalgsperiode) {
+    if (formValues.forkortLovvalgsperiode && !periodeErValgtIPeriodesteg) {
       await forkortLovvalgsperiode();
     }
 
@@ -237,7 +244,9 @@ export function VurderingArtikkel16Vedtak({
         </Nav.Column>
       </Nav.Row>
     ) : null;
-  const gjeldendePeriode = hentLovvalgsperiode(anmodningsperiodesvar, anmodningsperiode);
+  const gjeldendePeriode = periodeErValgtIPeriodesteg
+    ? { fom: lovvalgsperiode.fom, tom: lovvalgsperiode.tom }
+    : hentLovvalgsperiode(anmodningsperiodesvar, anmodningsperiode);
   const gjenopprettUforkortetPeriode = () => endreLovvalgsperiode(gjeldendePeriode.fom, gjeldendePeriode.tom);
   const erUtsendt =
     MKV.Koder.behandlinger.behandlingstema.UTSENDT_ARBEIDSTAKER === behandlingstema ||
@@ -269,6 +278,7 @@ export function VurderingArtikkel16Vedtak({
             stegErGyldig={stegErGyldig}
             erStorbrittaniaArt18_1Bestemmelse={erStorbrittaniaArt181Bestemmelse}
             erUtsendt={erUtsendt}
+            visPeriodeForkorter={!periodeErValgtIPeriodesteg}
           />
         );
       case DELVIS_INNVILGELSE:
@@ -287,6 +297,7 @@ export function VurderingArtikkel16Vedtak({
             stegErGyldig={stegErGyldig}
             erStorbrittaniaArt18_1Bestemmelse={erStorbrittaniaArt181Bestemmelse}
             erUtsendt={erUtsendt}
+            visPeriodeForkorter={!periodeErValgtIPeriodesteg}
           />
         );
       case AVSLAG:

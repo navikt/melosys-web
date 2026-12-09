@@ -496,4 +496,37 @@ describe("VurderingPeriode", () => {
       expect(container).toMatchSnapshot();
     });
   });
+
+  describe("Grunnperiode og lagring av perioden", () => {
+    const FO_883_2004_ART16_1 = MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART16_1;
+    const grunnperiode = { fom: "2024-03-01", tom: "2024-09-30" };
+
+    beforeEach(() => {
+      initialReduxState.lovvalgsperioder.data = [
+        { fomDato: "2024-03-01", tomDato: "2024-09-30", lovvalgsbestemmelse: FO_883_2004_ART16_1 },
+      ];
+      props.låsLovvalgsbestemmelse = true;
+      props.grunnperiode = grunnperiode;
+      props.lagrePeriode = vi.fn().mockResolvedValue(undefined);
+    });
+
+    it("tar utgangspunkt i grunnperioden i stedet for søknadsperioden", () => {
+      renderWithProviders(<VurderingPeriode {...props} />, { preloadedState: initialReduxState });
+
+      expect(screen.getByText("01.03.2024 - 30.09.2024")).toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Lovvalget innvilges for en kortere periode" })).not.toBeChecked();
+    });
+
+    it("lagrer valgt periode før neste steg", async () => {
+      renderWithProviders(<VurderingPeriode {...props} />, { preloadedState: initialReduxState });
+
+      await userEvent.click(screen.getByRole("button", { name: "Bekreft og fortsett" }));
+
+      expect(props.lagrePeriode).toHaveBeenCalledWith({ fomDato: "2024-03-01", tomDato: "2024-09-30" });
+      expect(props.bekreftOgFortsett).toHaveBeenCalled();
+      expect(props.lagrePeriode.mock.invocationCallOrder[0]).toBeLessThan(
+        props.bekreftOgFortsett.mock.invocationCallOrder[0],
+      );
+    });
+  });
 });

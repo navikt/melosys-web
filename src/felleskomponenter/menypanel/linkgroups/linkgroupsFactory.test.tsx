@@ -73,6 +73,7 @@ type ConfigOverrides = {
   erPensjonistEØSToggleEnabled?: boolean;
   visFakturainformasjonForArtikkel13?: boolean;
   visFakturainformasjonForArtikkel12?: boolean;
+  visFakturainformasjonForArtikkel16?: boolean;
 };
 
 const createConfig = (overrides: ConfigOverrides = {}) => {
@@ -129,6 +130,14 @@ describe("LinkGroupsFactory", () => {
       const config = createConfig({ behandlingstema: UTSENDT_ARBEIDSTAKER, visFakturainformasjonForArtikkel12: false });
       expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).not.toContain("Fakturainformasjon");
     });
+
+    it.each([UTSENDT_ARBEIDSTAKER, MKV.Koder.behandlinger.behandlingstema.UTSENDT_SELVSTENDIG])(
+      "inkluderes for %s når periode- og trygdeavgiftsteget vises etter svar på anmodning om unntak",
+      (behandlingstema) => {
+        const config = createConfig({ behandlingstema, visFakturainformasjonForArtikkel16: true });
+        expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).toContain("Fakturainformasjon");
+      },
+    );
   });
 
   describe("ved årsavregning", () => {

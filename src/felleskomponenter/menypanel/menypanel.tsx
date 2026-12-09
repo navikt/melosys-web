@@ -22,6 +22,7 @@ import { useFeatureToggle } from "../../featuretoggle";
 import { MELOSYS_PENSJONIST, MELOSYS_PENSJONIST_EØS } from "../../featuretoggle/toggleNavn";
 import { useVisPeriodeOgTrygdeavgiftForArtikkel13 } from "../../sider/eu_eøs/saksbehandling/stegMap/artikkel13Flyt";
 import { useVisFakturainformasjonForArtikkel12 } from "../../sider/eu_eøs/saksbehandling/stegMap/artikkel12Flyt";
+import { useVisPeriodeOgTrygdeavgiftForArtikkel16 } from "../../sider/eu_eøs/saksbehandling/stegMap/artikkel16Flyt";
 
 const { SØKNAD_A1_UTSENDTE_ARBEIDSTAKERE_EØS } = MKV.Koder.mottatteopplysningertyper;
 
@@ -67,6 +68,7 @@ export function Menypanel({
   const visFakturainformasjonForArtikkel13 =
     useVisPeriodeOgTrygdeavgiftForArtikkel13() && lovvalgsland === MKV.Koder.landkoder.NO;
   const visFakturainformasjonForArtikkel12 = useVisFakturainformasjonForArtikkel12();
+  const visFakturainformasjonForArtikkel16 = useVisPeriodeOgTrygdeavgiftForArtikkel16();
 
   const visMottatteOpplysningerData = !(
     MKVUtils.erBehandlingAvSed(sakstype, behandlingstema) &&
@@ -109,6 +111,7 @@ export function Menypanel({
     erPensjonistEØSToggleEnabled,
     visFakturainformasjonForArtikkel13,
     visFakturainformasjonForArtikkel12,
+    visFakturainformasjonForArtikkel16,
   });
 
   const linkGroups = linkGroupsWithContent.map((linkGroup, groupIndex) => ({

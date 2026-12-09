@@ -32,6 +32,7 @@ interface DelvisInnvilgelseProps {
   stegErGyldig: boolean;
   erStorbrittaniaArt18_1Bestemmelse: boolean;
   erUtsendt: boolean;
+  visPeriodeForkorter?: boolean;
 }
 
 function DelvisInnvilgelse({
@@ -48,6 +49,7 @@ function DelvisInnvilgelse({
   stegErGyldig,
   erStorbrittaniaArt18_1Bestemmelse,
   erUtsendt,
+  visPeriodeForkorter = true,
 }: DelvisInnvilgelseProps) {
   const pdfDokumenter: (BrevDokumentMetadataType | SedDokumentMetadataType)[] = [];
   const saksnummer = useSelector(fagsakSelectors.SaksnummerSelector) as string;
@@ -135,25 +137,27 @@ function DelvisInnvilgelse({
         Delvis innvilgelse
       </Nav.Heading>
       <DatoOgBestemmelse fomDato={gjeldendePeriode.fom} tomDato={gjeldendePeriode.tom} />
-      <Nav.Row>
-        <Nav.Column xs="12">
-          <Skjema.PeriodeForkorter
-            redigerbart={redigerbart}
-            fomRedigerbar
-            checkboxClassName="forkortLovvalgsperiode"
-            checkboxLabel="Lovvalget innvilges for en kortere periode"
-            checkboxFeltnavn="forkortLovvalgsperiode"
-            onUncheck={onPeriodeForkorterUncheck}
-            forkortPeriode={formValues.forkortLovvalgsperiode}
-            fomLabel="Startdato"
-            fomFeltNavn="fomDato"
-            minDate={Utils.dato.norskStringTilDate(formValues.fomDato)!}
-            maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
-            tomLabel="Sluttdato"
-            tomFeltNavn="tomDato"
-          />
-        </Nav.Column>
-      </Nav.Row>
+      {visPeriodeForkorter && (
+        <Nav.Row>
+          <Nav.Column xs="12">
+            <Skjema.PeriodeForkorter
+              redigerbart={redigerbart}
+              fomRedigerbar
+              checkboxClassName="forkortLovvalgsperiode"
+              checkboxLabel="Lovvalget innvilges for en kortere periode"
+              checkboxFeltnavn="forkortLovvalgsperiode"
+              onUncheck={onPeriodeForkorterUncheck}
+              forkortPeriode={formValues.forkortLovvalgsperiode}
+              fomLabel="Startdato"
+              fomFeltNavn="fomDato"
+              minDate={Utils.dato.norskStringTilDate(formValues.fomDato)!}
+              maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
+              tomLabel="Sluttdato"
+              tomFeltNavn="tomDato"
+            />
+          </Nav.Column>
+        </Nav.Row>
+      )}
       <Nav.Row>
         <Nav.Column xs="7">
           <VedtakBegrunnelser anmodningsperiodeSvarType={MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE} />

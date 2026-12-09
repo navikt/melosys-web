@@ -5,6 +5,7 @@ import { FANE_STATUS, STEG } from "../../../../felleskomponenter/stegvelger";
 import VurderingArtikkel16MottaSvar from "../../stegKomponenter/vurderingArtikkel16MottaSvar/vurderingArtikkel16MottaSvar";
 import vurderingArtikkel16MottaSvarSchema from "../../stegKomponenter/vurderingArtikkel16MottaSvar/vurderingArtikkel16MottaSvarSchema";
 import { lagYupToReduxformErrorMapper } from "../../../../yup";
+import { nesteStegEtterSvarArtikkel16 } from "./artikkel16Flyt";
 
 class Artikkel16MottaSvar extends Steg {
   constructor(propsLight, stegPosisjon) {
@@ -18,7 +19,7 @@ class Artikkel16MottaSvar extends Steg {
     this.kriterier = [
       {
         exec: () => harAvklaring,
-        nesteSteg: STEG.ARTIKKEL_16_VEDTAK,
+        nesteSteg: nesteStegEtterSvarArtikkel16(propsLight),
       },
     ];
     this.id = STEG.ARTIKKEL_16_MOTTA_SVAR;

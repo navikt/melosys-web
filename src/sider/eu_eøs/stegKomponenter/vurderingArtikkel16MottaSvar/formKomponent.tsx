@@ -55,11 +55,20 @@ type FormKomponentProps = PropsFromRedux & {
   formIsValid: boolean;
 };
 
+export const erLikeSvar = (a: AnmodningsperiodesvarResDto, b: Partial<AnmodningsperiodesvarResDto>) =>
+  a.anmodningsperiodeSvarType === b.anmodningsperiodeSvarType &&
+  a.endretPeriode.fom === (b.endretPeriode?.fom ?? null) &&
+  a.endretPeriode.tom === (b.endretPeriode?.tom ?? null) &&
+  a.begrunnelseFritekst === (b.begrunnelseFritekst || null);
+
 function FormKomponent({ redigerbart, formValues, oppdaterData, formIsValid }: FormKomponentProps) {
   const dispatch = useDispatch();
   const anmodningsperiodeID = useSelector(anmodningsperioderSelectors.AnmodningsperiodeIDSelector);
+  const lagretSvar = useSelector(anmodningsperiodesvarSelectors.AnmodningsperiodesvarSelector);
 
-  const lagreSvar = async (data: FormValuesProps & { formIsValid: boolean }) => {
+  const lagreSvar = async (
+    data: FormValuesProps & { formIsValid: boolean; lagretSvar: Partial<AnmodningsperiodesvarResDto> },
+  ) => {
     if (data.anmodningsperiodeSvarType && data.formIsValid) {
       const sendEndretPeriode = data.anmodningsperiodeSvarType === DELVIS_INNVILGELSE;
       const svar: AnmodningsperiodesvarResDto = {
@@ -73,6 +82,9 @@ function FormKomponent({ redigerbart, formValues, oppdaterData, formIsValid }: F
         begrunnelseFritekst: data.begrunnelseFritekst || null,
       };
 
+      // Lagring av svaret oppretter lovvalgsperioden på nytt, og ville overskrevet en periode som er forkortet senere.
+      if (erLikeSvar(svar, data.lagretSvar)) return;
+
       await dispatch(anmodningsperiodesvarOperations.send(anmodningsperiodeID, svar));
       oppdaterData(lagAnmodningsperiodesvar(svar));
     }
@@ -81,7 +93,7 @@ function FormKomponent({ redigerbart, formValues, oppdaterData, formIsValid }: F
 
   useEffect(() => {
     if (redigerbart) {
-      debouncedLagreSvar({ ...formValues, formIsValid });
+      debouncedLagreSvar({ ...formValues, formIsValid, lagretSvar });
     }
     return () => debouncedLagreSvar.cancel();
   }, [formValues, formIsValid]);

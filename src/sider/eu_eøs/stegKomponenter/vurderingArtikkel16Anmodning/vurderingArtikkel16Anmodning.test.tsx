@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { reduxForm } from "redux-form";
 
 import MKV from "../../../../melosyskodeverk";
 import * as KV from "../../../../kodeverk";
 import { VurderingArtikkel16Anmodning } from "./vurderingArtikkel16Anmodning";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
+import { MELOSYS_ARTIKKEL_16_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
 
 vi.mock("../../../../ducks/avklartefakta", async (importOriginal) => {
   const actual = (await importOriginal()) as any;
@@ -169,5 +170,99 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
 
     fireEvent.click(checkbox);
     expect(checkbox).not.toBeChecked();
+  });
+});
+
+describe("VurderingArtikkel16Anmodning - trygdeavgift", () => {
+  let props: any;
+
+  const WrappedComponent = reduxForm({ form: KV.Form.ARTIKKEL_16_ANMODNING })(VurderingArtikkel16Anmodning as any);
+  const FO_883_2004_ART12_1 = MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART12_1;
+
+  const lagState = (toggle: boolean) =>
+    ({
+      featureToggle: { status: "OK", data: { [MELOSYS_ARTIKKEL_16_FORSKUDDSFAKTURERING]: toggle } },
+      anmodningsperioder: {
+        status: "OK",
+        data: [{ unntakFraBestemmelse: FO_883_2004_ART12_1, fomDato: "2026-01-01", tomDato: "2026-12-31" }],
+      },
+    }) as any;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    props = {
+      lovvalgsbestemmelse: undefined,
+      formIsValid: true,
+      formValues: {
+        tidligeremedlemskap: [],
+        mottakerinstitusjon: "",
+        kreverMottakerinstitusjon: false,
+        fritekstSed: null,
+        erFjernarbeidTWFA: false,
+        skalBeregneTrygdeavgift: false,
+      },
+      tilstand: {
+        unntaksvilkår: { begrunnelseKoder: ["BEGRUNNELSE"], begrunnelseFritekst: "", begrunnelseFritekstEngelsk: "" },
+        muligeBegrunnelseValg: [],
+        erIDirekteTilArtikkel16Flyt: false,
+        harAvklaring: true,
+      },
+      bekreftOgFortsett: vi.fn(),
+      tilbake: vi.fn(),
+      oppdaterData: vi.fn(),
+      slettData: vi.fn(),
+      redigerbart: true,
+      aktivtSteg: true,
+      lagreVilkarHandler: vi.fn(),
+      lagreAnmodningsperioderHandler: vi.fn().mockResolvedValue(undefined),
+      byggAnmodningsperioderHandler: vi.fn().mockResolvedValue(undefined),
+      lagreOgBestillAnmodningsperioder: vi.fn().mockResolvedValue(undefined),
+    };
+  });
+
+  it("viser ikke valg om trygdeavgift når toggle er av", () => {
+    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(false) });
+    expect(screen.queryByRole("group", { name: "Trygdeavgift" })).not.toBeInTheDocument();
+  });
+
+  it("viser Nei som standard med informasjon om automatisk behandling", () => {
+    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(true) });
+
+    expect(screen.getByRole("radio", { name: "Nei" })).toBeChecked();
+    expect(screen.getByText(/behandles automatisk/)).toBeInTheDocument();
+  });
+
+  it("viser informasjon om manuell behandling når Ja er valgt", () => {
+    props.formValues.skalBeregneTrygdeavgift = true;
+    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(true) });
+
+    expect(screen.getByRole("radio", { name: "Ja" })).toBeChecked();
+    expect(screen.getByText(/må behandles manuelt/)).toBeInTheDocument();
+  });
+
+  it("sender valget med i bestillingen når toggle er på", async () => {
+    props.formValues.skalBeregneTrygdeavgift = true;
+    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(true) });
+
+    fireEvent.click(screen.getByRole("button", { name: "Send brevene" }));
+
+    await waitFor(() =>
+      expect(props.lagreOgBestillAnmodningsperioder).toHaveBeenCalledWith(
+        expect.objectContaining({ skalBeregneTrygdeavgift: true }),
+      ),
+    );
+  });
+
+  it("sender ikke valget når toggle er av", async () => {
+    props.formValues.skalBeregneTrygdeavgift = true;
+    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(false) });
+
+    fireEvent.click(screen.getByRole("button", { name: "Send brevene" }));
+
+    await waitFor(() =>
+      expect(props.lagreOgBestillAnmodningsperioder).toHaveBeenCalledWith(
+        expect.objectContaining({ skalBeregneTrygdeavgift: null }),
+      ),
+    );
   });
 });
