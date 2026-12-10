@@ -1,21 +1,19 @@
 import { ChangeEvent, useCallback, useEffect, useState } from "react";
-import { connect, ConnectedProps, useSelector } from "react-redux";
-import { getFormValues, InjectedFormProps, isValid, reduxForm } from "redux-form";
+import { useSelector } from "react-redux";
+import { FieldValues, useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 // @ts-expect-error generisk beskrivelse
 import * as EKV from "eessi-kodeverk";
 import { KTObject } from "@navikt/melosys-kodeverk";
-import { RootState } from "AppTypes";
 import { anmodningsperioderSelectors } from "../../../../ducks/anmodningsperioder";
 import { avklartefaktaSelectors } from "../../../../ducks/avklartefakta";
 import { behandlingerSelectors } from "../../../../ducks/behandlinger";
-import { behandlingsperioderSelectors } from "../../../../ducks/behandlingsperioder";
 import { dokumenterSelectors } from "../../../../ducks/dokumenter";
 import { kontrollOperations, kontrollSelectors } from "../../../../ducks/kontroll";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 import Dokumentliste from "../../../../felleskomponenter/dokumentliste";
 import EnkeltDato from "../../../../felleskomponenter/enkeltDato";
-import Mottakerinstitusjonvelger from "../../../../felleskomponenter/mottakerinstitusjonvelger";
-import * as Skjema from "../../../../felleskomponenter/skjema";
+import * as Forms from "../../../../felleskomponenter/forms";
 import {
   konverterLovvalgsbestemmelseTilStegData,
   konverterUnntakFraBestemmelseTilStegData,
@@ -27,7 +25,6 @@ import * as Mui from "../../../../felleskomponenter/ui";
 import VedleggTable from "../../../../felleskomponenter/vedleggTable";
 import VedleggVelger from "../../../../felleskomponenter/vedleggvelger";
 import { useIsMounted, useDispatch } from "../../../../hooks";
-import * as KV from "../../../../kodeverk";
 import MKV, { MKVUtils } from "../../../../melosyskodeverk";
 import * as Nav from "../../../../navFrontend";
 import {
@@ -38,7 +35,6 @@ import {
 import { Vilkaar } from "../../../../services/modules/vilkar";
 import * as Utils from "../../../../utils";
 import { datoDiffMenneskelig } from "../../../../utils/dato";
-import { lagYupToReduxformErrorMapper } from "../../../../yup";
 import TidligereMedlemskap from "./tidligereMedlemskap";
 import "./vurderingArtikkel16Anmodning.less";
 import VurderingArtikkel16AnmodningSchema from "./vurderingArtikkel16AnmodningSchema";
@@ -48,28 +44,10 @@ const { SAERLIG_GRUNN } = MKV.Koder.begrunnelser.anmodning_begrunnelser;
 const { BRUKER, UTENLANDSK_TRYGDEMYNDIGHET } = MKV.Koder.mottakerroller;
 const { ORIENTERING_ANMODNING_UNNTAK, ANMODNING_UNNTAK } = MKV.Koder.brev.produserbaredokumenter;
 
-const mapStateToProps = (state: RootState) => ({
-  lovvalgsbestemmelse: anmodningsperioderSelectors.LovvalgsbestemmelseSelector(state),
-  formIsValid: isValid(KV.Form.ARTIKKEL_16_ANMODNING)(state),
-  formValues: getFormValues(KV.Form.ARTIKKEL_16_ANMODNING)(state) as FormValuesProps,
-  initialValues: {
-    tidligeremedlemskap: behandlingsperioderSelectors.tidligereMedlemskap(state),
-    mottakerinstitusjon: "",
-    kreverMottakerinstitusjon: false,
-    fritekstSed: null,
-    erFjernarbeidTWFA: false,
-  },
-});
-
-const connector = connect(mapStateToProps);
-type PropsFromRedux = ConnectedProps<typeof connector>;
-
 interface FormValuesProps {
-  tidligeremedlemskap: string[];
-  mottakerinstitusjon: string;
-  kreverMottakerinstitusjon: boolean;
+  mottakerinstitusjon?: string;
+  kreverMottakerinstitusjon?: boolean;
   fritekstSed: string | null;
-  begrunnelseFritekst: string | null;
   erFjernarbeidTWFA: boolean;
 }
 
@@ -96,21 +74,24 @@ export function VurderingArtikkel16Anmodning({
   oppdaterData,
   tilstand: { unntaksvilkår, muligeBegrunnelseValg },
   slettData,
-  formValues,
   lagreOgBestillAnmodningsperioder,
   byggAnmodningsperioderHandler,
   lagreAnmodningsperioderHandler,
   lagreVilkarHandler,
-  change,
-  touch,
-  formIsValid,
   redigerbart,
-  form,
   tilbake,
   aktivtSteg,
-  lovvalgsbestemmelse,
-}: Props & PropsFromRedux & InjectedFormProps<FormValuesProps, Props & PropsFromRedux>) {
+}: Props) {
   const dispatch = useDispatch();
+  const lovvalgsbestemmelse = useSelector(anmodningsperioderSelectors.LovvalgsbestemmelseSelector);
+  const { control, watch, setValue, getValues, trigger } = useForm({
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(VurderingArtikkel16AnmodningSchema),
+    context: { bestemmelse: lovvalgsbestemmelse },
+    mode: "onChange",
+    defaultValues: { fritekstSed: null, erFjernarbeidTWFA: false },
+  });
+  const formValues = watch() as FormValuesProps;
+  const erFjernarbeidTWFA = !!formValues.erFjernarbeidTWFA;
   const isMounted = useIsMounted();
   const [lovvalgFeilmelding, setLovvalgFeilmelding] = useState<string | undefined>(undefined);
   const [begrunnelseFeilmelding, setBegrunnelseFeilmelding] = useState<string | undefined>(undefined);
@@ -131,10 +112,6 @@ export function VurderingArtikkel16Anmodning({
   const medlemskap = useSelector(behandlingerSelectors.MedlemskapSelector);
   const unntakFraBestemmelse = useSelector(anmodningsperioderSelectors.UnntakFraBestemmelseSelector);
   const fysiskeDokumenter = useSelector(dokumenterSelectors.AlleFysiskeDokumentSelector);
-  const erFjernarbeidTWFA = useSelector((state: RootState) => {
-    const values = getFormValues(KV.Form.ARTIKKEL_16_ANMODNING)(state) as FormValuesProps | undefined;
-    return !!values?.erFjernarbeidTWFA;
-  });
   const mottatteOpplysningerStatus = useSelector(
     mottatteOpplysningerSelectors.MottatteOpplysningerStatusSelector,
   ) as string;
@@ -176,7 +153,7 @@ export function VurderingArtikkel16Anmodning({
     await byggAnmodningsperioderHandler();
     await lagreAnmodningsperioderHandler();
     setLovvalgFeilmelding(undefined);
-    change("erFjernarbeidTWFA", false);
+    setValue("erFjernarbeidTWFA", false);
   };
 
   const handleEndretBegrunnelseFritekst = (event: ChangeEvent<HTMLTextAreaElement>) => {
@@ -217,24 +194,26 @@ export function VurderingArtikkel16Anmodning({
     return begrunnelseFritekstBrevValid && begrunnelseFritekstEngelskValid;
   };
 
-  const erStegGyldig = () => {
+  const erStegGyldig = async () => {
     const unntakFraBestemmelseErGyldig = Boolean(unntakFraBestemmelse);
     if (!unntakFraBestemmelseErGyldig) setLovvalgFeilmelding("Velg lovvalg");
 
     const begrunnelserErGyldig = unntaksvilkår.begrunnelseKoder.length !== 0;
     if (!begrunnelserErGyldig) setBegrunnelseFeilmelding("Velg begrunnelser");
 
-    touch("mottakerinstitusjon");
+    const friteksterErGyldig = erFriteksterGyldig();
+    const skjemaErGyldig = await trigger();
 
-    return unntakFraBestemmelseErGyldig && begrunnelserErGyldig && erFriteksterGyldig() && formIsValid;
+    return unntakFraBestemmelseErGyldig && begrunnelserErGyldig && friteksterErGyldig && skjemaErGyldig;
   };
 
   const validerStegOgLagreBehandling = async () => {
-    if (erStegGyldig()) {
+    if (await erStegGyldig()) {
       setPending(true);
       await byggAnmodningsperioderHandler();
       setLovvalgFeilmelding(undefined);
 
+      const formValues = getValues() as FormValuesProps;
       const body = {
         mottakerinstitusjon: formValues.mottakerinstitusjon || null,
         fritekstSed: formValues.fritekstSed,
@@ -261,7 +240,7 @@ export function VurderingArtikkel16Anmodning({
 
   const landSomTekstListe = arbeidsland.map((enkeltLandObjekt: KTObject) => enkeltLandObjekt.term).join(", ");
 
-  const pdfDokumenter = formValues?.kreverMottakerinstitusjon
+  const pdfDokumenter = formValues.kreverMottakerinstitusjon
     ? [
         {
           dokumentData: {
@@ -273,7 +252,7 @@ export function VurderingArtikkel16Anmodning({
         {
           sedType: EKV.Koder.sedtyper.A001,
           sedData: {
-            fritekst: formValues?.fritekstSed,
+            fritekst: formValues.fritekstSed,
             erFjernarbeidTWFA: erTWFARelevant ? erFjernarbeidTWFA : null,
           },
         },
@@ -290,7 +269,7 @@ export function VurderingArtikkel16Anmodning({
           dokumentData: {
             produserbardokument: ANMODNING_UNNTAK,
             mottaker: UTENLANDSK_TRYGDEMYNDIGHET,
-            ytterligereInformasjon: formValues?.fritekstSed,
+            ytterligereInformasjon: formValues.fritekstSed,
           },
         },
       ];
@@ -361,7 +340,7 @@ export function VurderingArtikkel16Anmodning({
             <Nav.Column xs="7">
               <Nav.Checkbox
                 checked={erFjernarbeidTWFA}
-                onChange={(e) => change("erFjernarbeidTWFA", e.target.checked)}
+                onChange={(e) => setValue("erFjernarbeidTWFA", e.target.checked)}
                 disabled={!redigerbart}
               >
                 Rammeavtale om fjernarbeid
@@ -437,13 +416,14 @@ export function VurderingArtikkel16Anmodning({
         {redigerbart && (
           <Nav.Row className="fritekstSed">
             <Nav.Column xs="7">
-              <Skjema.Textarea
+              <Forms.Textarea
+                name="fritekstSed"
+                control={control}
                 label={
                   <Nav.BodyLong weight="semibold" size="small">
                     Ytterligere informasjon til SED (valgfri)
                   </Nav.BodyLong>
                 }
-                feltNavn="fritekstSed"
                 readOnly={!redigerbart}
                 maxLength={maksAntallTegn}
               />
@@ -453,8 +433,8 @@ export function VurderingArtikkel16Anmodning({
 
         <Nav.Row className="mottakerinstitusjoner">
           <Nav.Column xs="7">
-            <Mottakerinstitusjonvelger
-              form={form}
+            <Forms.Mottakerinstitusjonvelger
+              control={control}
               redigerbart={redigerbart}
               landkode={arbeidsland[0].kode}
               bucType={EKV.Koder.buctyper.legislation.LA_BUC_01}
@@ -509,16 +489,4 @@ export function VurderingArtikkel16Anmodning({
   );
 }
 
-const VurderingArtikkel16AnmodningForm = reduxForm<FormValuesProps, PropsFromRedux & Props>({
-  form: KV.Form.ARTIKKEL_16_ANMODNING,
-  enableReinitialize: true,
-  destroyOnUnmount: true,
-  keepDirtyOnReinitialize: true,
-  updateUnregisteredFields: true,
-  validate: (values, props) =>
-    lagYupToReduxformErrorMapper(VurderingArtikkel16AnmodningSchema, {
-      context: { bestemmelse: props.lovvalgsbestemmelse },
-    })(values),
-})(VurderingArtikkel16Anmodning);
-
-export default connector(VurderingArtikkel16AnmodningForm);
+export default VurderingArtikkel16Anmodning;

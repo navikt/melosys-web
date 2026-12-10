@@ -80,13 +80,7 @@ describe("Lovvalgsperioder operations", () => {
           "melosys.konvensjon.efta.land.og.storbritannia": true,
         },
       },
-      form: {
-        [KV.Form.ARTIKKEL_16_ANMODNING]: {
-          values: {
-            unntakFraBestemmelse: "Test",
-          },
-        },
-      },
+      form: {},
       anmodningsperioder: {
         data: [{ sendtUtland: false }],
       },

@@ -6,7 +6,6 @@ import * as Services from "../../../../services";
 import { avklartefaktaSelectors } from "../../../../ducks/avklartefakta";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 import { anmodningsperioderSelectors } from "../../../../ducks/anmodningsperioder";
-import { formSelectors } from "../../../../ducks/form";
 import {
   anmodningsperiodesvarOperations,
   anmodningsperiodesvarSelectors,
@@ -44,7 +43,7 @@ function VurderingArtikkel16MottaSvar({
   const gyldigeSoknadsland = useSelector(avklartefaktaSelectors.ArbeidslandKTSelector);
   const soknadsperiode = useSelector(mottatteOpplysningerSelectors.PeriodeSelector);
   const anmodningsperioderSvarStatus = useSelector(anmodningsperiodesvarSelectors.ReduxStatusSelector);
-  const formIsValid = useSelector(formSelectors.Artikkel16MottaSvarSyncErrorsSelector) === undefined;
+  const [formIsValid, settFormIsValid] = useState(true);
   const [anmodningsperioderSvarHentet, setAnmodningsperioderSvarHentet] = useState(false);
 
   useEffect(() => {
@@ -97,7 +96,7 @@ function VurderingArtikkel16MottaSvar({
           redigerbart={redigerbart}
           soknadsperiode={soknadsperiode}
           oppdaterData={oppdaterData}
-          formIsValid={formIsValid}
+          settFormIsValid={settFormIsValid}
         />
       )}
       <Mui.StegKnapper

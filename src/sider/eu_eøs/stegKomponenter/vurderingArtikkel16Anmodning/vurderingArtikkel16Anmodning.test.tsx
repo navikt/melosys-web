@@ -1,9 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
-import { reduxForm } from "redux-form";
 
 import MKV from "../../../../melosyskodeverk";
-import * as KV from "../../../../kodeverk";
 import { VurderingArtikkel16Anmodning } from "./vurderingArtikkel16Anmodning";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
 
@@ -59,27 +57,11 @@ vi.mock("../../../../ducks/kontroll", async (importOriginal) => {
 describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   let props: any;
 
-  const WrappedComponent = reduxForm({ form: KV.Form.ARTIKKEL_16_ANMODNING })(VurderingArtikkel16Anmodning as any);
+  const WrappedComponent = VurderingArtikkel16Anmodning as any;
 
   beforeEach(() => {
     vi.clearAllMocks();
     props = {
-      lovvalgsbestemmelse: undefined,
-      formIsValid: true,
-      formValues: {
-        tidligeremedlemskap: [],
-        mottakerinstitusjon: "",
-        kreverMottakerinstitusjon: false,
-        fritekstSed: null,
-        erFjernarbeidTWFA: false,
-      },
-      initialValues: {
-        tidligeremedlemskap: [],
-        mottakerinstitusjon: "",
-        kreverMottakerinstitusjon: false,
-        fritekstSed: null,
-        erFjernarbeidTWFA: false,
-      },
       tilstand: {
         unntaksvilkår: {
           begrunnelseKoder: [],
