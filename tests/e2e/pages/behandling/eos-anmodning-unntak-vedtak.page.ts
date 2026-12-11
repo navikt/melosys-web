@@ -38,6 +38,13 @@ export class EosAnmodningUnntakVedtakPage extends EosArbeidFlereLandPage {
     }
   }
 
+  async verifiserKopiTilArbeidsgiverVises(synlig: boolean): Promise<void> {
+    await expect(
+      this.kopiTilArbeidsgiver,
+      synlig ? "Valget for orienteringsbrev skal vises" : "Valget for orienteringsbrev skal ikke vises",
+    ).toHaveCount(synlig ? 1 : 0);
+  }
+
   async velgKopiTilArbeidsgiver(): Promise<void> {
     await this.kopiTilArbeidsgiver.check();
     await this.verifiserKopiTilArbeidsgiver(true);

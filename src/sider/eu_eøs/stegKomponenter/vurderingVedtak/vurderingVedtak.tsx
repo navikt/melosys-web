@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
-import { connect, ConnectedProps, useSelector } from "react-redux";
-import { useDispatch } from "../../../../hooks";
-import { getFormValues, InjectedFormProps, isValid, reduxForm } from "redux-form";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSelector } from "react-redux";
+import { FieldValues, useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useAsyncCallbackState, useDispatch } from "../../../../hooks";
 // @ts-expect-error generisk beskrivelse
 import * as EKV from "eessi-kodeverk";
 import MKV, { MKVUtils } from "../../../../melosyskodeverk";
 import * as KV from "../../../../kodeverk";
 import * as Nav from "../../../../navFrontend";
-import * as Skjema from "../../../../felleskomponenter/skjema";
+import * as Forms from "../../../../felleskomponenter/forms";
 import * as Mui from "../../../../felleskomponenter/ui";
 import * as Utils from "../../../../utils";
 import { avklartefaktaSelectors } from "../../../../ducks/avklartefakta";
@@ -21,14 +22,13 @@ import Dokumentliste, {
   BrevDokumentMetadataType,
   SedDokumentMetadataType,
 } from "../../../../felleskomponenter/dokumentliste";
-import Mottakerinstitusjonvelger from "../../../../felleskomponenter/mottakerinstitusjonvelger";
-import { lagYupToReduxformErrorMapper } from "../../../../yup";
+import LabelMedHjelpetekst from "../../../../felleskomponenter/labelMedHjelpetekst";
+import { NY_VURDERING_BAKGRUNN_HJELPETEKST } from "../../../ikkeYrkesaktiv/stegKomponenter/vurderingVedtak/tekster";
 import VurderingVedtakSchema from "./vurderingVedtakSchema";
 import { VEDTAKSBREV_FRITEKST_MAKS_BYTES } from "../vedtaksbrevFritekstSchema";
 import "./vurderingVedtak.less";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 import * as Api from "../../../../services/api";
-import { RootState } from "AppTypes";
 import { KTObject } from "@navikt/melosys-kodeverk";
 import { kontrollOperations } from "../../../../ducks/kontroll";
 import { lovvalgsperioderSelectors } from "../../../../ducks/lovvalgsperioder";
@@ -107,66 +107,34 @@ const skalViseMottakerinstitusjoner = (
   );
 };
 
-interface FormValuesProps {
-  vedtakstype?: string;
-  vedtakstypebegrunnelse: string;
-  vedtaksbrevFritekst: string;
-  kopiTilArbeidsgiver: boolean;
-  mottakerinstitusjon: string;
-  kreverMottakerinstitusjon: boolean;
-  fritekstSed: string | null | undefined;
-}
-
-const mapStateToProps = (state: RootState) => ({
-  lovvalgsperiode: lovvalgsperioderSelectors.LovvalgsperiodeSelector(state),
-  behandlingstype: behandlingerSelectors.BehandlingstypeKodeSelector(state),
-  formValues: getFormValues(KV.Form.ARTIKKEL_12_VEDTAK)(state) as FormValuesProps,
-  initialValues: {
-    vedtakstypebegrunnelse: behandlingsresultatSelectors.BegrunnelseKoderSelector(state)[0],
-    vedtaksbrevFritekst: behandlingsresultatSelectors.BegrunnelseFritekstSelector(state),
-    kopiTilArbeidsgiver: false,
-    mottakerinstitusjon: "",
-    kreverMottakerinstitusjon: false,
-    fritekstSed: null,
-  },
-});
-
-const connector = connect(mapStateToProps);
-
-type PropsFromRedux = ConnectedProps<typeof connector>;
-
-type VurderingVedtakProps = PropsFromRedux & {
+interface VurderingVedtakProps {
   tilbake: () => void;
   redigerbart: boolean;
   erArtikkel11_4: boolean;
-  pdfDokumenter: (BrevDokumentMetadataType | SedDokumentMetadataType)[];
+  lagPdfDokumenter: (skjemaverdier: FieldValues) => (BrevDokumentMetadataType | SedDokumentMetadataType)[];
   harFeilmeldinger: boolean;
   aktivtSteg?: boolean;
   validerMottatteOpplysninger: () => Promise<void>;
   /** Usann når lovvalgsbestemmelse og -periode vises i periodesteget. */
   visPeriode?: boolean;
-};
+}
 
 function VurderingVedtak({
   redigerbart,
   tilbake,
-  behandlingstype,
-  touch,
-  form,
-  formValues,
-  pdfDokumenter,
+  lagPdfDokumenter,
   harFeilmeldinger,
   aktivtSteg = false,
   validerMottatteOpplysninger,
-  lovvalgsperiode,
   erArtikkel11_4,
   visPeriode = true,
-}: VurderingVedtakProps & InjectedFormProps<FormValuesProps, VurderingVedtakProps>) {
+}: VurderingVedtakProps) {
   const dispatch = useDispatch();
   const [vedtakPending, setVedtakPending] = useState(false);
-  const [erBucAapen, setErBucAapen] = useState(true);
-  let oppdaterFørKontroll = true;
+  const oppdaterFørKontroll = useRef(true);
 
+  const lovvalgsperiode = useSelector(lovvalgsperioderSelectors.LovvalgsperiodeSelector);
+  const behandlingstype = useSelector(behandlingerSelectors.BehandlingstypeKodeSelector);
   const arbeidsland = useSelector(avklartefaktaSelectors.ArbeidslandKTSelector);
   const bostedsland = useSelector(avklartefaktaSelectors.BostedslandSelector);
   const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector);
@@ -178,7 +146,6 @@ function VurderingVedtak({
   const sakstype = useSelector(fagsakSelectors.SakstypeKodeSelector);
   const sakstema = useSelector(fagsakSelectors.SakstemaKodeSelector);
   const behandlingstema = useSelector(behandlingerSelectors.BehandlingstemaKodeSelector);
-  const formIsValid = useSelector(isValid(KV.Form.ARTIKKEL_12_VEDTAK));
   const erArtikkel114Eller134 = useSelector(flytSelectors.ErIArtikkel114Eller134FlytSelector);
   const mottatteOpplysningerStatus = useSelector(
     mottatteOpplysningerSelectors.MottatteOpplysningerStatusSelector,
@@ -194,31 +161,43 @@ function VurderingVedtak({
     erPensjonistEØSToggleEnabled,
   );
 
-  useEffect(() => {
-    if (behandlingstema === BESLUTNING_LOVVALG_NORGE) {
-      Api.Kontroll.erBucAapen(behandlingID).then((res) => {
-        setErBucAapen(res);
-      });
-    }
-  }, []);
+  const [erBucAapen] = useAsyncCallbackState(
+    async () => (behandlingstema === BESLUTNING_LOVVALG_NORGE ? Api.Kontroll.erBucAapen(behandlingID) : true),
+    true,
+    [],
+  );
+
+  const { control, watch, getValues, handleSubmit, formState } = useForm({
+    context: { behandlingstype, bestemmelse: lovvalgsperiode?.lovvalgsbestemmelse },
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(VurderingVedtakSchema),
+    mode: "onChange",
+    defaultValues: {
+      vedtakstypebegrunnelse: useSelector(behandlingsresultatSelectors.BegrunnelseKoderSelector)[0],
+      vedtaksbrevFritekst: useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector),
+      kopiTilArbeidsgiver: false,
+      fritekstSed: null,
+    },
+  });
+  const skjemaverdier = watch();
+  const formIsValid = formState.isValid;
 
   async function kontroller(data: {
     aktivtSteg: boolean;
-    formValues: FormValuesProps;
+    kopiTilArbeidsgiver: boolean;
     mottatteOpplysningerStatus: string;
   }) {
     if (redigerbart && data.mottatteOpplysningerStatus === "OK" && data.aktivtSteg) {
       setVedtakPending(true);
       const request = {
         behandlingID,
-        vedtakstype: data.formValues.vedtakstype || FØRSTEGANGSVEDTAK,
+        vedtakstype: FØRSTEGANGSVEDTAK,
         behandlingsresultattype: FASTSATT_LOVVALGSLAND,
-        kontrollerSomSkalIgnoreres: data.formValues.kopiTilArbeidsgiver
+        kontrollerSomSkalIgnoreres: data.kopiTilArbeidsgiver
           ? []
           : [MKV.Koder.begrunnelser.kontroll_begrunnelser.OPPHØRT_ARBEIDSGIVER],
-        skalRegisteropplysningerOppdateres: oppdaterFørKontroll,
+        skalRegisteropplysningerOppdateres: oppdaterFørKontroll.current,
       };
-      oppdaterFørKontroll = false;
+      oppdaterFørKontroll.current = false;
       await dispatch(kontrollOperations.kontrollerFerdigbehandling(request));
       setVedtakPending(false);
     }
@@ -226,26 +205,21 @@ function VurderingVedtak({
 
   const debouncedKontrollerBehandling = useCallback(Utils._debounce(kontroller, 500), []);
 
+  // Kontrollen er et serverkall som skal kjøres når steget blir aktivt, når mottatte opplysninger er lagret,
+  // og når skjemaet blir gyldig.
   useEffect(() => {
-    debouncedKontrollerBehandling({ aktivtSteg, formValues, mottatteOpplysningerStatus });
+    debouncedKontrollerBehandling({
+      aktivtSteg,
+      kopiTilArbeidsgiver: getValues("kopiTilArbeidsgiver"),
+      mottatteOpplysningerStatus,
+    });
     return () => debouncedKontrollerBehandling.cancel();
-  }, [redigerbart, formIsValid, aktivtSteg, formValues?.kopiTilArbeidsgiver, mottatteOpplysningerStatus]);
+  }, [redigerbart, formIsValid, aktivtSteg, mottatteOpplysningerStatus]);
 
-  const validerForm = () => {
-    touch("tomDato");
-    touch("vedtakstype");
-    touch("vedtakstypebegrunnelse");
-    touch("mottakerinstitusjon");
-    touch("fritekstSed");
-    return formIsValid;
-  };
-
-  const onSubmit = async () => {
+  const fattVedtak = async (verdier: FieldValues) => {
     // Cancel any pending debounced kontroll to prevent concurrent HTTP requests
     // that race with vedtak/fatt on SaksopplysningKilde entities
     debouncedKontrollerBehandling.cancel?.();
-
-    if (!validerForm()) return;
 
     setVedtakPending(true);
 
@@ -253,13 +227,13 @@ function VurderingVedtak({
       .then(() => {
         const vedtakRequest = {
           behandlingsresultatTypeKode: FASTSATT_LOVVALGSLAND,
-          vedtakstype: formValues.vedtakstype || FØRSTEGANGSVEDTAK,
-          fritekst: formValues.vedtaksbrevFritekst,
-          begrunnelseFritekst: formValues.vedtaksbrevFritekst,
-          fritekstSed: formValues.fritekstSed,
-          kopiTilArbeidsgiver: formValues.kopiTilArbeidsgiver,
-          mottakerinstitusjoner: visMottakerinstitusjoner ? [formValues.mottakerinstitusjon] : [],
-          nyVurderingBakgrunn: formValues.vedtakstypebegrunnelse,
+          vedtakstype: FØRSTEGANGSVEDTAK,
+          fritekst: verdier.vedtaksbrevFritekst,
+          begrunnelseFritekst: verdier.vedtaksbrevFritekst,
+          fritekstSed: verdier.fritekstSed,
+          kopiTilArbeidsgiver: verdier.kopiTilArbeidsgiver,
+          mottakerinstitusjoner: visMottakerinstitusjoner ? [verdier.mottakerinstitusjon] : [],
+          nyVurderingBakgrunn: verdier.vedtakstypebegrunnelse,
         };
         dispatch(vedtakOperations.fatt(behandlingID, vedtakRequest)).then((res) => {
           if (res.data?.data?.error) {
@@ -282,15 +256,20 @@ function VurderingVedtak({
   const lovvalgsbestemmelseKT = MKVUtils.lovvalgsbestemmelseTilObjekt(lovvalgsbestemmelse);
   const tilleggBestemmelseKT = MKVUtils.lovvalgsbestemmelseTilObjekt(tilleggBestemmelse);
   const maksAntallTegn = MKVUtils.erStorbritanniaKonvBestemmelse(lovvalgsbestemmelse) ? 500 - 38 : 500;
-  const mapDokumenter = (dokumenter: BrevDokumentMetadataType[]) => {
-    return dokumenter.map((dokument: BrevDokumentMetadataType) => {
-      if (dokument.dokumentData !== undefined) {
-        dokument.dokumentData.nyVurderingBakgrunn = formValues?.vedtakstypebegrunnelse;
-        dokument.dokumentData.begrunnelseFritekst = formValues?.vedtaksbrevFritekst;
-      }
-      return dokument;
-    });
-  };
+  const pdfDokumenter = lagPdfDokumenter(skjemaverdier)
+    .filter((dokument) => !(bucLukketOgLovvalgNorge && "sedType" in dokument))
+    .map((dokument) =>
+      "dokumentData" in dokument
+        ? {
+            ...dokument,
+            dokumentData: {
+              ...dokument.dokumentData,
+              nyVurderingBakgrunn: skjemaverdier.vedtakstypebegrunnelse,
+              begrunnelseFritekst: skjemaverdier.vedtaksbrevFritekst,
+            },
+          }
+        : dokument,
+    );
   const skalViseFritekstSed = !(bucLukketOgLovvalgNorge || (erSokkelSkip && erArtikkel113));
 
   return (
@@ -323,14 +302,37 @@ function VurderingVedtak({
             </Nav.Column>
           </Nav.Row>
         )}
-        {erNyVurdering && <Skjema.Vedtakstype className="vedtaksType" redigerbart={redigerbart} />}
+        {erNyVurdering && (
+          <Nav.Row className="vedtaksType">
+            <Nav.Column xs="7">
+              <Forms.Select
+                label={
+                  <LabelMedHjelpetekst
+                    label="Oppgi grunn for nytt vedtak (Obligatorisk)"
+                    hjelpetekst={NY_VURDERING_BAKGRUNN_HJELPETEKST}
+                  />
+                }
+                name="vedtakstypebegrunnelse"
+                readOnly={!redigerbart}
+                control={control}
+              >
+                {MKV.KTObjects.begrunnelser.nyvurderingbakgrunner?.map((bakgrunn: KTObject) => (
+                  <option key={bakgrunn.kode} value={bakgrunn.kode}>
+                    {bakgrunn.term}
+                  </option>
+                ))}
+              </Forms.Select>
+            </Nav.Column>
+          </Nav.Row>
+        )}
         <Nav.Row className="fritekst">
           <Nav.Column xs="7">
-            <Skjema.Textarea
-              feltNavn="vedtaksbrevFritekst"
+            <Forms.Textarea
+              name="vedtaksbrevFritekst"
+              control={control}
               label="Fritekstfelt til begrunnelse"
               maxLength={Utils.streng.maxLengthForBytegrense(
-                formValues?.vedtaksbrevFritekst,
+                skjemaverdier.vedtaksbrevFritekst,
                 VEDTAKSBREV_FRITEKST_MAKS_BYTES,
               )}
               readOnly={!redigerbart}
@@ -340,9 +342,10 @@ function VurderingVedtak({
         {skalViseFritekstSed && (
           <Nav.Row className="fritekstSed">
             <Nav.Column xs="7">
-              <Skjema.Textarea
+              <Forms.Textarea
                 label="Ytterligere informasjon til SED (valgfri)"
-                feltNavn="fritekstSed"
+                name="fritekstSed"
+                control={control}
                 readOnly={!redigerbart}
                 maxLength={maksAntallTegn}
               />
@@ -352,8 +355,8 @@ function VurderingVedtak({
         {visMottakerinstitusjoner && sedMottakerLand && (
           <Nav.Row className="mottakerinstitusjoner">
             <Nav.Column xs="7">
-              <Mottakerinstitusjonvelger
-                form={form}
+              <Forms.Mottakerinstitusjonvelger
+                control={control}
                 redigerbart={redigerbart}
                 landkode={sedMottakerLand}
                 bucType={erArtikkel114Eller134 ? LA_BUC_05 : LA_BUC_04}
@@ -363,20 +366,22 @@ function VurderingVedtak({
         )}
         {redigerbart &&
           skalViseSendOrienteringsbrev(sakstype, behandlingstema, erArtikkel11_4, erSelvstendigNaeringsdrivende) && (
-            <Skjema.Checkbox feltNavn="kopiTilArbeidsgiver" label="Send orienteringsbrev til arbeidsgiver/virksomhet" />
+            <Forms.Checkbox
+              name="kopiTilArbeidsgiver"
+              control={control}
+              label="Send orienteringsbrev til arbeidsgiver/virksomhet"
+              onChange={(event) =>
+                debouncedKontrollerBehandling({
+                  aktivtSteg,
+                  kopiTilArbeidsgiver: event.target.checked,
+                  mottatteOpplysningerStatus,
+                })
+              }
+            />
           )}
         <Nav.Row>
           <Nav.Column xs="7">
-            {stegErGyldig && (
-              <Dokumentliste
-                behandlingID={behandlingID}
-                dokumenter={
-                  bucLukketOgLovvalgNorge
-                    ? mapDokumenter(pdfDokumenter.filter((dok) => !("sedType" in dok)) as BrevDokumentMetadataType[])
-                    : mapDokumenter(pdfDokumenter as BrevDokumentMetadataType[])
-                }
-              />
-            )}
+            {stegErGyldig && <Dokumentliste behandlingID={behandlingID} dokumenter={pdfDokumenter} />}
           </Nav.Column>
         </Nav.Row>
         {flereSoknadslandEnnTillatt && (
@@ -391,7 +396,7 @@ function VurderingVedtak({
               bekreftKnappProps={{
                 loading: vedtakPending,
                 disabled: !stegErGyldig,
-                onClick: onSubmit,
+                onClick: handleSubmit(fattVedtak),
               }}
               bekreftTekst="Fatt vedtak"
               tilbakeKnappProps={{
@@ -406,19 +411,4 @@ function VurderingVedtak({
   );
 }
 
-const VurderingVedtakForm = reduxForm<FormValuesProps, VurderingVedtakProps>({
-  form: KV.Form.ARTIKKEL_12_VEDTAK,
-  enableReinitialize: true,
-  destroyOnUnmount: true,
-  keepDirtyOnReinitialize: true,
-  updateUnregisteredFields: true,
-  validate: (values, props) =>
-    lagYupToReduxformErrorMapper(VurderingVedtakSchema, {
-      context: {
-        behandlingstype: props.behandlingstype,
-        bestemmelse: props.lovvalgsperiode?.lovvalgsbestemmelse,
-      },
-    })(values),
-})(VurderingVedtak);
-
-export default connector(VurderingVedtakForm);
+export default VurderingVedtak;

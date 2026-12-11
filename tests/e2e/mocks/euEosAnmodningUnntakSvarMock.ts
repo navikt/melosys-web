@@ -6,8 +6,10 @@ import { mockGraphql, svarJson } from "./mockUtils";
  * Mocker en EU/EØS-behandling for Utsendt arbeidstaker / skip / direkte til artikkel 16 der A001 er sendt og
  * svaret (A011/A002) er mottatt, slik at «Vedtak unntaksbestemmelse» kan åpnes direkte fra steglisten.
  *
- * `svarType` overstyrer svaret på anmodningen. Med `opphørtArbeidsgiver` svarer kontrollen med
- * OPPHØRT_ARBEIDSGIVER, med mindre kontrollen er bedt om å ignorere den.
+ * `svarType` overstyrer svaret på anmodningen, og `endretPeriode` perioden i svaret (ved delvis innvilgelse).
+ * Med `opphørtArbeidsgiver` svarer kontrollen med OPPHØRT_ARBEIDSGIVER, med mindre kontrollen er bedt om å
+ * ignorere den. `nyVurdering` gjør behandlingen til en ny vurdering.
+ * Forhåndsvisning av brev svarer med en tom PDF, og request-bodyen ligger i `lagredeKall`.
  *
  * Alle POST- og PUT-kall fanges i `lagredeKall` slik at testene kan verifisere payload.
  */
@@ -31,11 +33,13 @@ export interface EuEosAnmodningUnntakSvarMock {
 interface Valg {
   svarType?: "INNVILGELSE" | "DELVIS_INNVILGELSE" | "AVSLAG";
   opphørtArbeidsgiver?: boolean;
+  endretPeriode?: { fom: string; tom: string };
+  nyVurdering?: boolean;
 }
 
 export async function mockEuEosAnmodningUnntakSvar(
   page: Page,
-  { svarType = "INNVILGELSE", opphørtArbeidsgiver = false }: Valg = {},
+  { svarType = "INNVILGELSE", opphørtArbeidsgiver = false, endretPeriode, nyVurdering = false }: Valg = {},
 ): Promise<EuEosAnmodningUnntakSvarMock> {
   const { saksnummer, behandlingID, graphql } = fixture;
   const get: Record<string, unknown> = structuredClone(fixture.get);
@@ -43,7 +47,16 @@ export async function mockEuEosAnmodningUnntakSvar(
   const lagredeKall: LagretKall[] = [];
 
   const svarPath = "/api/anmodningsperioder/12/svar";
-  get[svarPath] = { ...(get[svarPath] as object), anmodningsperiodeSvarType: svarType };
+  get[svarPath] = {
+    ...(get[svarPath] as object),
+    anmodningsperiodeSvarType: svarType,
+    ...(endretPeriode && { endretPeriode }),
+  };
+  if (nyVurdering) {
+    (
+      get[`/api/behandlinger/${behandlingID}`] as { oppsummering: { behandlingstype: unknown } }
+    ).oppsummering.behandlingstype = { kode: "NY_VURDERING", term: "Ny vurdering" };
+  }
   get["/api/oppgaver/oversikt"] = { journalforing: [], saksbehandling: [] };
 
   const speiles = [svarPath, `/api/lovvalgsperioder/${behandlingID}`];
@@ -67,6 +80,10 @@ export async function mockEuEosAnmodningUnntakSvar(
 
       const body = request.postDataJSON() as unknown;
       lagredeKall.push({ method, path: pathname, body });
+
+      if (pathname.includes("/utkast/")) {
+        return route.fulfill({ status: 200, contentType: "application/pdf", body: "%PDF-1.4" });
+      }
 
       if (svarerMedLagret.includes(pathname)) {
         return svarJson(route, get[pathname]);

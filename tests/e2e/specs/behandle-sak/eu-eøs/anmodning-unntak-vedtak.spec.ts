@@ -27,6 +27,13 @@ const STEGLISTE = [
 const VEDTAKSSTEG = "Vedtak unntaks";
 const FRITEKST = "Begrunnelse for vedtak";
 const OPPHØRT_ARBEIDSGIVER_TEKST = "Virksomheten er opphørt.";
+const KORTERE_PERIODE = "Lovvalget innvilges for en kortere periode";
+const NYE_OPPLYSNINGER = "Det er mottatt nye opplysninger i saken";
+const DOKUMENT = {
+  INNVILGELSE: "Innvilgelse yrkesaktiv",
+  AVSLAG: "Avslag eller orientering om anmodning om unntak",
+  ORIENTERING: "Orientering til arbeidsgiver om vedtak",
+};
 
 const sisteKall = (mock: EuEosAnmodningUnntakSvarMock, path: string): LagretKall | undefined =>
   mock.lagredeKall.filter((kall) => kall.method === "POST" && kall.path === path).at(-1);
@@ -102,6 +109,87 @@ test.describe("EU/EØS anmodning om unntak - vedtak unntaksbestemmelse", () => {
 
     expect(sisteKall(mock, `/api/saksflyt/vedtak/${mock.behandlingID}/fatt`)?.body, "Feil fatt-request").toEqual(
       fattRequest(false),
+    );
+  });
+
+  test("skal lagre kortere periode ved forhåndsvisning og fatte vedtak", async ({ page }) => {
+    await åpneVedtak(page);
+    const { behandlingID } = mock;
+
+    await behandlingPage.verifiserTekst("01.01.2027");
+    await behandlingPage.forkortPeriode(KORTERE_PERIODE, "30.06.2027", "01.02.2027");
+    await behandlingPage.skrivFritekst(FRITEKST);
+    await behandlingPage.verifiserDokumenter([DOKUMENT.INNVILGELSE]);
+    await behandlingPage.forhåndsvis(DOKUMENT.INNVILGELSE);
+    await expect
+      .poll(() => sisteKall(mock, `/api/dokumenter/v2/pdf/brev/utkast/${behandlingID}`)?.body, {
+        message: "Vedtaksbrevet skal forhåndsvises",
+      })
+      .toMatchObject({ produserbardokument: "INNVILGELSE_YRKESAKTIV" });
+    expect(sisteKall(mock, `/api/lovvalgsperioder/${behandlingID}`)?.body, "Feil lovvalgsperiode").toEqual([
+      expect.objectContaining({
+        fomDato: "2027-02-01",
+        tomDato: "2027-06-30",
+        lovvalgsbestemmelse: "FO_883_2004_ART16_1",
+      }),
+    ]);
+
+    await behandlingPage.fattVedtak();
+
+    expect(sisteKall(mock, `/api/saksflyt/vedtak/${behandlingID}/fatt`)?.body, "Feil fatt-request").toEqual(
+      fattRequest(false),
+    );
+  });
+
+  test("skal kreve grunn for nytt vedtak ved ny vurdering", async ({ page }) => {
+    await åpneVedtak(page, { nyVurdering: true });
+
+    await behandlingPage.verifiserKopiTilArbeidsgiverVises(false);
+    await behandlingPage.skrivFritekst(FRITEKST);
+    await behandlingPage.verifiserFattVedtakAktiv(false);
+
+    await behandlingPage.velgGrunnForNyttVedtak(NYE_OPPLYSNINGER);
+    await behandlingPage.fattVedtak();
+
+    expect(sisteKall(mock, `/api/saksflyt/vedtak/${mock.behandlingID}/fatt`)?.body, "Feil fatt-request").toEqual({
+      ...fattRequest(false),
+      nyVurderingBakgrunn: "NYE_OPPLYSNINGER",
+    });
+  });
+
+  test("skal fatte vedtak ved delvis innvilgelse med perioden fra svaret", async ({ page }) => {
+    await åpneVedtak(page, { svarType: "DELVIS_INNVILGELSE", endretPeriode: { fom: "2027-01-01", tom: "2027-06-30" } });
+
+    await behandlingPage.verifiserStegTittel("Delvis innvilgelse");
+    await behandlingPage.verifiserTekst("30.06.2027");
+    await behandlingPage.velgKopiTilArbeidsgiver();
+    await behandlingPage.verifiserDokumenter([DOKUMENT.INNVILGELSE, DOKUMENT.ORIENTERING]);
+    await behandlingPage.skrivFritekst(FRITEKST);
+    await behandlingPage.fattVedtak();
+
+    expect(sisteKall(mock, `/api/saksflyt/vedtak/${mock.behandlingID}/fatt`)?.body, "Feil fatt-request").toEqual(
+      fattRequest(true),
+    );
+  });
+
+  test("skal fatte vedtak ved avslag", async ({ page }) => {
+    await åpneVedtak(page, { svarType: "AVSLAG" });
+
+    await behandlingPage.verifiserStegTittel("Avslag");
+    await behandlingPage.verifiserDokumenter([DOKUMENT.AVSLAG]);
+    await behandlingPage.velgKopiTilArbeidsgiver();
+    await behandlingPage.verifiserDokumenter([DOKUMENT.AVSLAG, DOKUMENT.ORIENTERING]);
+    await behandlingPage.skrivFritekst(FRITEKST);
+    await behandlingPage.forhåndsvis(DOKUMENT.AVSLAG);
+    await expect
+      .poll(() => sisteKall(mock, `/api/dokumenter/v2/pdf/brev/utkast/${mock.behandlingID}`)?.body, {
+        message: "Avslagsbrevet skal forhåndsvises",
+      })
+      .toMatchObject({ produserbardokument: "AVSLAG_YRKESAKTIV" });
+    await behandlingPage.fattVedtak();
+
+    expect(sisteKall(mock, `/api/saksflyt/vedtak/${mock.behandlingID}/fatt`)?.body, "Feil fatt-request").toEqual(
+      fattRequest(true),
     );
   });
 });

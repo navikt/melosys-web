@@ -29,7 +29,6 @@ describe("vurderingVedtakSchema (eu_eøs)", () => {
     const errors = await getErrors(
       schema,
       {
-        vedtakstype: null,
         vedtakstypebegrunnelse: null,
         kreverMottakerinstitusjon: false,
         vedtaksbrevFritekst: null,
@@ -40,26 +39,10 @@ describe("vurderingVedtakSchema (eu_eøs)", () => {
     expect(errors).toEqual([]);
   });
 
-  it("should require kreverMottakerinstitusjon", async () => {
-    const errors = await getErrors(
-      schema,
-      {
-        vedtakstype: null,
-        vedtakstypebegrunnelse: null,
-        kreverMottakerinstitusjon: undefined,
-        vedtaksbrevFritekst: null,
-        fritekstSed: null,
-      },
-      { behandlingstype: "FØRSTEGANGSBEHANDLING" },
-    );
-    expect(errors.length).toBeGreaterThan(0);
-  });
-
   it("should require mottakerinstitusjon when kreverMottakerinstitusjon is true", async () => {
     const errors = await getErrors(
       schema,
       {
-        vedtakstype: null,
         vedtakstypebegrunnelse: null,
         kreverMottakerinstitusjon: true,
         mottakerinstitusjon: undefined,

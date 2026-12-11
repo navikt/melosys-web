@@ -13,6 +13,9 @@ import { mockGraphql, svarJson } from "./mockUtils";
  * `forskuddsfakturering` styrer togglen melosys.artikkel_12.forskuddsfakturering.
  * `innsynMedVedtak` gir en ikke-redigerbar, avsluttet behandling med fattet vedtak og lagret lovvalgsperiode.
  * `storbritannia` gjør Storbritannia til eneste søknadsland, slik at bestemmelse etter konvensjonen kan velges.
+ * `mottakerinstitusjoner` er institusjonene i arbeidslandet (Estland) som kan motta SED.
+ * `nyVurdering` gjør behandlingen til en ny vurdering.
+ * Forhåndsvisning av brev og SED svarer med en tom PDF, og request-bodyen ligger i `lagredeKall`.
  */
 
 export interface LagretKall {
@@ -44,15 +47,28 @@ export const INNVILGET_LOVVALGSPERIODE = {
   medlemskapstype: "PLIKTIG",
 };
 
+export interface Mottakerinstitusjon {
+  id: string;
+  navn: string;
+}
+
 interface Valg {
   forskuddsfakturering: boolean;
   innsynMedVedtak?: { endretDato: string };
   storbritannia?: boolean;
+  mottakerinstitusjoner?: Mottakerinstitusjon[];
+  nyVurdering?: boolean;
 }
 
 export async function mockEuEosArtikkel12(
   page: Page,
-  { forskuddsfakturering, innsynMedVedtak, storbritannia = false }: Valg,
+  {
+    forskuddsfakturering,
+    innsynMedVedtak,
+    storbritannia = false,
+    mottakerinstitusjoner = [],
+    nyVurdering = false,
+  }: Valg,
 ): Promise<EuEosArtikkel12Mock> {
   const { saksnummer, behandlingID, graphql } = fixture;
   const get: Record<string, unknown> = structuredClone(fixture.get);
@@ -77,6 +93,11 @@ export async function mockEuEosArtikkel12(
     behandling.oppsummering.behandlingsstatus = { kode: "AVSLUTTET", term: "Avsluttet" };
     behandling.oppsummering.behandlingsresultattype = { kode: "FASTSATT_LOVVALGSLAND", term: "Fastsatt lovvalgsland" };
     behandling.oppsummering.endretDato = innsynMedVedtak.endretDato;
+  }
+  if (nyVurdering) {
+    (
+      get[`/api/behandlinger/${behandlingID}`] as { oppsummering: { behandlingstype: unknown } }
+    ).oppsummering.behandlingstype = { kode: "NY_VURDERING", term: "Ny vurdering" };
   }
   get[`/api/behandlinger/${behandlingID}/trygdeavgift/beregning`] = trygdeavgiftFixture.tom;
   get["/api/oppgaver/oversikt"] = { journalforing: [], saksbehandling: [] };
@@ -110,7 +131,7 @@ export async function mockEuEosArtikkel12(
       }
 
       if (method === "GET" && pathname.startsWith("/api/eessi/mottakerinstitusjoner/")) {
-        return svarJson(route, []);
+        return svarJson(route, mottakerinstitusjoner);
       }
 
       if (method !== "POST" && method !== "PUT") {
@@ -120,6 +141,10 @@ export async function mockEuEosArtikkel12(
 
       const body = request.postDataJSON() as unknown;
       lagredeKall.push({ method, path: pathname, body });
+
+      if (pathname.endsWith("/utkast") || pathname.includes("/utkast/")) {
+        return route.fulfill({ status: 200, contentType: "application/pdf", body: "%PDF-1.4" });
+      }
 
       if (pathname === `/api/behandlinger/${behandlingID}/trygdeavgift/beregning`) {
         get[pathname] = trygdeavgiftFixture.beregnet;

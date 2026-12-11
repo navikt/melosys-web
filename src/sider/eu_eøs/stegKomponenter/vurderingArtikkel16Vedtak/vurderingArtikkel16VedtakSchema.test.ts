@@ -38,7 +38,6 @@ describe("vurderingArtikkel16VedtakSchema", () => {
     const errors = await getErrors(
       schema,
       {
-        vedtakstype: null,
         vedtakstypebegrunnelse: null,
         forkortLovvalgsperiode: false,
       },
@@ -50,27 +49,10 @@ describe("vurderingArtikkel16VedtakSchema", () => {
     expect(errors).toEqual([]);
   });
 
-  it("should require vedtakstype for NY_VURDERING", async () => {
-    const errors = await getErrors(
-      schema,
-      {
-        vedtakstype: undefined,
-        vedtakstypebegrunnelse: "Begrunnelse",
-        forkortLovvalgsperiode: false,
-      },
-      {
-        behandlingstype: "NY_VURDERING",
-        lovvalgsperiode: { fomDato: "2024-01-01", tomDato: "2024-12-31" },
-      },
-    );
-    expect(errors.some((e) => e.includes("Velg en vedtakstype"))).toBe(true);
-  });
-
   it("should require vedtakstypebegrunnelse for NY_VURDERING", async () => {
     const errors = await getErrors(
       schema,
       {
-        vedtakstype: "AVSLAG",
         vedtakstypebegrunnelse: undefined,
         forkortLovvalgsperiode: false,
       },

@@ -30,8 +30,6 @@ class Vedtak extends Steg {
 
     this.komponent = skalViseArbeidKunNorgeFlyt ? VurderingVedtak11_3_og_13_3a : VurderingVedtak;
     this.samleRelevanteData = (_propsLight) => {
-      const formValues = _propsLight.artikkel12_vedtak_skjema;
-
       const lovvalgSomKodeTerm = KV.finnEnkeltKodeFraListe(
         _propsLight.valgteLovvalgsVilkarBestemmelse,
         MKV.Kodekombinasjoner.alleLovvalg,
@@ -49,82 +47,14 @@ class Vedtak extends Steg {
       const erArtikkel11_4 =
         artikkel11_4Bestemmelser.includes(propsLight.lovvalgsbestemmelse) ||
         artikkel11_4Bestemmelser.includes(propsLight.tilleggsbestemmelse);
-      const pdfDokumenter = [];
 
       const erSelvstendigNaeringsdrivende =
         propsLight.avklartefakta.find((avklartfakta) =>
           avklartfakta.fakta.includes(VurderingYrkesaktivitetTyper.SELVSTENDIG_NAERINGSDRIVENDE),
         ) != null;
 
-      if ((erUtsendt && erStorbritanniaBestemmelse) || skalViseArbeidKunNorgeFlyt) {
-        pdfDokumenter.push({
-          dokumentData: {
-            produserbardokument: MKV.Koder.brev.produserbaredokumenter.INNVILGELSE_EFTA_STORBRITANNIA,
-            mottaker: MKV.Koder.mottakerroller.BRUKER,
-            fritekst: formValues.vedtaksbrevFritekst,
-          },
-        });
-        if (
-          !erArtikkel11_4 &&
-          [UTSENDT_ARBEIDSTAKER, ARBEID_TJENESTEPERSON_ELLER_FLY].includes(propsLight.behandlingstema.kode) &&
-          !erSelvstendigNaeringsdrivende &&
-          formValues.kopiTilArbeidsgiver
-        ) {
-          pdfDokumenter.push({
-            dokumentData: {
-              produserbardokument: MKV.Koder.brev.produserbaredokumenter.ORIENTERING_TIL_ARBEIDSGIVER_OM_VEDTAK,
-              erInnvilgelse: true,
-              mottaker: MKV.Koder.mottakerroller.ARBEIDSGIVER,
-            },
-          });
-        }
-        _propsLight.tilgjengeligeHandlers.hentFullmektig().then((fullmektigListe) => {
-          if (
-            fullmektigListe?.length > 0 &&
-            fullmektigListe?.find((fullmektig) =>
-              fullmektig.fullmakter?.includes(MKV.Koder.fullmaktstype.FULLMEKTIG_SØKNAD),
-            )
-          ) {
-            pdfDokumenter.push({
-              dokumentData: {
-                produserbardokument: MKV.Koder.brev.produserbaredokumenter.ATTEST_A1,
-                mottaker: MKV.Koder.mottakerroller.FULLMEKTIG,
-              },
-            });
-          }
-        });
-
-        pdfDokumenter.push({
-          dokumentData: {
-            produserbardokument: MKV.Koder.brev.produserbaredokumenter.ATTEST_A1,
-            mottaker: MKV.Koder.mottakerroller.BRUKER,
-          },
-        });
-      } else {
-        pdfDokumenter.push({
-          dokumentData: {
-            produserbardokument: MKV.Koder.brev.produserbaredokumenter.INNVILGELSE_YRKESAKTIV,
-            mottaker: MKV.Koder.mottakerroller.BRUKER,
-            fritekst: formValues.vedtaksbrevFritekst,
-          },
-        });
-        if (lovvalgSomKodeTerm && formValues?.kopiTilArbeidsgiver) {
-          if (
-            !erArtikkel11_4 &&
-            [UTSENDT_ARBEIDSTAKER, ARBEID_TJENESTEPERSON_ELLER_FLY].includes(propsLight.behandlingstema.kode) &&
-            !erSelvstendigNaeringsdrivende &&
-            formValues.kopiTilArbeidsgiver
-          ) {
-            pdfDokumenter.push({
-              dokumentData: {
-                produserbardokument: MKV.Koder.brev.produserbaredokumenter.ORIENTERING_TIL_ARBEIDSGIVER_OM_VEDTAK,
-                erInnvilgelse: true,
-                mottaker: MKV.Koder.mottakerroller.ARBEIDSGIVER,
-              },
-            });
-          }
-        }
-      }
+      const erStorbritanniaEllerKunNorge = (erUtsendt && erStorbritanniaBestemmelse) || skalViseArbeidKunNorgeFlyt;
+      const fullmektigDokumenter = [];
 
       const erArtikkelForUtsending = (lovvalgKTObject) => {
         if (!lovvalgKTObject) return false;
@@ -139,28 +69,109 @@ class Vedtak extends Steg {
         ].includes(lovvalgKTObject.kode);
       };
 
-      if (formValues.kreverMottakerinstitusjon) {
-        if (erArtikkelForUtsending(lovvalgSomKodeTerm)) {
-          pdfDokumenter.push({
-            sedType: EKV.Koder.sedtyper.A009,
-            sedData: {
-              fritekst: formValues.fritekstSed,
+      const lagPdfDokumenter = (formValues) => {
+        const dokumenter = [];
+        if (erStorbritanniaEllerKunNorge) {
+          dokumenter.push({
+            dokumentData: {
+              produserbardokument: MKV.Koder.brev.produserbaredokumenter.INNVILGELSE_EFTA_STORBRITANNIA,
+              mottaker: MKV.Koder.mottakerroller.BRUKER,
+              fritekst: formValues.vedtaksbrevFritekst,
+            },
+          });
+          if (
+            !erArtikkel11_4 &&
+            [UTSENDT_ARBEIDSTAKER, ARBEID_TJENESTEPERSON_ELLER_FLY].includes(propsLight.behandlingstema.kode) &&
+            !erSelvstendigNaeringsdrivende &&
+            formValues.kopiTilArbeidsgiver
+          ) {
+            dokumenter.push({
+              dokumentData: {
+                produserbardokument: MKV.Koder.brev.produserbaredokumenter.ORIENTERING_TIL_ARBEIDSGIVER_OM_VEDTAK,
+                erInnvilgelse: true,
+                mottaker: MKV.Koder.mottakerroller.ARBEIDSGIVER,
+              },
+            });
+          }
+          dokumenter.push({
+            dokumentData: {
+              produserbardokument: MKV.Koder.brev.produserbaredokumenter.ATTEST_A1,
+              mottaker: MKV.Koder.mottakerroller.BRUKER,
             },
           });
         } else {
-          pdfDokumenter.push({
-            sedType: EKV.Koder.sedtyper.A010,
-            sedData: {
-              fritekst: formValues.fritekstSed,
+          dokumenter.push({
+            dokumentData: {
+              produserbardokument: MKV.Koder.brev.produserbaredokumenter.INNVILGELSE_YRKESAKTIV,
+              mottaker: MKV.Koder.mottakerroller.BRUKER,
+              fritekst: formValues.vedtaksbrevFritekst,
             },
           });
+          if (lovvalgSomKodeTerm && formValues?.kopiTilArbeidsgiver) {
+            if (
+              !erArtikkel11_4 &&
+              [UTSENDT_ARBEIDSTAKER, ARBEID_TJENESTEPERSON_ELLER_FLY].includes(propsLight.behandlingstema.kode) &&
+              !erSelvstendigNaeringsdrivende &&
+              formValues.kopiTilArbeidsgiver
+            ) {
+              dokumenter.push({
+                dokumentData: {
+                  produserbardokument: MKV.Koder.brev.produserbaredokumenter.ORIENTERING_TIL_ARBEIDSGIVER_OM_VEDTAK,
+                  erInnvilgelse: true,
+                  mottaker: MKV.Koder.mottakerroller.ARBEIDSGIVER,
+                },
+              });
+            }
+          }
         }
+
+        if (formValues.kreverMottakerinstitusjon) {
+          if (erArtikkelForUtsending(lovvalgSomKodeTerm)) {
+            dokumenter.push({
+              sedType: EKV.Koder.sedtyper.A009,
+              sedData: {
+                fritekst: formValues.fritekstSed,
+              },
+            });
+          } else {
+            dokumenter.push({
+              sedType: EKV.Koder.sedtyper.A010,
+              sedData: {
+                fritekst: formValues.fritekstSed,
+              },
+            });
+          }
+        }
+
+        return [...dokumenter, ...fullmektigDokumenter];
+      };
+
+      const pdfDokumenter = lagPdfDokumenter({});
+      if (erStorbritanniaEllerKunNorge) {
+        _propsLight.tilgjengeligeHandlers.hentFullmektig().then((fullmektigListe) => {
+          if (
+            fullmektigListe?.length > 0 &&
+            fullmektigListe?.find((fullmektig) =>
+              fullmektig.fullmakter?.includes(MKV.Koder.fullmaktstype.FULLMEKTIG_SØKNAD),
+            )
+          ) {
+            const fullmektigDokument = {
+              dokumentData: {
+                produserbardokument: MKV.Koder.brev.produserbaredokumenter.ATTEST_A1,
+                mottaker: MKV.Koder.mottakerroller.FULLMEKTIG,
+              },
+            };
+            fullmektigDokumenter.push(fullmektigDokument);
+            pdfDokumenter.push(fullmektigDokument);
+          }
+        });
       }
 
       return {
         redigerbart: _propsLight.generiskStegRedigerbart,
         erArtikkel11_4,
         pdfDokumenter,
+        lagPdfDokumenter,
         harFeilmeldinger: _propsLight.harFeilmeldinger,
         visPeriode:
           !harPeriodeOgTrygdeavgiftSteg(_propsLight) && !skalVisePeriodeOgTrygdeavgiftForArtikkel12(_propsLight),
