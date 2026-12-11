@@ -84,8 +84,6 @@ export interface Utenlandsoppdraget {
 
 export type SoknadFormData = any;
 
-export const ARTIKKEL_16_ANMODNING = "artikkel_16_anmodning";
-export const ARTIKKEL_16_MOTTA_SVAR = "artikkel_16_motta_svar";
 export const OPPRETT_NY_SAK = "opprett_ny_sak";
 export const VURDER_UTPEKING = "vurder_utpeking";
 export const REGISTRERING_PANELER = "registrering_paneler";

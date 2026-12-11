@@ -10,10 +10,7 @@ class Artikkel16MottaSvar extends Steg {
   constructor(propsLight, stegPosisjon) {
     super(propsLight, stegPosisjon);
 
-    const harAvklaring = Artikkel16MottaSvar.finnAvklaring(
-      propsLight.anmodningsperiodesvarForm,
-      propsLight.soknadsperiode,
-    );
+    const harAvklaring = Artikkel16MottaSvar.finnAvklaring(propsLight.anmodningsperiodesvar, propsLight.soknadsperiode);
 
     this.kriterier = [
       {
@@ -39,8 +36,9 @@ class Artikkel16MottaSvar extends Steg {
     this._status = FANE_STATUS.OK;
   }
 
+  // Bruker lagret svar (ISO-datoer), mens skjemaet validerer norske datoer
   static finnAvklaring = (anmodningsperiodesvar, soknadsperiode) => {
-    const { endretPeriode, anmodningsperiodeSvarType } = anmodningsperiodesvar;
+    const { endretPeriode, anmodningsperiodeSvarType } = anmodningsperiodesvar ?? {};
 
     if (!anmodningsperiodeSvarType) return false;
 
@@ -49,7 +47,12 @@ class Artikkel16MottaSvar extends Steg {
         anmodningsperiodeSvarType,
         soknadsperiode,
       },
-    })({ endretPeriode });
+    })({
+      endretPeriode: {
+        fom: Utils.dato.formatterDatoTilNorsk(endretPeriode?.fom),
+        tom: Utils.dato.formatterDatoTilNorsk(endretPeriode?.tom),
+      },
+    });
     if (!Utils._isEmpty(ugyldigeFelter)) return false;
 
     return true;

@@ -7,15 +7,12 @@ import { STATUS } from "../../../../services";
 
 import VurderingArtikkel16MottaSvar from "./vurderingArtikkel16MottaSvar";
 import * as KV from "../../../../kodeverk";
-import { reduxForm } from "redux-form";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
 
 describe("VurderingArtikkel16MottaSvar", () => {
   let props: any;
   let initialReduxState: any = null;
-  const ConnectedVurderingArtikkel16MottaSvar = reduxForm({ form: KV.Form.ARTIKKEL_16_MOTTA_SVAR })(
-    VurderingArtikkel16MottaSvar as any,
-  );
+  const ConnectedVurderingArtikkel16MottaSvar = VurderingArtikkel16MottaSvar as any;
 
   beforeEach(() => {
     vi.clearAllMocks();
