@@ -177,7 +177,7 @@ test.describe("EU/EØS anmodning om unntak - vedtak unntaksbestemmelse", () => {
 
     await behandlingPage.verifiserStegTittel("Avslag");
     await behandlingPage.verifiserDokumenter([DOKUMENT.AVSLAG]);
-    await behandlingPage.velgKopiTilArbeidsgiver();
+    await behandlingPage.velgKopiTilArbeidsgiverOgVentPåKontroll();
     await behandlingPage.verifiserDokumenter([DOKUMENT.AVSLAG, DOKUMENT.ORIENTERING]);
     await behandlingPage.skrivFritekst(FRITEKST);
     await behandlingPage.forhåndsvis(DOKUMENT.AVSLAG);
