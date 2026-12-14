@@ -12,7 +12,7 @@ export const PORTS = {
   /** Real API server port (melosys-api) */
   API: 8080,
   /** Mock API server port (used in playback mode) */
-  MOCK_API: 8081,
+  MOCK_API: 18081,
 } as const;
 
 /** Timeout values in milliseconds */
