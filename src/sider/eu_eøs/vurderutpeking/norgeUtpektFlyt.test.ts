@@ -35,7 +35,7 @@ const lagPropsLight = (overrides: Record<string, unknown> = {}): any => ({
   arbeidsland: [],
   lovvalgsperioder: [{ lovvalgsbestemmelse: FO_883_2004_ART13_1A }],
   saksopplysninger: {},
-  vurder_utpeking_skjema: { utpekingVurdering: GODKJENT },
+  vurderUtpekingVerdier: { utpekingVurdering: GODKJENT },
   vurderUtpekingValid: true,
   oppsummering: { behandlingsstatus: { kode: UNDER_BEHANDLING }, endretDato: DATO_ETTER_PRODUKSJON },
   tilgjengeligeHandlers: {
@@ -97,7 +97,7 @@ describe("stegflyt ved beslutning om norsk lovvalg", () => {
   });
 
   it("avvist utpeking går fortsatt til avvis utpeking", () => {
-    const propsLight = lagPropsLight({ vurder_utpeking_skjema: { utpekingVurdering: IKKE_GODKJENT } });
+    const propsLight = lagPropsLight({ vurderUtpekingVerdier: { utpekingVurdering: IKKE_GODKJENT } });
     expect(nesteSteg(new VurderUtpeking(propsLight, 2))).toBe(STEG.AVSLAA_UTPEKING);
   });
 

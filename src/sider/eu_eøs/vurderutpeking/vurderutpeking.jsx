@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { connect } from "react-redux";
 import { useLocation, useParams } from "react-router";
 import PT from "prop-types";
-import { getFormValues } from "redux-form";
 
 import MKV from "../../../melosyskodeverk";
 import * as Nav from "../../../navFrontend";
@@ -19,6 +18,7 @@ import { SoknadMenypanelForm } from "../../../felleskomponenter/menypanelForm";
 import { VirksomhetMelding } from "../../../felleskomponenter/alertmeldinger";
 
 import { formSelectors } from "../../../ducks/form";
+import { vurderUtpekingSelectors } from "../../../ducks/vurderUtpeking";
 import { redigerbartSelectors } from "../../../ducks/redigerbart";
 import { fagsakSelectors } from "../../../ducks/fagsaker";
 import { behandlingerSelectors } from "../../../ducks/behandlinger";
@@ -189,7 +189,7 @@ const mapStateToProps = (state) => ({
   ),
   mottatteOpplysninger: mottatteOpplysningerSelectors.MottatteOpplysningerDataSelector(state),
   soknadForm: formSelectors.SoknadFormSelector(state),
-  vurderUtpekingFormValues: getFormValues(KV.Form.VURDER_UTPEKING)(state),
+  vurderUtpekingFormValues: vurderUtpekingSelectors.VerdierSelector(state),
 });
 
 const mapDispatchToProps = (dispatch) => ({

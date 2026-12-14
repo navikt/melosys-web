@@ -22,6 +22,7 @@ import { lovvalgsperioderOperations, lovvalgsperioderSelectors } from "../../duc
 import { vilkarOperations, vilkarSelectors } from "../../ducks/vilkar";
 import { redigerbartSelectors } from "../../ducks/redigerbart";
 import { formSelectors } from "../../ducks/form";
+import { vurderUtpekingSelectors } from "../../ducks/vurderUtpeking";
 import { mottatteOpplysningerOperations, mottatteOpplysningerSelectors } from "../../ducks/mottatteOpplysninger";
 import { utpekOperations } from "../../ducks/utpek";
 import { utpekingsperioderOperations, utpekingsperioderSelectors } from "../../ducks/utpekingsperioder";
@@ -481,7 +482,7 @@ class Stegvelger extends Component {
       omfattesIAnnetLand: props.omfattesIAnnetLand,
       artikkel16_anmodning_skjema: props.artikkel16_anmodning_skjema,
       artikkel16_motta_svar_skjema: props.artikkel16_motta_svar_skjema,
-      vurder_utpeking_skjema: props.vurder_utpeking_skjema,
+      vurderUtpekingVerdier: props.vurderUtpekingVerdier,
       saksnummer: props.saksnummer,
       tilgjengeligeHandlers,
       saksopplysninger: props.saksopplysninger,
@@ -493,8 +494,6 @@ class Stegvelger extends Component {
       redigerbart: props.redigerbart,
       generiskStegRedigerbart: props.generiskStegRedigerbart,
       erIDirekteTilArtikkel16Flyt: props.erIDirekteTilArtikkel16Flyt,
-      vurderUtpekingFom: props.vurderUtpekingFom,
-      vurderUtpekingTom: props.vurderUtpekingTom,
       vurderUtpekingValid: props.vurderUtpekingValid,
       erSoknadArbeidFlereLand:
         props.oppsummering.behandlingstema.kode === MKV.Koder.behandlinger.behandlingstema.ARBEID_FLERE_LAND,
@@ -693,7 +692,7 @@ Stegvelger.propTypes = {
   soknad_skjema: PT.object,
   artikkel16_anmodning_skjema: PT.object,
   artikkel16_motta_svar_skjema: PT.object,
-  vurder_utpeking_skjema: PT.object,
+  vurderUtpekingVerdier: PT.object,
   oppdaterVilkaar: PT.func.isRequired,
   oppdaterAvklartefakta: PT.func.isRequired,
   oppdaterLovvalgperioder: PT.func.isRequired,
@@ -727,8 +726,6 @@ Stegvelger.propTypes = {
   utpekingsperioder: MPT.Utpekingsperioder.isRequired,
   omfattesIAnnetLand: PT.bool.isRequired,
   stegMap: PT.objectOf(PT.arrayOf(PT.oneOfType([PT.string, PT.object]))).isRequired,
-  vurderUtpekingFom: PT.string,
-  vurderUtpekingTom: PT.string,
   vurderUtpekingValid: PT.bool.isRequired,
   lovvalgsbestemmelse: PT.string,
   tilleggsbestemmelse: PT.string,
@@ -779,11 +776,9 @@ Stegvelger.defaultProps = {
   valgteVirksomheterIkkeNaeringsDrivende: [],
   artikkel16_anmodning_skjema: {},
   artikkel16_motta_svar_skjema: {},
-  vurder_utpeking_skjema: {},
+  vurderUtpekingVerdier: {},
   soknad_skjema: {},
   saksnummer: "",
-  vurderUtpekingFom: "",
-  vurderUtpekingTom: "",
   lovvalgsbestemmelse: "",
   tilleggsbestemmelse: "",
   valgteLovvalgsVilkarBestemmelse: "",
@@ -826,7 +821,7 @@ const mapStateToProps = (state) => ({
   soknad_skjema: formSelectors.SoknadFormSelector(state).values,
   artikkel16_anmodning_skjema: formSelectors.Artikkel16AnmodningFormSelector(state).values,
   artikkel16_motta_svar_skjema: formSelectors.Artikkel16MottaSvarFormSelector(state).values,
-  vurder_utpeking_skjema: formSelectors.VurderUtpekingFormSelector(state).values,
+  vurderUtpekingVerdier: vurderUtpekingSelectors.VerdierSelector(state),
   saksopplysninger: behandlingerSelectors.SaksopplysningerSelector(state),
   valgteVirksomheter: avklartefaktaSelectors.AvklarteVirksomheterSelector(state),
   valgteVirksomheterIkkeNaeringsDrivende:
@@ -840,9 +835,7 @@ const mapStateToProps = (state) => ({
   erIDirekteTilArtikkel16Flyt: flytSelectors.ErIDirekteTilArtikkel16FlytSelector(state),
   utpekingsperioder: utpekingsperioderSelectors.UtpekingsperioderSelector(state),
   omfattesIAnnetLand: avklartefaktaSelectors.OmfattesIAnnetLandSelector(state),
-  vurderUtpekingFom: formSelectors.VurderUtpekingFomSelector(state),
-  vurderUtpekingTom: formSelectors.VurderUtpekingTomSelector(state),
-  vurderUtpekingValid: formSelectors.VurderUtpekingValid(state),
+  vurderUtpekingValid: vurderUtpekingSelectors.GyldigSelector(state),
   lovvalgsbestemmelse: lovvalgsperioderSelectors.LovvalgBestemmelseSelector(state),
   tilleggsbestemmelse: lovvalgsperioderSelectors.TilleggBestemmelseSelector(state),
   valgteLovvalgsVilkarBestemmelse: lovvalgsperioderSelectors.ValgteLovvalgsVilkarBestemmelseSelector(state),
