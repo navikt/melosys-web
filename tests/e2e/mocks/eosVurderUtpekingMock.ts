@@ -7,6 +7,7 @@ import { mockGraphql, svarJson } from "./mockUtils";
  * der Sverige er utpekt med grunnlag art. 87(8), slik at det må velges nøyaktig én overgangsregel.
  *
  * Fixturen har ingen lagrede overgangsregler. Bruk `overgangsregelbestemmelser` for å starte med lagrede valg.
+ * `bucLukket` gjør at kontrollen svarer at BUC-en er lukket. Alle POST-kall fanges i `lagredeKall`.
  */
 
 export interface MottatteOpplysningerRequest {
@@ -20,7 +21,15 @@ export interface Kodeverk {
 
 /** Body i POST /api/saksflyt/unntaksperioder/{id}/godkjenn */
 export interface GodkjennRequest {
+  varsleUtland: boolean;
+  fritekst: string | null;
+  endretPeriode: { fom: string; tom: string } | null;
   lovvalgsbestemmelse: string;
+}
+
+export interface LagretKall {
+  path: string;
+  body: unknown;
 }
 
 /** Body i POST /api/saksflyt/utpeking/{id}/avvis */
@@ -32,7 +41,9 @@ export interface AvvisRequest {
 }
 
 export interface EosVurderUtpekingMock {
+  behandlingID: number;
   url: string;
+  lagredeKall: LagretKall[];
   godkjennKall: GodkjennRequest[];
   avvisKall: AvvisRequest[];
   /** Kall som ikke har en mock (method + path). Bør være tom etter testen. */
@@ -41,13 +52,18 @@ export interface EosVurderUtpekingMock {
 
 export async function mockEosVurderUtpeking(
   page: Page,
-  { overgangsregelbestemmelser = [] }: { overgangsregelbestemmelser?: Kodeverk[] } = {},
+  {
+    overgangsregelbestemmelser = [],
+    bucLukket = false,
+  }: { overgangsregelbestemmelser?: Kodeverk[]; bucLukket?: boolean } = {},
 ): Promise<EosVurderUtpekingMock> {
   const { saksnummer, behandlingID, graphql } = fixture;
   const getResponser: Record<string, unknown> = structuredClone(fixture.get);
   const mottatteOpplysningerPath = `/api/mottatteopplysninger/${behandlingID}`;
   const mottatteOpplysninger = getResponser[mottatteOpplysningerPath] as { data: Record<string, unknown> };
   mottatteOpplysninger.data.overgangsregelbestemmelser = overgangsregelbestemmelser;
+  getResponser[`/api/kontroll/${behandlingID}/erBucAapen`] = !bucLukket;
+  const lagredeKall: LagretKall[] = [];
   const ikkeMockedeKall: string[] = [];
   const godkjennKall: GodkjennRequest[] = [];
   const avvisKall: AvvisRequest[] = [];
@@ -63,6 +79,10 @@ export async function mockEosVurderUtpeking(
 
       if (method === "GET" && pathname in getResponser) {
         return svarJson(route, getResponser[pathname]);
+      }
+
+      if (method === "POST") {
+        lagredeKall.push({ path: pathname, body: request.postDataJSON() as unknown });
       }
 
       // Backend returnerer et beriket objekt for mottatteopplysninger, så vi svarer med lagret GET-respons
@@ -94,7 +114,9 @@ export async function mockEosVurderUtpeking(
   await mockGraphql(page, graphql, ikkeMockedeKall);
 
   return {
+    behandlingID,
     url: `/melosys/EU_EOS/vurderutpeking/${saksnummer}/?behandlingID=${behandlingID}`,
+    lagredeKall,
     godkjennKall,
     avvisKall,
     ikkeMockedeKall,
