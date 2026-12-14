@@ -50,6 +50,19 @@ export class EosAnmodningUnntakVedtakPage extends EosArbeidFlereLandPage {
     await this.verifiserKopiTilArbeidsgiver(true);
   }
 
+  async velgKopiTilArbeidsgiverOgVentPåKontroll(): Promise<void> {
+    const [kontrollSvar] = await Promise.all([
+      this.page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/kontroll/ferdigbehandling" &&
+          response.request().method() === "POST" &&
+          response.request().postDataJSON()?.kontrollerSomSkalIgnoreres?.length === 0,
+      ),
+      this.velgKopiTilArbeidsgiver(),
+    ]);
+    expect(kontrollSvar.ok(), "Kontrollen etter valg av orienteringsbrev skal lykkes").toBe(true);
+  }
+
   async fjernKopiTilArbeidsgiver(): Promise<void> {
     await this.kopiTilArbeidsgiver.uncheck();
     await this.verifiserKopiTilArbeidsgiver(false);
