@@ -177,16 +177,7 @@ test.describe("EU/EØS anmodning om unntak - vedtak unntaksbestemmelse", () => {
 
     await behandlingPage.verifiserStegTittel("Avslag");
     await behandlingPage.verifiserDokumenter([DOKUMENT.AVSLAG]);
-    const [kontrollSvar] = await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === "/api/kontroll/ferdigbehandling" &&
-          response.request().method() === "POST" &&
-          response.request().postDataJSON()?.kontrollerSomSkalIgnoreres?.length === 0,
-      ),
-      behandlingPage.velgKopiTilArbeidsgiver(),
-    ]);
-    expect(kontrollSvar.ok(), "Kontrollen etter valg av orienteringsbrev skal lykkes").toBe(true);
+    await behandlingPage.velgKopiTilArbeidsgiverOgVentPåKontroll();
     await behandlingPage.verifiserDokumenter([DOKUMENT.AVSLAG, DOKUMENT.ORIENTERING]);
     await behandlingPage.skrivFritekst(FRITEKST);
     await behandlingPage.forhåndsvis(DOKUMENT.AVSLAG);
