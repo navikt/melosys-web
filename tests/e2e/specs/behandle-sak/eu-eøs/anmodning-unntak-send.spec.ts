@@ -75,6 +75,7 @@ test.describe("EU/EØS anmodning om unntak - send anmodning", () => {
         fritekstSed: FRITEKST_SED,
         begrunnelseFritekst: null,
         erFjernarbeidTWFA: false,
+        skalBeregneTrygdeavgift: null,
         vedlegg: [],
       });
     expect(

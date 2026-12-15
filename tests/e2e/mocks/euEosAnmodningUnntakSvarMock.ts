@@ -15,6 +15,9 @@ import { mockGraphql, svarJson } from "./mockUtils";
  * «Anmodning om unntak» kan redigeres. Brukeren har da en tidligere medlemsperiode i Norge (`TIDLIGERE_MEDLEMSPERIODE_ID`).
  * Forhåndsvisning av brev svarer med en tom PDF, og request-bodyen ligger i `lagredeKall`.
  *
+ * Med `forskuddsfakturering` er togglen melosys.artikkel_16.forskuddsfakturering på, og `skalBeregneTrygdeavgift`
+ * er valget saksbehandler gjorde ved anmodningen. Lovvalgsperioden fra svaret er da innvilget.
+ *
  * Alle POST- og PUT-kall fanges i `lagredeKall` slik at testene kan verifisere payload.
  */
 
@@ -40,9 +43,50 @@ interface Valg {
   opphørtArbeidsgiver?: boolean;
   endretPeriode?: { fom: string; tom: string };
   nyVurdering?: boolean;
+  forskuddsfakturering?: boolean;
+  skalBeregneTrygdeavgift?: boolean;
   ikkeSendt?: boolean;
   utenSvar?: boolean;
 }
+
+const TOGGLE = "melosys.artikkel_16.forskuddsfakturering";
+
+const TOM_TRYGDEAVGIFT = {
+  trygdeavgiftsperioder: [],
+  trygdeavgiftsgrunnlag: { skatteforholdsperioder: [], inntektskilder: [] },
+  beregningsforklaringer: [],
+};
+
+/** Beregnet trygdeavgift for lovvalgsperioden fra svaret, 01.01.2027 - 31.12.2027. */
+const BEREGNET_TRYGDEAVGIFT = {
+  trygdeavgiftsperioder: [
+    {
+      fom: "2027-01-01",
+      tom: "2027-12-31",
+      trygdedekning: "FULL_DEKNING_EOSFO",
+      inntektskildetype: "ARBEIDSINNTEKT",
+      avgiftssats: 7.6,
+      avgiftPerMd: 3800,
+      beregningsregel: "ORDINÆR",
+      harSammenslåtteInntektskilder: false,
+      avgiftsdel: null,
+    },
+  ],
+  trygdeavgiftsgrunnlag: {
+    skatteforholdsperioder: [{ fomDato: "2027-01-01", tomDato: "2027-12-31", skatteplikttype: "IKKE_SKATTEPLIKTIG" }],
+    inntektskilder: [
+      {
+        type: "ARBEIDSINNTEKT",
+        arbeidsgiversavgiftBetales: false,
+        avgiftspliktigInntekt: 50000,
+        fomDato: "2027-01-01",
+        tomDato: "2027-12-31",
+        erMaanedsbelop: true,
+      },
+    ],
+  },
+  beregningsforklaringer: [],
+};
 
 export async function mockEuEosAnmodningUnntakSvar(
   page: Page,
@@ -51,6 +95,8 @@ export async function mockEuEosAnmodningUnntakSvar(
     opphørtArbeidsgiver = false,
     endretPeriode,
     nyVurdering = false,
+    forskuddsfakturering = false,
+    skalBeregneTrygdeavgift = false,
     ikkeSendt = false,
     utenSvar = false,
   }: Valg = {},
@@ -97,6 +143,19 @@ export async function mockEuEosAnmodningUnntakSvar(
     ).oppsummering.behandlingstype = { kode: "NY_VURDERING", term: "Ny vurdering" };
   }
   get["/api/oppgaver/oversikt"] = { journalforing: [], saksbehandling: [] };
+
+  const trygdeavgiftPath = `/api/behandlinger/${behandlingID}/trygdeavgift/beregning`;
+  if (forskuddsfakturering) {
+    (get["/api/featuretoggle"] as Record<string, boolean>)[TOGGLE] = true;
+    const anmodningsperioder = get[`/api/anmodningsperioder/${behandlingID}`] as {
+      anmodningsperioder: Record<string, unknown>[];
+    };
+    anmodningsperioder.anmodningsperioder[0].skalBeregneTrygdeavgift = skalBeregneTrygdeavgift;
+    // Før anmodningen er sendt, finnes ingen lovvalgsperiode
+    const [lovvalgsperiode] = get[`/api/lovvalgsperioder/${behandlingID}`] as Record<string, unknown>[];
+    if (lovvalgsperiode) Object.assign(lovvalgsperiode, { innvilgelsesResultat: "INNVILGET", lovvalgsland: "NO" });
+    get[trygdeavgiftPath] = TOM_TRYGDEAVGIFT;
+  }
 
   const speiles = [
     svarPath,
@@ -148,6 +207,11 @@ export async function mockEuEosAnmodningUnntakSvar(
       if (speiles.includes(pathname)) {
         get[pathname] = body;
         return svarJson(route, body);
+      }
+
+      if (pathname === trygdeavgiftPath) {
+        get[pathname] = BEREGNET_TRYGDEAVGIFT;
+        return svarJson(route, BEREGNET_TRYGDEAVGIFT);
       }
 
       if (pathname === "/api/kontroll/ferdigbehandling") {

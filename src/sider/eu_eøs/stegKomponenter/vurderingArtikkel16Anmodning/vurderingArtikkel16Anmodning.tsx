@@ -38,17 +38,22 @@ import { datoDiffMenneskelig } from "../../../../utils/dato";
 import TidligereMedlemskap from "./tidligereMedlemskap";
 import "./vurderingArtikkel16Anmodning.less";
 import VurderingArtikkel16AnmodningSchema from "./vurderingArtikkel16AnmodningSchema";
+import { useFeatureToggle } from "../../../../featuretoggle";
+import { MELOSYS_ARTIKKEL_16_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
 
 const { KONV_EFTA_STORBRITANNIA_ART18_1 } = MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_konv_efta_storbritannia;
 const { SAERLIG_GRUNN } = MKV.Koder.begrunnelser.anmodning_begrunnelser;
 const { BRUKER, UTENLANDSK_TRYGDEMYNDIGHET } = MKV.Koder.mottakerroller;
 const { ORIENTERING_ANMODNING_UNNTAK, ANMODNING_UNNTAK } = MKV.Koder.brev.produserbaredokumenter;
+const JA = "JA";
+const NEI = "NEI";
 
 interface FormValuesProps {
   mottakerinstitusjon?: string;
   kreverMottakerinstitusjon?: boolean;
   fritekstSed: string | null;
   erFjernarbeidTWFA: boolean;
+  skalBeregneTrygdeavgift: boolean;
 }
 
 interface Props {
@@ -84,14 +89,28 @@ export function VurderingArtikkel16Anmodning({
 }: Props) {
   const dispatch = useDispatch();
   const lovvalgsbestemmelse = useSelector(anmodningsperioderSelectors.LovvalgsbestemmelseSelector);
+  const lagretSkalBeregneTrygdeavgift = useSelector(
+    anmodningsperioderSelectors.AnmodningsperiodeSelector,
+  ).skalBeregneTrygdeavgift;
   const { control, watch, setValue, getValues, trigger } = useForm({
     resolver: yupResolver<FieldValues, unknown, FieldValues>(VurderingArtikkel16AnmodningSchema),
     context: { bestemmelse: lovvalgsbestemmelse },
     mode: "onChange",
-    defaultValues: { fritekstSed: null, erFjernarbeidTWFA: false },
+    defaultValues: {
+      fritekstSed: null,
+      erFjernarbeidTWFA: false,
+      skalBeregneTrygdeavgift: lagretSkalBeregneTrygdeavgift ?? false,
+    },
   });
   const formValues = watch() as FormValuesProps;
   const erFjernarbeidTWFA = !!formValues.erFjernarbeidTWFA;
+  const visTrygdeavgiftValg = useFeatureToggle(MELOSYS_ARTIKKEL_16_FORSKUDDSFAKTURERING);
+  const skalBeregneTrygdeavgift = !!formValues.skalBeregneTrygdeavgift;
+
+  // Valget kan være lagret etter at skjemaet ble laget, for eksempel ved ny vurdering eller i innsyn.
+  useEffect(() => {
+    if (lagretSkalBeregneTrygdeavgift != null) setValue("skalBeregneTrygdeavgift", lagretSkalBeregneTrygdeavgift);
+  }, [lagretSkalBeregneTrygdeavgift]);
   const isMounted = useIsMounted();
   const [lovvalgFeilmelding, setLovvalgFeilmelding] = useState<string | undefined>(undefined);
   const [begrunnelseFeilmelding, setBegrunnelseFeilmelding] = useState<string | undefined>(undefined);
@@ -219,6 +238,7 @@ export function VurderingArtikkel16Anmodning({
         fritekstSed: verdier.fritekstSed,
         begrunnelseFritekst: unntaksvilkår.begrunnelseFritekst,
         erFjernarbeidTWFA: erTWFARelevant ? erFjernarbeidTWFA : null,
+        skalBeregneTrygdeavgift: visTrygdeavgiftValg ? skalBeregneTrygdeavgift : null,
         vedlegg: valgteVedlegg.saksvedlegg.map(({ journalpostID, dokumentID }) => ({ journalpostID, dokumentID })),
       };
 
@@ -299,19 +319,40 @@ export function VurderingArtikkel16Anmodning({
         </Nav.Row>
 
         <Nav.Row>
-          <Nav.Column xs="12">
+          <Nav.Column xs={visTrygdeavgiftValg ? "6" : "12"}>
             <Nav.BodyLong weight="semibold" size="small">
               Søknadsperiode
             </Nav.BodyLong>
+            <div className="soknadsperiode__inhold">
+              <EnkeltDato dato={anmodningsperiode.fomDato} />
+              &nbsp;-&nbsp;
+              <EnkeltDato dato={anmodningsperiode.tomDato} />
+              <Nav.BodyLong size="small">
+                {datoDiffMenneskelig(anmodningsperiode.fomDato, anmodningsperiode.tomDato)}
+              </Nav.BodyLong>
+            </div>
           </Nav.Column>
-          <Nav.Column xs="12" className="soknadsperiode__inhold">
-            <EnkeltDato dato={anmodningsperiode.fomDato} />
-            &nbsp;-&nbsp;
-            <EnkeltDato dato={anmodningsperiode.tomDato} />
-            <Nav.BodyLong size="small">
-              {datoDiffMenneskelig(anmodningsperiode.fomDato, anmodningsperiode.tomDato)}
-            </Nav.BodyLong>
-          </Nav.Column>
+          {visTrygdeavgiftValg && (
+            <Nav.Column xs="6">
+              <Nav.RadioGroup
+                legend="Trygdeavgift"
+                name="skalBeregneTrygdeavgift"
+                value={skalBeregneTrygdeavgift ? JA : NEI}
+                onChange={(verdi: string) => setValue("skalBeregneTrygdeavgift", verdi === JA)}
+                readOnly={!redigerbart}
+              >
+                <Nav.HStack gap="space-24">
+                  <Nav.Radio value={JA}>Ja</Nav.Radio>
+                  <Nav.Radio value={NEI}>Nei</Nav.Radio>
+                </Nav.HStack>
+              </Nav.RadioGroup>
+              <Nav.Alert variant="info" size="small" inline>
+                {skalBeregneTrygdeavgift
+                  ? "Trygdeavgift skal betales til NAV"
+                  : "Trygdeavgift skal ikke betales til NAV"}
+              </Nav.Alert>
+            </Nav.Column>
+          )}
         </Nav.Row>
 
         <Nav.Row>
