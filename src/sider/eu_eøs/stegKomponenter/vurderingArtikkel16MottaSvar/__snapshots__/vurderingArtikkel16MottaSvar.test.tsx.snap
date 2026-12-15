@@ -43,9 +43,8 @@ exports[`VurderingArtikkel16MottaSvar > snapshot test 1`] = `
         <div class="col col-xs-6">
           <fieldset
             role="radiogroup"
-            id="333"
             aria-labelledby="333"
-            class="aksel-radio-group aksel-radio-group--small aksel-fieldset aksel-fieldset--small"
+            class="melosys-radiogroup  aksel-radio-group aksel-radio-group--small aksel-fieldset aksel-fieldset--small"
           >
             <legend
               id="333"

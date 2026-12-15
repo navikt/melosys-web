@@ -1,9 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
-import { reduxForm } from "redux-form";
 
 import MKV from "../../../../melosyskodeverk";
-import * as KV from "../../../../kodeverk";
 import { VurderingArtikkel16Anmodning } from "./vurderingArtikkel16Anmodning";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
 
@@ -59,27 +57,9 @@ vi.mock("../../../../ducks/kontroll", async (importOriginal) => {
 describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   let props: any;
 
-  const WrappedComponent = reduxForm({ form: KV.Form.ARTIKKEL_16_ANMODNING })(VurderingArtikkel16Anmodning as any);
-
   beforeEach(() => {
     vi.clearAllMocks();
     props = {
-      lovvalgsbestemmelse: undefined,
-      formIsValid: true,
-      formValues: {
-        tidligeremedlemskap: [],
-        mottakerinstitusjon: "",
-        kreverMottakerinstitusjon: false,
-        fritekstSed: null,
-        erFjernarbeidTWFA: false,
-      },
-      initialValues: {
-        tidligeremedlemskap: [],
-        mottakerinstitusjon: "",
-        kreverMottakerinstitusjon: false,
-        fritekstSed: null,
-        erFjernarbeidTWFA: false,
-      },
       tilstand: {
         unntaksvilkår: {
           begrunnelseKoder: [],
@@ -104,12 +84,12 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("viser ikke TWFA-checkbox når ingen artikkel er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} />);
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />);
     expect(screen.queryByText(/Rammeavtale om fjernarbeid/)).not.toBeInTheDocument();
   });
 
   it("viser deaktivert TWFA-checkbox når redigerbart er false og artikkel 13(1)(a) er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} redigerbart={false} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} redigerbart={false} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",
@@ -128,7 +108,7 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("viser TWFA-checkbox når artikkel 13(1)(a) er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",
@@ -146,7 +126,7 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("kan krysse av og fjerne TWFA-avkrysning", () => {
-    renderWithProviders(<WrappedComponent {...props} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",

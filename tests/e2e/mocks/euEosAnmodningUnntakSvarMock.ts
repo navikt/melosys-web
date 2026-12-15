@@ -1,5 +1,6 @@
 import { Page } from "@playwright/test";
-import fixture from "./eu-eos-anmodning-unntak-svar.json" with { type: "json" };
+import svarFixture from "./eu-eos-anmodning-unntak-svar.json" with { type: "json" };
+import sendFixture from "./eu-eos-anmodning-unntak-send.json" with { type: "json" };
 import { mockGraphql, svarJson } from "./mockUtils";
 
 /**
@@ -7,14 +8,18 @@ import { mockGraphql, svarJson } from "./mockUtils";
  * svaret (A011/A002) er mottatt, slik at «Vedtak unntaksbestemmelse» kan åpnes direkte fra steglisten.
  *
  * `svarType` overstyrer svaret på anmodningen, og `endretPeriode` perioden i svaret (ved delvis innvilgelse).
+ * Med `utenSvar` er det ikke lagret noe svar, slik at «Vedtak unntaksbestemmelse» ikke vises før et gyldig svar er lagret.
  * Med `opphørtArbeidsgiver` svarer kontrollen med OPPHØRT_ARBEIDSGIVER, med mindre kontrollen er bedt om å
  * ignorere den. `nyVurdering` gjør behandlingen til en ny vurdering.
+ * Med `ikkeSendt` brukes en behandling der anmodningen ikke er sendt (eu-eos-anmodning-unntak-send.json), slik at
+ * «Anmodning om unntak» kan redigeres. Brukeren har da en tidligere medlemsperiode i Norge (`TIDLIGERE_MEDLEMSPERIODE_ID`).
  * Forhåndsvisning av brev svarer med en tom PDF, og request-bodyen ligger i `lagredeKall`.
  *
  * Alle POST- og PUT-kall fanges i `lagredeKall` slik at testene kan verifisere payload.
  */
 
 export const OPPHØRT_ARBEIDSGIVER = "OPPHØRT_ARBEIDSGIVER";
+export const TIDLIGERE_MEDLEMSPERIODE_ID = 869990;
 
 export interface LagretKall {
   method: string;
@@ -35,23 +40,57 @@ interface Valg {
   opphørtArbeidsgiver?: boolean;
   endretPeriode?: { fom: string; tom: string };
   nyVurdering?: boolean;
+  ikkeSendt?: boolean;
+  utenSvar?: boolean;
 }
 
 export async function mockEuEosAnmodningUnntakSvar(
   page: Page,
-  { svarType = "INNVILGELSE", opphørtArbeidsgiver = false, endretPeriode, nyVurdering = false }: Valg = {},
+  {
+    svarType = "INNVILGELSE",
+    opphørtArbeidsgiver = false,
+    endretPeriode,
+    nyVurdering = false,
+    ikkeSendt = false,
+    utenSvar = false,
+  }: Valg = {},
 ): Promise<EuEosAnmodningUnntakSvarMock> {
+  const fixture = ikkeSendt ? sendFixture : svarFixture;
   const { saksnummer, behandlingID, graphql } = fixture;
   const get: Record<string, unknown> = structuredClone(fixture.get);
   const ikkeMockedeKall: string[] = [];
   const lagredeKall: LagretKall[] = [];
 
-  const svarPath = "/api/anmodningsperioder/12/svar";
-  get[svarPath] = {
-    ...(get[svarPath] as object),
-    anmodningsperiodeSvarType: svarType,
-    ...(endretPeriode && { endretPeriode }),
-  };
+  const svarPath = ikkeSendt ? "/api/anmodningsperioder/5/svar" : "/api/anmodningsperioder/12/svar";
+  if (ikkeSendt) {
+    const { saksopplysninger } = get[`/api/behandlinger/${behandlingID}`] as {
+      saksopplysninger: { medlemskap: { medlemsperiode: Record<string, unknown>[] } };
+    };
+    saksopplysninger.medlemskap.medlemsperiode.push({
+      grunnlagstype: { kode: "FO_12_1", term: "EØS 883/04 - 12.1" },
+      kilde: { kode: "srvmelosys", term: "srvmelosys" },
+      kildedokumenttype: { kode: "Henv_Soknad", term: "Henvendelse/søknad" },
+      land: { kode: "NOR", term: "NORGE" },
+      lovvalg: { kode: "ENDL", term: "Endelig" },
+      periode: { fom: "2025-01-01", tom: "2025-12-31" },
+      periodeID: TIDLIGERE_MEDLEMSPERIODE_ID,
+      periodetype: { kode: "PMMEDSKP", term: "Periode med medlemskap" },
+      status: { kode: "GYLD", term: "Gyldig" },
+      trygdedekning: { kode: "Full", term: "Full" },
+    });
+  } else if (utenSvar) {
+    get[svarPath] = {
+      anmodningsperiodeSvarType: null,
+      endretPeriode: { fom: null, tom: null },
+      begrunnelseFritekst: null,
+    };
+  } else {
+    get[svarPath] = {
+      ...(get[svarPath] as object),
+      anmodningsperiodeSvarType: svarType,
+      ...(endretPeriode && { endretPeriode }),
+    };
+  }
   if (nyVurdering) {
     (
       get[`/api/behandlinger/${behandlingID}`] as { oppsummering: { behandlingstype: unknown } }
@@ -59,7 +98,14 @@ export async function mockEuEosAnmodningUnntakSvar(
   }
   get["/api/oppgaver/oversikt"] = { journalforing: [], saksbehandling: [] };
 
-  const speiles = [svarPath, `/api/lovvalgsperioder/${behandlingID}`];
+  const speiles = [
+    svarPath,
+    `/api/lovvalgsperioder/${behandlingID}`,
+    `/api/behandlinger/${behandlingID}/tidligere-medlemsperioder`,
+    `/api/avklartefakta/${behandlingID}`,
+    `/api/anmodningsperioder/${behandlingID}`,
+    `/api/utpekingsperioder/${behandlingID}`,
+  ];
   const svarerMedLagret = [`/api/mottatteopplysninger/${behandlingID}`];
 
   await page.route(
@@ -89,6 +135,16 @@ export async function mockEuEosAnmodningUnntakSvar(
         return svarJson(route, get[pathname]);
       }
 
+      if (pathname === `/api/vilkaar/${behandlingID}`) {
+        // Backend returnerer alle vilkår, også inngangsvilkåret som ikke sendes med
+        const lagrede = body as { vilkaar: string }[];
+        const øvrige = (get[pathname] as { vilkaar: string }[]).filter(
+          ({ vilkaar }) => !lagrede.some((v) => v.vilkaar === vilkaar),
+        );
+        get[pathname] = [...lagrede, ...øvrige];
+        return svarJson(route, get[pathname]);
+      }
+
       if (speiles.includes(pathname)) {
         get[pathname] = body;
         return svarJson(route, body);
@@ -103,7 +159,14 @@ export async function mockEuEosAnmodningUnntakSvar(
         return svarJson(route, { kontrollfeilList });
       }
 
-      if (pathname === `/api/saksflyt/vedtak/${behandlingID}/fatt`) {
+      if (pathname === "/api/kontroll/anmodningomunntak") {
+        return svarJson(route, { kontrollfeilList: [] });
+      }
+
+      if (
+        pathname === `/api/saksflyt/vedtak/${behandlingID}/fatt` ||
+        pathname === `/api/saksflyt/anmodningsperioder/${behandlingID}/bestill`
+      ) {
         return route.fulfill({ status: 204 });
       }
 

@@ -64,24 +64,9 @@ export const VurderUtpekingValid = createSelector(
   (errors) => Utils._isEmpty(errors),
 );
 
-export const Artikkel16AnmodningFormSelector = createSelector(
-  (state) => getFormState(state, KV.Form.ARTIKKEL_16_ANMODNING, {}),
-  (artikkel16Anmodning) => artikkel16Anmodning,
-);
-
-export const Artikkel16MottaSvarFormSelector = createSelector(
-  (state) => getFormState(state, KV.Form.ARTIKKEL_16_MOTTA_SVAR, {}),
-  (artikkel16MottaSvar) => artikkel16MottaSvar,
-);
-
 export const MaritimtArbeidSelector = createSelector(
   (state) => SoknadFormSelector(state).values,
   (skjemaverdier) => [...skjemaverdier.arbeidsstedOffshore, ...skjemaverdier.arbeidsstedSkip],
-);
-
-export const Artikkel16MottaSvarSyncErrorsSelector = createSelector(
-  (state) => Artikkel16MottaSvarFormSelector(state).syncErrors,
-  (errors) => errors,
 );
 
 export const SoknadOppgittAdresseSelector = createSelector(
