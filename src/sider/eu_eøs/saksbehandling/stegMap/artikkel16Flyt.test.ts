@@ -62,8 +62,8 @@ describe("skalViseTrygdeavgiftForArtikkel16", () => {
     expect(skalViseTrygdeavgiftForArtikkel16(propsLight)).toBe(false);
   });
 
-  it("er usann når toggle er av", () => {
-    expect(skalViseTrygdeavgiftForArtikkel16(lagPropsLight({ featureToggles: {} }))).toBe(false);
+  it("følger det lagrede valget, også når toggle er av", () => {
+    expect(skalViseTrygdeavgiftForArtikkel16(lagPropsLight({ featureToggles: {} }))).toBe(true);
   });
 
   it.each([false, null, undefined])("er usann når valget om trygdeavgift er %s", (skalBeregneTrygdeavgift) => {
@@ -78,14 +78,23 @@ describe("skalViseTrygdeavgiftForArtikkel16", () => {
 
   it("gir neste steg etter svar", () => {
     expect(nesteStegEtterSvarArtikkel16(lagPropsLight())).toBe(STEG.VURDERING_TRYGDEAVGIFT);
-    expect(nesteStegEtterSvarArtikkel16(lagPropsLight({ featureToggles: {} }))).toBe(STEG.ARTIKKEL_16_VEDTAK);
+    expect(
+      nesteStegEtterSvarArtikkel16(
+        lagPropsLight({ anmodningsperioder: [{ sendtUtland: true, skalBeregneTrygdeavgift: false }] }),
+      ),
+    ).toBe(STEG.ARTIKKEL_16_VEDTAK);
   });
 });
 
 describe("stegflyt etter svar på anmodning om unntak", () => {
-  it("svarsteget går til trygdeavgiftssteget med toggle og valg om trygdeavgift, ellers til vedtak", () => {
+  it("svarsteget går til trygdeavgiftssteget når trygdeavgift skal beregnes, ellers til vedtak", () => {
     expect(new Artikkel16MottaSvar(lagPropsLight(), 3).nesteSteg()).toBe(STEG.VURDERING_TRYGDEAVGIFT);
-    expect(new Artikkel16MottaSvar(lagPropsLight({ featureToggles: {} }), 3).nesteSteg()).toBe(STEG.ARTIKKEL_16_VEDTAK);
+    expect(
+      new Artikkel16MottaSvar(
+        lagPropsLight({ anmodningsperioder: [{ sendtUtland: true, skalBeregneTrygdeavgift: false }] }),
+        3,
+      ).nesteSteg(),
+    ).toBe(STEG.ARTIKKEL_16_VEDTAK);
   });
 
   it("trygdeavgiftssteget går videre til vedtak om unntaksbestemmelse", () => {
@@ -97,7 +106,11 @@ describe("stegflyt etter svar på anmodning om unntak", () => {
     const harTrygdeavgiftssteg = (propsLight: any) =>
       (new Artikkel16Vedtak(propsLight, 6).samleRelevanteData as any)(propsLight).harTrygdeavgiftssteg;
     expect(harTrygdeavgiftssteg(lagPropsLight())).toBe(true);
-    expect(harTrygdeavgiftssteg(lagPropsLight({ featureToggles: {} }))).toBe(false);
+    expect(
+      harTrygdeavgiftssteg(
+        lagPropsLight({ anmodningsperioder: [{ sendtUtland: true, skalBeregneTrygdeavgift: false }] }),
+      ),
+    ).toBe(false);
   });
 });
 
@@ -116,8 +129,8 @@ describe("useVisTrygdeavgiftForArtikkel16", () => {
     expect(vis({})).toBe(true);
   });
 
-  it("er usann med toggle av", () => {
-    expect(vis({ toggle: false })).toBe(false);
+  it("følger det lagrede valget, også når toggle er av", () => {
+    expect(vis({ toggle: false })).toBe(true);
   });
 
   it("er usann når trygdeavgift ikke skal beregnes", () => {
