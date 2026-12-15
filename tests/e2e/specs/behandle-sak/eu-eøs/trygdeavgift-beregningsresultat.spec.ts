@@ -48,9 +48,9 @@ async function navigerTilTrygdeavgiftOgBeregn(
 
 test.describe("TrygdeavgiftsperioderTabell - beregningsresultat", () => {
   test("AC1: minstebeløp → infomelding når inntekten er under minstebeløpet", async ({ page, apiRecorder }) => {
-    await navigerTilTrygdeavgiftOgBeregn(page, "MEL-1073", "8000");
+    await navigerTilTrygdeavgiftOgBeregn(page, "MEL-1054", "8000");
 
-    const trygdeavgiftPage = new TrygdeavgiftPage(page, "MEL-1073");
+    const trygdeavgiftPage = new TrygdeavgiftPage(page, "MEL-1054");
     await trygdeavgiftPage.verifiserInfomeldingMinstebeløpSynlig();
     await trygdeavgiftPage.verifiserTrygdeavgiftsTabellIkkeSynlig();
   });
