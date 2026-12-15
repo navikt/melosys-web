@@ -48,6 +48,8 @@ interface VurderingArtikkel16VedtakProps {
   harFeilmeldinger: boolean;
   aktivtSteg: boolean | undefined;
   validerMottatteOpplysninger: () => Promise<void>;
+  /** Trygdeavgiften er beregnet for perioden fra svaret, så perioden kan ikke forkortes her. */
+  harTrygdeavgiftssteg?: boolean;
 }
 
 export function VurderingArtikkel16Vedtak({
@@ -56,6 +58,7 @@ export function VurderingArtikkel16Vedtak({
   harFeilmeldinger,
   aktivtSteg = false,
   validerMottatteOpplysninger,
+  harTrygdeavgiftssteg = false,
 }: VurderingArtikkel16VedtakProps) {
   const dispatch = useDispatch();
   const [vedtakPending, setVedtakPending] = useState(false);
@@ -263,6 +266,7 @@ export function VurderingArtikkel16Vedtak({
             stegErGyldig={stegErGyldig}
             erStorbrittaniaArt18_1Bestemmelse={erStorbrittaniaArt181Bestemmelse}
             erUtsendt={erUtsendt}
+            visPeriodeForkorter={!harTrygdeavgiftssteg}
           />
         );
       case DELVIS_INNVILGELSE:
@@ -282,6 +286,7 @@ export function VurderingArtikkel16Vedtak({
             stegErGyldig={stegErGyldig}
             erStorbrittaniaArt18_1Bestemmelse={erStorbrittaniaArt181Bestemmelse}
             erUtsendt={erUtsendt}
+            visPeriodeForkorter={!harTrygdeavgiftssteg}
           />
         );
       case AVSLAG:

@@ -33,6 +33,7 @@ interface InnvilgelseProps {
   stegErGyldig: boolean;
   erStorbrittaniaArt18_1Bestemmelse: boolean;
   erUtsendt: boolean;
+  visPeriodeForkorter?: boolean;
 }
 
 function Innvilgelse({
@@ -50,6 +51,7 @@ function Innvilgelse({
   stegErGyldig,
   erStorbrittaniaArt18_1Bestemmelse,
   erUtsendt,
+  visPeriodeForkorter = true,
 }: InnvilgelseProps) {
   const saksnummer = useSelector(fagsakSelectors.SaksnummerSelector) as string;
   const pdfDokumenter: (BrevDokumentMetadataType | SedDokumentMetadataType)[] = [];
@@ -135,21 +137,23 @@ function Innvilgelse({
         Omfattet av norsk trygdelovgivning
       </Nav.Heading>
       <DatoOgBestemmelse fomDato={gjeldendePeriode.fom} tomDato={gjeldendePeriode.tom} />
-      <Nav.Row>
-        <Nav.Column xs="7">
-          <Forms.PeriodeForkorter
-            control={control}
-            redigerbart={redigerbart}
-            checkboxFeltnavn="forkortLovvalgsperiode"
-            checkboxLabel="Lovvalget innvilges for en kortere periode"
-            fomFeltnavn="fomDato"
-            tomFeltnavn="tomDato"
-            minDate={Utils.dato.norskStringTilDate(formValues.fomDato)}
-            maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
-            onCheckedChange={(checked) => !checked && onPeriodeForkorterUncheck()}
-          />
-        </Nav.Column>
-      </Nav.Row>
+      {visPeriodeForkorter && (
+        <Nav.Row>
+          <Nav.Column xs="7">
+            <Forms.PeriodeForkorter
+              control={control}
+              redigerbart={redigerbart}
+              checkboxFeltnavn="forkortLovvalgsperiode"
+              checkboxLabel="Lovvalget innvilges for en kortere periode"
+              fomFeltnavn="fomDato"
+              tomFeltnavn="tomDato"
+              minDate={Utils.dato.norskStringTilDate(formValues.fomDato)}
+              maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
+              onCheckedChange={(checked) => !checked && onPeriodeForkorterUncheck()}
+            />
+          </Nav.Column>
+        </Nav.Row>
+      )}
       <Nav.Row>
         <Nav.Column xs="7">{renderFritekstFelt()}</Nav.Column>
       </Nav.Row>

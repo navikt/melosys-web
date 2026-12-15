@@ -170,6 +170,26 @@ describe("VurderingArtikkel16Vedtak", () => {
     });
   });
 
+  describe("når flyten har trygdeavgiftssteg", () => {
+    const forkortCheckbox = "Lovvalget innvilges for en kortere periode";
+
+    it.each([
+      MKV.Koder.anmodningsperiodesvartyper.INNVILGELSE,
+      MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE,
+    ])("skjuler forkorting ved %s", (svartype) => {
+      anmodningsperiodeSvarType = svartype;
+      renderVedtak({ harTrygdeavgiftssteg: true });
+
+      expect(screen.queryByRole("checkbox", { name: forkortCheckbox })).not.toBeInTheDocument();
+    });
+
+    it("viser forkorting ellers", () => {
+      renderVedtak();
+
+      expect(screen.getByRole("checkbox", { name: forkortCheckbox })).toBeInTheDocument();
+    });
+  });
+
   it("snapshot test", () => {
     const { container } = renderVedtak();
     expect(container).toMatchSnapshot();

@@ -16,6 +16,8 @@ import { connect, ConnectedProps, useSelector } from "react-redux";
 import { useDispatch } from "../../../../hooks";
 import { RootState } from "AppTypes";
 import { anmodningsperioderSelectors } from "../../../../ducks/anmodningsperioder";
+import { behandlingerSelectors } from "../../../../ducks/behandlinger";
+import { lovvalgsperioderOperations } from "../../../../ducks/lovvalgsperioder";
 import { AnmodningsperiodesvarResDto } from "../../../../services/modules/anmodningsperioder/svar/svar";
 
 const { INNVILGELSE, DELVIS_INNVILGELSE, AVSLAG } = MKV.Koder.anmodningsperiodesvartyper;
@@ -58,6 +60,7 @@ type FormKomponentProps = PropsFromRedux & {
 function FormKomponent({ redigerbart, formValues, oppdaterData, formIsValid }: FormKomponentProps) {
   const dispatch = useDispatch();
   const anmodningsperiodeID = useSelector(anmodningsperioderSelectors.AnmodningsperiodeIDSelector);
+  const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector);
 
   const lagreSvar = async (data: FormValuesProps & { formIsValid: boolean }) => {
     if (data.anmodningsperiodeSvarType && data.formIsValid) {
@@ -74,6 +77,8 @@ function FormKomponent({ redigerbart, formValues, oppdaterData, formIsValid }: F
       };
 
       await dispatch(anmodningsperiodesvarOperations.send(anmodningsperiodeID, svar));
+      // Backend lager lovvalgsperioden fra svaret. Trygdeavgiftssteget trenger den før vedtakssteget henter den.
+      await dispatch(lovvalgsperioderOperations.hent(behandlingID));
       oppdaterData(lagAnmodningsperiodesvar(svar));
     }
   };

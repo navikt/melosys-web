@@ -3,6 +3,7 @@ import { TrygdeavgiftPage } from "../../../pages/behandling/trygdeavgift.page";
 import { BehandlingPage } from "../../../pages/behandling/behandling.page";
 import { InngangPage } from "../../../pages/behandling/inngang.page";
 import { hentPrepopulertSakUrl, PrepopulertSaksnummer } from "../../../utils/testdataUtils";
+import { TIMEOUT_FOR_COMPLEX_TESTS } from "../../../utils/testUtils";
 
 /**
  * E2E-tester for TrygdeavgiftsperioderTabell - beregningsresultat
@@ -47,9 +48,9 @@ async function navigerTilTrygdeavgiftOgBeregn(
 
 test.describe("TrygdeavgiftsperioderTabell - beregningsresultat", () => {
   test("AC1: minstebeløp → infomelding når inntekten er under minstebeløpet", async ({ page, apiRecorder }) => {
-    await navigerTilTrygdeavgiftOgBeregn(page, "MEL-1054", "8000");
+    await navigerTilTrygdeavgiftOgBeregn(page, "MEL-1073", "8000");
 
-    const trygdeavgiftPage = new TrygdeavgiftPage(page, "MEL-1054");
+    const trygdeavgiftPage = new TrygdeavgiftPage(page, "MEL-1073");
     await trygdeavgiftPage.verifiserInfomeldingMinstebeløpSynlig();
     await trygdeavgiftPage.verifiserTrygdeavgiftsTabellIkkeSynlig();
   });
@@ -63,6 +64,8 @@ test.describe("TrygdeavgiftsperioderTabell - beregningsresultat", () => {
   });
 
   test("AC4: sammenslåtte inntektskilder → *** i inntektskilde-kolonnen med fotnote", async ({ page, apiRecorder }) => {
+    // To beregninger etter hverandre tar nær 15 s alene, og mer når andre tester kjører parallelt.
+    test.setTimeout(TIMEOUT_FOR_COMPLEX_TESTS);
     const saksnummer: PrepopulertSaksnummer = "MEL-1056";
     const inngangPage = new InngangPage(page, saksnummer);
     const trygdeavgiftPage = new TrygdeavgiftPage(page, saksnummer);
