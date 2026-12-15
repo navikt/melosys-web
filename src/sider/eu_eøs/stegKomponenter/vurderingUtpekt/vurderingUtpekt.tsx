@@ -250,7 +250,13 @@ function VurderingUtpekt({
           </Nav.BodyLong>
           <Nav.Row>
             <Nav.Column xs="6">
-              <Forms.Datovelger label="Fra og med" name="fom" control={control} readOnly={!redigerbart} />
+              <Forms.Datovelger
+                label="Fra og med"
+                name="fom"
+                control={control}
+                readOnly={!redigerbart}
+                onChange={() => trigger("tom")}
+              />
             </Nav.Column>
             <Nav.Column xs="6">
               <Forms.Datovelger

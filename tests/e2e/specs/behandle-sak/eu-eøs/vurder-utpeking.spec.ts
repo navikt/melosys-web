@@ -127,6 +127,20 @@ test.describe("EU/EØS Vurdering av utpeking", () => {
     await vurdering.verifiserKanIkkeFortsette();
   });
 
+  test("oppdaterer feilmeldingen for «Til og med» når «Fra og med» endres", async () => {
+    await vurdering.kryssAvOvergangsregler([OVERGANGSREGEL]);
+    await vurdering.velgVurdering("Godkjenn");
+    await vurdering.verifiserKanFortsette();
+
+    await vurdering.settLovvalgsperiode({ fom: "01.01.2028" });
+    await vurdering.verifiserPeriodeFeilmelding("Tidligere enn f.o.m.-dato", true);
+    await vurdering.verifiserKanIkkeFortsette();
+
+    await vurdering.settLovvalgsperiode({ fom: "01.01.2027" });
+    await vurdering.verifiserPeriodeFeilmelding("Tidligere enn f.o.m.-dato", false);
+    await vurdering.verifiserKanFortsette();
+  });
+
   test("avviser utpeking og foreslår nytt lovvalgsland valgt med autocomplete", async () => {
     await vurdering.kryssAvOvergangsregler([OVERGANGSREGEL]);
     await vurdering.velgVurdering("Ikke godkjenn");

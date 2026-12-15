@@ -67,6 +67,10 @@ export class EosVurderUtpekingPage {
     await expect(this.aktivtSteg.getByRole("textbox", { name: "Til og med" })).toHaveValue(tom);
   }
 
+  async verifiserPeriodeFeilmelding(tekst: string, synlig: boolean): Promise<void> {
+    await expect(this.aktivtSteg.getByText(tekst, { exact: true })).toHaveCount(synlig ? 1 : 0);
+  }
+
   async kryssAvOvergangsregler(regler: string[]): Promise<void> {
     for (const regel of regler) {
       await this.overgangsregler.getByRole("checkbox", { name: regel, exact: true }).check();
