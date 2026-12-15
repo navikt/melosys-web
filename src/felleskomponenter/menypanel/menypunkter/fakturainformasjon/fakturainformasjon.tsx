@@ -54,6 +54,7 @@ function Fakturainformasjon() {
       return fakturaer;
     }, [])
     .filter((faktura) => gyldigeFakturaStatuser.includes(faktura.status))
+    .filter((faktura) => faktura.fakturaLinje.reduce((sum, linje) => sum + linje.belop, 0) !== 0)
     .sort((a, b) => moment(b.sistOppdatert).diff(moment(a.sistOppdatert)));
 
   return (
