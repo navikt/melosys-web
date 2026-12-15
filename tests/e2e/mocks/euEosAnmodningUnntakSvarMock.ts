@@ -8,6 +8,7 @@ import { mockGraphql, svarJson } from "./mockUtils";
  * svaret (A011/A002) er mottatt, slik at «Vedtak unntaksbestemmelse» kan åpnes direkte fra steglisten.
  *
  * `svarType` overstyrer svaret på anmodningen, og `endretPeriode` perioden i svaret (ved delvis innvilgelse).
+ * Med `utenSvar` er det ikke lagret noe svar, slik at «Vedtak unntaksbestemmelse» ikke vises før et gyldig svar er lagret.
  * Med `opphørtArbeidsgiver` svarer kontrollen med OPPHØRT_ARBEIDSGIVER, med mindre kontrollen er bedt om å
  * ignorere den. `nyVurdering` gjør behandlingen til en ny vurdering.
  * Med `ikkeSendt` brukes en behandling der anmodningen ikke er sendt (eu-eos-anmodning-unntak-send.json), slik at
@@ -40,6 +41,7 @@ interface Valg {
   endretPeriode?: { fom: string; tom: string };
   nyVurdering?: boolean;
   ikkeSendt?: boolean;
+  utenSvar?: boolean;
 }
 
 export async function mockEuEosAnmodningUnntakSvar(
@@ -50,6 +52,7 @@ export async function mockEuEosAnmodningUnntakSvar(
     endretPeriode,
     nyVurdering = false,
     ikkeSendt = false,
+    utenSvar = false,
   }: Valg = {},
 ): Promise<EuEosAnmodningUnntakSvarMock> {
   const fixture = ikkeSendt ? sendFixture : svarFixture;
@@ -75,6 +78,12 @@ export async function mockEuEosAnmodningUnntakSvar(
       status: { kode: "GYLD", term: "Gyldig" },
       trygdedekning: { kode: "Full", term: "Full" },
     });
+  } else if (utenSvar) {
+    get[svarPath] = {
+      anmodningsperiodeSvarType: null,
+      endretPeriode: { fom: null, tom: null },
+      begrunnelseFritekst: null,
+    };
   } else {
     get[svarPath] = {
       ...(get[svarPath] as object),

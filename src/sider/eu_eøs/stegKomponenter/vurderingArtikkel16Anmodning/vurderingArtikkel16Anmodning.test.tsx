@@ -57,8 +57,6 @@ vi.mock("../../../../ducks/kontroll", async (importOriginal) => {
 describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   let props: any;
 
-  const WrappedComponent = VurderingArtikkel16Anmodning as any;
-
   beforeEach(() => {
     vi.clearAllMocks();
     props = {
@@ -86,12 +84,12 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("viser ikke TWFA-checkbox når ingen artikkel er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} />);
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />);
     expect(screen.queryByText(/Rammeavtale om fjernarbeid/)).not.toBeInTheDocument();
   });
 
   it("viser deaktivert TWFA-checkbox når redigerbart er false og artikkel 13(1)(a) er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} redigerbart={false} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} redigerbart={false} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",
@@ -110,7 +108,7 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("viser TWFA-checkbox når artikkel 13(1)(a) er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",
@@ -128,7 +126,7 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("kan krysse av og fjerne TWFA-avkrysning", () => {
-    renderWithProviders(<WrappedComponent {...props} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",

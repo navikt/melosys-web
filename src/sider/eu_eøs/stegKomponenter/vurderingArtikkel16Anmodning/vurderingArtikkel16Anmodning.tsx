@@ -213,10 +213,10 @@ export function VurderingArtikkel16Anmodning({
       await byggAnmodningsperioderHandler();
       setLovvalgFeilmelding(undefined);
 
-      const formValues = getValues() as FormValuesProps;
+      const verdier = getValues() as FormValuesProps;
       const body = {
-        mottakerinstitusjon: formValues.mottakerinstitusjon || null,
-        fritekstSed: formValues.fritekstSed,
+        mottakerinstitusjon: verdier.mottakerinstitusjon || null,
+        fritekstSed: verdier.fritekstSed,
         begrunnelseFritekst: unntaksvilkår.begrunnelseFritekst,
         erFjernarbeidTWFA: erTWFARelevant ? erFjernarbeidTWFA : null,
         vedlegg: valgteVedlegg.saksvedlegg.map(({ journalpostID, dokumentID }) => ({ journalpostID, dokumentID })),

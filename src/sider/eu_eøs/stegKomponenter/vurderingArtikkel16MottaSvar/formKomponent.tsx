@@ -55,6 +55,7 @@ function FormKomponent({ redigerbart, oppdaterData, soknadsperiode, settFormIsVa
   const {
     control,
     watch,
+    trigger,
     formState: { isValid: formIsValid },
   } = useForm({
     resolver,
@@ -133,6 +134,7 @@ function FormKomponent({ redigerbart, oppdaterData, soknadsperiode, settFormIsVa
                   name="endretPeriode.fom"
                   control={control}
                   readOnly={!redigerbart}
+                  onChange={() => trigger("endretPeriode.tom")}
                 />
               </Nav.Column>
               <Nav.Column xs="6">
