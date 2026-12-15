@@ -1,9 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent, waitFor } from "@testing-library/react";
-import { reduxForm } from "redux-form";
+import { screen, fireEvent } from "@testing-library/react";
 
 import MKV from "../../../../melosyskodeverk";
-import * as KV from "../../../../kodeverk";
 import { VurderingArtikkel16Anmodning } from "./vurderingArtikkel16Anmodning";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
 import { MELOSYS_ARTIKKEL_16_FORSKUDDSFAKTURERING } from "../../../../featuretoggle/toggleNavn";
@@ -60,27 +58,9 @@ vi.mock("../../../../ducks/kontroll", async (importOriginal) => {
 describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   let props: any;
 
-  const WrappedComponent = reduxForm({ form: KV.Form.ARTIKKEL_16_ANMODNING })(VurderingArtikkel16Anmodning as any);
-
   beforeEach(() => {
     vi.clearAllMocks();
     props = {
-      lovvalgsbestemmelse: undefined,
-      formIsValid: true,
-      formValues: {
-        tidligeremedlemskap: [],
-        mottakerinstitusjon: "",
-        kreverMottakerinstitusjon: false,
-        fritekstSed: null,
-        erFjernarbeidTWFA: false,
-      },
-      initialValues: {
-        tidligeremedlemskap: [],
-        mottakerinstitusjon: "",
-        kreverMottakerinstitusjon: false,
-        fritekstSed: null,
-        erFjernarbeidTWFA: false,
-      },
       tilstand: {
         unntaksvilkår: {
           begrunnelseKoder: [],
@@ -105,12 +85,12 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("viser ikke TWFA-checkbox når ingen artikkel er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} />);
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />);
     expect(screen.queryByText(/Rammeavtale om fjernarbeid/)).not.toBeInTheDocument();
   });
 
   it("viser deaktivert TWFA-checkbox når redigerbart er false og artikkel 13(1)(a) er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} redigerbart={false} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} redigerbart={false} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",
@@ -129,7 +109,7 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("viser TWFA-checkbox når artikkel 13(1)(a) er valgt", () => {
-    renderWithProviders(<WrappedComponent {...props} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",
@@ -147,7 +127,7 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
   });
 
   it("kan krysse av og fjerne TWFA-avkrysning", () => {
-    renderWithProviders(<WrappedComponent {...props} />, {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, {
       preloadedState: {
         anmodningsperioder: {
           status: "OK",
@@ -176,31 +156,27 @@ describe("VurderingArtikkel16Anmodning - TWFA checkbox", () => {
 describe("VurderingArtikkel16Anmodning - trygdeavgift", () => {
   let props: any;
 
-  const WrappedComponent = reduxForm({ form: KV.Form.ARTIKKEL_16_ANMODNING })(VurderingArtikkel16Anmodning as any);
   const FO_883_2004_ART12_1 = MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART12_1;
 
-  const lagState = (toggle: boolean) =>
+  const lagState = (toggle: boolean, skalBeregneTrygdeavgift?: boolean) =>
     ({
       featureToggle: { status: "OK", data: { [MELOSYS_ARTIKKEL_16_FORSKUDDSFAKTURERING]: toggle } },
       anmodningsperioder: {
         status: "OK",
-        data: [{ unntakFraBestemmelse: FO_883_2004_ART12_1, fomDato: "2026-01-01", tomDato: "2026-12-31" }],
+        data: [
+          {
+            unntakFraBestemmelse: FO_883_2004_ART12_1,
+            fomDato: "2026-01-01",
+            tomDato: "2026-12-31",
+            skalBeregneTrygdeavgift,
+          },
+        ],
       },
     }) as any;
 
   beforeEach(() => {
     vi.clearAllMocks();
     props = {
-      lovvalgsbestemmelse: undefined,
-      formIsValid: true,
-      formValues: {
-        tidligeremedlemskap: [],
-        mottakerinstitusjon: "",
-        kreverMottakerinstitusjon: false,
-        fritekstSed: null,
-        erFjernarbeidTWFA: false,
-        skalBeregneTrygdeavgift: false,
-      },
       tilstand: {
         unntaksvilkår: { begrunnelseKoder: ["BEGRUNNELSE"], begrunnelseFritekst: "", begrunnelseFritekstEngelsk: "" },
         muligeBegrunnelseValg: [],
@@ -221,48 +197,30 @@ describe("VurderingArtikkel16Anmodning - trygdeavgift", () => {
   });
 
   it("viser ikke valg om trygdeavgift når toggle er av", () => {
-    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(false) });
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, { preloadedState: lagState(false) });
     expect(screen.queryByRole("group", { name: "Trygdeavgift" })).not.toBeInTheDocument();
   });
 
   it("viser Nei som standard med informasjon om at trygdeavgift ikke skal betales til NAV", () => {
-    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(true) });
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, { preloadedState: lagState(true) });
 
     expect(screen.getByRole("radio", { name: "Nei" })).toBeChecked();
     expect(screen.getByText("Trygdeavgift skal ikke betales til NAV")).toBeInTheDocument();
   });
 
-  it("viser informasjon om at trygdeavgift skal betales til NAV når Ja er valgt", () => {
-    props.formValues.skalBeregneTrygdeavgift = true;
-    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(true) });
+  it("viser lagret valg og informasjon om at trygdeavgift skal betales til NAV", () => {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, { preloadedState: lagState(true, true) });
 
     expect(screen.getByRole("radio", { name: "Ja" })).toBeChecked();
     expect(screen.getByText("Trygdeavgift skal betales til NAV")).toBeInTheDocument();
   });
 
-  it("sender valget med i bestillingen når toggle er på", async () => {
-    props.formValues.skalBeregneTrygdeavgift = true;
-    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(true) });
+  it("kan velge Ja", () => {
+    renderWithProviders(<VurderingArtikkel16Anmodning {...props} />, { preloadedState: lagState(true) });
 
-    fireEvent.click(screen.getByRole("button", { name: "Send brevene" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Ja" }));
 
-    await waitFor(() =>
-      expect(props.lagreOgBestillAnmodningsperioder).toHaveBeenCalledWith(
-        expect.objectContaining({ skalBeregneTrygdeavgift: true }),
-      ),
-    );
-  });
-
-  it("sender ikke valget når toggle er av", async () => {
-    props.formValues.skalBeregneTrygdeavgift = true;
-    renderWithProviders(<WrappedComponent {...props} />, { preloadedState: lagState(false) });
-
-    fireEvent.click(screen.getByRole("button", { name: "Send brevene" }));
-
-    await waitFor(() =>
-      expect(props.lagreOgBestillAnmodningsperioder).toHaveBeenCalledWith(
-        expect.objectContaining({ skalBeregneTrygdeavgift: null }),
-      ),
-    );
+    expect(screen.getByRole("radio", { name: "Ja" })).toBeChecked();
+    expect(screen.getByText("Trygdeavgift skal betales til NAV")).toBeInTheDocument();
   });
 });

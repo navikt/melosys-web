@@ -30,7 +30,6 @@ const lagPropsLight = (overrides: Record<string, unknown> = {}): any => ({
   featureToggles: { [MELOSYS_ARTIKKEL_16_FORSKUDDSFAKTURERING]: true },
   anmodningsperioder: [{ sendtUtland: true, skalBeregneTrygdeavgift: true }],
   anmodningsperiodesvar: { anmodningsperiodeSvarType: INNVILGELSE },
-  anmodningsperiodesvarForm: { anmodningsperiodeSvarType: INNVILGELSE },
   soknadsperiode: { fom: "2026-01-01", tom: "2026-12-31" },
   generiskStegRedigerbart: true,
   redigerbart: true,
@@ -53,12 +52,12 @@ const lagPropsLight = (overrides: Record<string, unknown> = {}): any => ({
 
 describe("skalViseTrygdeavgiftForArtikkel16", () => {
   it.each([INNVILGELSE, DELVIS_INNVILGELSE])("er sann ved %s når trygdeavgift skal beregnes", (svartype) => {
-    const propsLight = lagPropsLight({ anmodningsperiodesvarForm: { anmodningsperiodeSvarType: svartype } });
+    const propsLight = lagPropsLight({ anmodningsperiodesvar: { anmodningsperiodeSvarType: svartype } });
     expect(skalViseTrygdeavgiftForArtikkel16(propsLight)).toBe(true);
   });
 
   it("er usann ved avslag", () => {
-    const propsLight = lagPropsLight({ anmodningsperiodesvarForm: { anmodningsperiodeSvarType: AVSLAG } });
+    const propsLight = lagPropsLight({ anmodningsperiodesvar: { anmodningsperiodeSvarType: AVSLAG } });
     expect(skalViseTrygdeavgiftForArtikkel16(propsLight)).toBe(false);
   });
 
@@ -69,11 +68,6 @@ describe("skalViseTrygdeavgiftForArtikkel16", () => {
   it.each([false, null, undefined])("er usann når valget om trygdeavgift er %s", (skalBeregneTrygdeavgift) => {
     const propsLight = lagPropsLight({ anmodningsperioder: [{ sendtUtland: true, skalBeregneTrygdeavgift }] });
     expect(skalViseTrygdeavgiftForArtikkel16(propsLight)).toBe(false);
-  });
-
-  it("bruker lagret svar når svarskjemaet ikke er fylt ut", () => {
-    const propsLight = lagPropsLight({ anmodningsperiodesvarForm: undefined });
-    expect(skalViseTrygdeavgiftForArtikkel16(propsLight)).toBe(true);
   });
 
   it("gir neste steg etter svar", () => {

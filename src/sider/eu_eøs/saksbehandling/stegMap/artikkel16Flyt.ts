@@ -9,7 +9,6 @@ interface Artikkel16FlytGrunnlag {
   generiskStegRedigerbart?: boolean;
   anmodningsperioder?: { skalBeregneTrygdeavgift?: boolean | null }[];
   anmodningsperiodesvar?: { anmodningsperiodeSvarType?: string | null };
-  anmodningsperiodesvarForm?: { anmodningsperiodeSvarType?: string | null };
 }
 
 const { INNVILGELSE, DELVIS_INNVILGELSE } = MKV.Koder.anmodningsperiodesvartyper;
@@ -30,8 +29,7 @@ const erArtikkel16MedForskuddsfakturering = (
 export const skalViseTrygdeavgiftForArtikkel16 = (grunnlag: Artikkel16FlytGrunnlag): boolean =>
   erArtikkel16MedForskuddsfakturering(
     grunnlag.anmodningsperioder?.[0]?.skalBeregneTrygdeavgift,
-    grunnlag.anmodningsperiodesvarForm?.anmodningsperiodeSvarType ??
-      grunnlag.anmodningsperiodesvar?.anmodningsperiodeSvarType,
+    grunnlag.anmodningsperiodesvar?.anmodningsperiodeSvarType,
   );
 
 // Perioden settes i svarsteget, så det trengs ikke eget periodesteg.
