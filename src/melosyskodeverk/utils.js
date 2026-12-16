@@ -33,6 +33,7 @@ export const erUtsendt = (behandlingstema) =>
 export const kanHaFlereSoknadsland = (behandlingstema) =>
   [
     MKV.Koder.behandlinger.behandlingstema.ARBEID_FLERE_LAND,
+    MKV.Koder.behandlinger.behandlingstema.ARBEID_TJENESTEPERSON_ELLER_FLY,
     MKV.Koder.behandlinger.behandlingstema.BESLUTNING_LOVVALG_NORGE,
     MKV.Koder.behandlinger.behandlingstema.BESLUTNING_LOVVALG_ANNET_LAND,
   ].includes(behandlingstema);
