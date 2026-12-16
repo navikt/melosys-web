@@ -9,7 +9,6 @@ import { createSelector } from "reselect";
 import * as KV from "../../kodeverk";
 import * as Utils from "../../utils";
 
-import MKV from "../../melosyskodeverk";
 import soknadSchema from "./soknadSchema";
 import { lagYupToReduxformErrorMapper } from "../../yup";
 
@@ -34,35 +33,6 @@ export const SoknadFormSelector = createSelector(
 );
 
 export const SoknadFormValuesSelector = createSelector(SoknadFormSelector, (soknadForm) => soknadForm.values);
-
-export const VurderUtpekingFormSelector = createSelector(
-  (state) => getFormState(state, KV.Form.VURDER_UTPEKING, {}),
-  (vurderUtpekingForm) => vurderUtpekingForm,
-);
-
-export const VurderUtpekingFormValuesSelector = createSelector(
-  VurderUtpekingFormSelector,
-  (vurderUtpekingForm) => vurderUtpekingForm.values || {},
-);
-
-export const VurderUtpekingFomSelector = createSelector(VurderUtpekingFormValuesSelector, (values) => values.fom);
-
-export const VurderUtpekingTomSelector = createSelector(VurderUtpekingFormValuesSelector, (values) => values.tom);
-
-export const VurderUtpekingVurderingSelector = createSelector(
-  VurderUtpekingFormValuesSelector,
-  (values) => values.utpekingVurdering,
-);
-
-export const UtpekingAvvistSelector = createSelector(
-  VurderUtpekingVurderingSelector,
-  (vurdering) => vurdering === MKV.Koder.utfallregistreringunntak.IKKE_GODKJENT,
-);
-
-export const VurderUtpekingValid = createSelector(
-  (state) => VurderUtpekingFormSelector(state).syncErrors || {},
-  (errors) => Utils._isEmpty(errors),
-);
 
 export const MaritimtArbeidSelector = createSelector(
   (state) => SoknadFormSelector(state).values,

@@ -1,5 +1,6 @@
 import { test, expect } from "../../../recording/fixtures";
 import { Page } from "@playwright/test";
+import { setDatoFelt } from "../../../utils/testUtils";
 import { EosGodkjennUtpekingNorgePage } from "../../../pages/behandling/eos-godkjenn-utpeking-norge.page";
 import {
   EuEosGodkjennUtpekingNorgeMock,
@@ -10,7 +11,7 @@ import {
  * E2E-tester for vedtak ved godkjenning av utpeking av Norge (EU/EØS, mottatt A003 med Norge utpekt etter art. 13(1)(a)).
  *
  * Testene verifiserer brevene og SED-en i forhåndsvisningen, fritekst i forhåndsvisning og fatt vedtak,
- * og at A012 ikke sendes når BUC-en er lukket.
+ * at A012 ikke sendes når BUC-en er lukket, og at endret lovvalgsperiode lagres og vises i vedtaket.
  *
  * All backend-kommunikasjon er mocket med page.route (se mocks/euEosGodkjennUtpekingNorgeMock.ts).
  */
@@ -29,13 +30,19 @@ test.describe("EU/EØS Godkjenn utpeking av Norge - vedtak", () => {
   let mock: EuEosGodkjennUtpekingNorgeMock;
   let behandlingPage: EosGodkjennUtpekingNorgePage;
 
-  const åpneVedtak = async (page: Page, valg: { bucLukket?: boolean } = {}) => {
+  const åpneVedtak = async (page: Page, valg: { bucLukket?: boolean } = {}, periode?: { fom: string; tom: string }) => {
     mock = await mockEuEosGodkjennUtpekingNorge(page, valg);
     behandlingPage = new EosGodkjennUtpekingNorgePage(page);
     await behandlingPage.goto(mock.url);
     await behandlingPage.bekreftOgFortsett("Virksomhet");
     await behandlingPage.velgVirksomhet(VIRKSOMHET);
     await behandlingPage.bekreftOgFortsett("Vurder lovvalgsbeslutningen (A003)");
+    if (periode) {
+      const aktivtSteg = page.locator(".stegFane--aktiv");
+      await setDatoFelt("Fra og med", periode.fom, aktivtSteg);
+      await setDatoFelt("Til og med", periode.tom, aktivtSteg);
+      await page.keyboard.press("Tab");
+    }
     await behandlingPage.velgLovvalgsbeslutning("Godkjenn");
     await behandlingPage.bekreftOgFortsett(VEDTAKSTITTEL);
     await behandlingPage.verifiserStegliste(STEGLISTE);
@@ -98,5 +105,23 @@ test.describe("EU/EØS Godkjenn utpeking av Norge - vedtak", () => {
     expect(sisteKall(`/api/saksflyt/vedtak/${mock.behandlingID}/fatt`)?.body, "Feil fatt-request").toEqual(
       expect.objectContaining({ fritekst: FRITEKST, fritekstSed: null }),
     );
+  });
+
+  test("skal lagre endret lovvalgsperiode og vise den i vedtaket", async ({ page }) => {
+    await åpneVedtak(page, {}, { fom: "01.02.2031", tom: "30.11.2031" });
+
+    await expect
+      .poll(() => sisteKall(`/api/lovvalgsperioder/${mock.behandlingID}`)?.body, { message: "Feil lovvalgsperiode" })
+      .toEqual([
+        expect.objectContaining({
+          fomDato: "2031-02-01",
+          tomDato: "2031-11-30",
+          lovvalgsbestemmelse: "FO_883_2004_ART13_1A",
+          lovvalgsland: "NO",
+          innvilgelsesResultat: "INNVILGET",
+        }),
+      ]);
+    await behandlingPage.verifiserTekst("01.02.2031");
+    await behandlingPage.verifiserTekst("30.11.2031");
   });
 });

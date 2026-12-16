@@ -398,17 +398,12 @@ describe("Lovvalgsperioder operations", () => {
   });
 
   it("creates empty lovvalgsperiode when utpeking is rejected", async () => {
-    const form = {
-      [KV.Form.VURDER_UTPEKING]: {
-        values: {
-          utpekingVurdering: MKV.Koder.utfallregistreringunntak.IKKE_GODKJENT,
-        },
-      },
-    };
-
     const store = createTestStore({
       ...initialState,
-      form,
+      vurderUtpeking: {
+        verdier: { utpekingVurdering: MKV.Koder.utfallregistreringunntak.IKKE_GODKJENT },
+        gyldig: true,
+      },
     });
 
     const lovvalgsbestemmelse = MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_987_2009.FO_987_2009_ART14_11;

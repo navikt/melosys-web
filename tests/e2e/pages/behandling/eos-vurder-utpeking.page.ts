@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from "@playwright/test";
 import type { MottatteOpplysningerRequest } from "../../mocks/eosVurderUtpekingMock";
 import { SingleSelectComponent } from "../komponenter/singleselect.component";
+import { setDatoFelt } from "../../utils/testUtils";
 
 const OVERGANGSREGLER_LEGEND = "Overgangsregler gjelder";
 
@@ -40,6 +41,34 @@ export class EosVurderUtpekingPage {
 
   async velgVurdering(label: string): Promise<void> {
     await this.aktivtSteg.getByRole("radio", { name: label, exact: true }).check();
+  }
+
+  async verifiserValgtVurdering(label: string): Promise<void> {
+    await expect(this.aktivtSteg.getByRole("radio", { name: label, exact: true })).toBeChecked();
+  }
+
+  async verifiserBucLukket(): Promise<void> {
+    await expect(this.aktivtSteg.getByText("BUC er lukket", { exact: true })).toBeVisible();
+  }
+
+  async verifiserLovvalgsland(land: string): Promise<void> {
+    await expect(this.aktivtSteg.getByText("Lovvalgsland", { exact: true })).toBeVisible();
+    await expect(this.aktivtSteg.getByText(land, { exact: true })).toBeVisible();
+  }
+
+  async settLovvalgsperiode({ fom, tom }: { fom?: string; tom?: string }): Promise<void> {
+    if (fom !== undefined) await setDatoFelt("Fra og med", fom, this.aktivtSteg);
+    if (tom !== undefined) await setDatoFelt("Til og med", tom, this.aktivtSteg);
+    await this.page.keyboard.press("Tab");
+  }
+
+  async verifiserLovvalgsperiode(fom: string, tom: string): Promise<void> {
+    await expect(this.aktivtSteg.getByRole("textbox", { name: "Fra og med" })).toHaveValue(fom);
+    await expect(this.aktivtSteg.getByRole("textbox", { name: "Til og med" })).toHaveValue(tom);
+  }
+
+  async verifiserPeriodeFeilmelding(tekst: string, synlig: boolean): Promise<void> {
+    await expect(this.aktivtSteg.getByText(tekst, { exact: true })).toHaveCount(synlig ? 1 : 0);
   }
 
   async kryssAvOvergangsregler(regler: string[]): Promise<void> {

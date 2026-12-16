@@ -1,14 +1,7 @@
 import { MouseEvent, useEffect, useState } from "react";
-import { connect, ConnectedProps } from "react-redux";
-import {
-  change,
-  DecoratedFormProps,
-  FieldArray,
-  getFormValues,
-  InjectedFormProps,
-  reduxForm,
-  WrappedFieldArrayProps,
-} from "redux-form";
+import { useSelector } from "react-redux";
+import { Controller, FieldValues, useForm, useWatch } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 import { KTObject } from "@navikt/melosys-kodeverk";
 import { RootState } from "AppTypes";
 import { useDispatch } from "../../../../hooks";
@@ -16,9 +9,10 @@ import { useDispatch } from "../../../../hooks";
 import * as Api from "../../../../services/api";
 import * as Nav from "../../../../navFrontend";
 import * as KV from "../../../../kodeverk";
-import * as Skjema from "../../../../felleskomponenter/skjema";
+import * as Forms from "../../../../felleskomponenter/forms";
 import * as Mui from "../../../../felleskomponenter/ui";
 import * as Utils from "../../../../utils";
+import SingleSelect from "../../../../felleskomponenter/forms/singleSelect";
 
 import MKV, { MKVUtils } from "../../../../melosyskodeverk";
 import RegisterKontrollTreff from "../../../../felleskomponenter/registerkontrollTreff";
@@ -28,6 +22,7 @@ import { behandlingsresultatSelectors } from "../../../../ducks/behandlingsresul
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 import { flytSelectors } from "../../../../ducks/flyt";
 import { lovvalgsperioderSelectors } from "../../../../ducks/lovvalgsperioder";
+import { vurderUtpekingActions, vurderUtpekingTypes } from "../../../../ducks/vurderUtpeking";
 
 import {
   konverterLovvalgsbestemmelseTilStegData,
@@ -38,48 +33,27 @@ import {
   lagLovvalgsperiode,
   slettLovvalgsperiode,
 } from "../../../../felleskomponenter/stegvelger";
-import { lagYupToReduxformErrorMapper } from "../../../../yup";
 import vurderingUtpektSchema from "./vurderingUtpektSchema";
 
 import "./vurderingUtpekt.less";
 
-const INGEN_VALG: string[] = [];
+const INGEN_BEGRUNNELSER: string[] = [];
 
-interface OvergangsregelCheckboxerProps {
-  muligeValg: KTObject[];
-  disabled: boolean;
-}
+const lovvalgsbestemmelserStottetAvBrevVedNorgeUtpekt = MKV.Kodekombinasjoner.alleEØSLovvalg.filter(
+  ({ kode }) =>
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1A ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1B1 ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1B2 ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1B3 ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1B4 ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_2A ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_2B ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_3 ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_4 ||
+    kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A,
+);
 
-function OvergangsregelCheckboxer({
-  fields,
-  meta,
-  muligeValg,
-  disabled,
-}: WrappedFieldArrayProps<string> & OvergangsregelCheckboxerProps) {
-  const dispatch = useDispatch();
-
-  return (
-    <Mui.KodeTermCheckboxGroup
-      legend="Overgangsregler gjelder"
-      muligeValg={muligeValg}
-      defaultValg={fields.getAll() ?? INGEN_VALG}
-      onChange={(valgte) => dispatch(change(meta.form, fields.name, valgte))}
-      disabled={disabled}
-      error={meta.error}
-    />
-  );
-}
-
-interface FormValues {
-  fom?: string;
-  tom?: string;
-  lovvalgsbestemmelse?: string;
-  lovvalgsland?: string;
-  utpekingVurdering?: string;
-  overgangsregelbestemmelser?: string[];
-}
-
-interface OwnProps {
+interface VurderingUtpektProps {
   slettData: (data?: unknown) => void;
   tilbake: () => void;
   bekreftOgFortsett: () => void;
@@ -92,90 +66,73 @@ interface OwnProps {
   };
 }
 
-const mapStateToProps = (state: RootState, ownProps: OwnProps) => {
-  const behandlingsstatus = behandlingerSelectors.BehandlingsstatusKodeSelector(state);
+const formatterDato = (dato?: string) => (dato ? Utils.dato.formatterDatoTilNorsk(dato) : "");
 
-  const behandlingsstatusErAvsluttetEllerMidlertidigBeslutning =
-    MKVUtils.erAvsluttetEllerMidlertidigBeslutning(behandlingsstatus);
-
-  const lovvalgsperiode = behandlingsstatusErAvsluttetEllerMidlertidigBeslutning
-    ? {
-        fomDato: lovvalgsperioderSelectors.FomDatoSelector(state),
-        tomDato: lovvalgsperioderSelectors.TomDatoSelector(state),
-      }
-    : {
-        fomDato: mottatteOpplysningerSelectors.PeriodeFomSelector(state),
-        tomDato: mottatteOpplysningerSelectors.PeriodeTomSelector(state),
-      };
-
-  const initialLovvalgsperiodeFom = behandlingsstatusErAvsluttetEllerMidlertidigBeslutning
-    ? lovvalgsperioderSelectors.FomDatoSelector(state)
-    : behandlingerSelectors.LovvalgsperiodeFomSelector(state);
-  const initialLovvalgsperiodeTom = behandlingsstatusErAvsluttetEllerMidlertidigBeslutning
-    ? lovvalgsperioderSelectors.TomDatoSelector(state)
-    : behandlingerSelectors.LovvalgsperiodeTomSelector(state);
-
-  return {
-    lovvalgsperiode,
-    formValues: getFormValues(KV.Form.VURDER_UTPEKING)(state) as FormValues | undefined,
-    initialValues: {
-      fom: initialLovvalgsperiodeFom ? Utils.dato.formatterDatoTilNorsk(initialLovvalgsperiodeFom) : "",
-      tom: initialLovvalgsperiodeTom ? Utils.dato.formatterDatoTilNorsk(initialLovvalgsperiodeTom) : "",
-      lovvalgsbestemmelse: ownProps.tilstand.lovvalgsbestemmelse || "",
-      lovvalgsland: ownProps.tilstand.lovvalgsland,
-      utpekingVurdering: flytSelectors.UtpekingVurderingSelector(state),
-      overgangsregelbestemmelser: mottatteOpplysningerSelectors
-        .OvergangsregelbestemmelserSelector(state)
-        .map((o: KTObject) => o.kode),
-    },
-    vurderingBegrunnelser: behandlingsresultatSelectors.KontrollresultatBegrunnelseKoderSelector(state) as
-      string[] | undefined,
-    ytterligereInformasjon: mottatteOpplysningerSelectors.YtterligereInformasjonSelector(state) as string | null,
-    behandlingstema: behandlingerSelectors.BehandlingstemaKodeSelector(state) as string,
-    behandlingID: behandlingerSelectors.BehandlingIDSelector(state) as number,
-  };
-};
-
-const connector = connect(mapStateToProps);
-
-type VurderingUtpektProps = ConnectedProps<typeof connector> & OwnProps;
-
-export function VurderingUtpekt({
-  vurderingBegrunnelser = [],
+function VurderingUtpekt({
   slettData,
   tilbake,
+  bekreftOgFortsett,
   oppdaterData,
   redigerbart,
   tilstand: { harAvklaring, lovvalgsbestemmelse, lovvalgsland },
-  handleSubmit,
-  formValues = {},
-  lovvalgsperiode,
-  ytterligereInformasjon = null,
-  behandlingstema,
-  behandlingID,
-}: VurderingUtpektProps & InjectedFormProps<FormValues, VurderingUtpektProps>) {
-  const lovvalgsbestemmelserStottetAvBrevVedNorgeUtpekt = MKV.Kodekombinasjoner.alleEØSLovvalg.filter(
-    ({ kode }) =>
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1A ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1B1 ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1B2 ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1B3 ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_1B4 ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_2A ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_2B ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_3 ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART13_4 ||
-      kode === MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3A,
-  );
+}: VurderingUtpektProps) {
+  const dispatch = useDispatch();
+
+  const behandlingsstatus = useSelector(behandlingerSelectors.BehandlingsstatusKodeSelector);
+  const erAvsluttetEllerMidlertidigBeslutning = MKVUtils.erAvsluttetEllerMidlertidigBeslutning(behandlingsstatus);
+  const lovvalgsperiodeFom = useSelector(lovvalgsperioderSelectors.FomDatoSelector);
+  const lovvalgsperiodeTom = useSelector(lovvalgsperioderSelectors.TomDatoSelector);
+  const soknadsperiodeFom = useSelector(mottatteOpplysningerSelectors.PeriodeFomSelector);
+  const soknadsperiodeTom = useSelector(mottatteOpplysningerSelectors.PeriodeTomSelector);
+  const behandlingLovvalgsperiodeFom = useSelector(behandlingerSelectors.LovvalgsperiodeFomSelector);
+  const behandlingLovvalgsperiodeTom = useSelector(behandlingerSelectors.LovvalgsperiodeTomSelector);
+  const utpekingVurdering = useSelector(flytSelectors.UtpekingVurderingSelector);
+  const overgangsregelbestemmelser = useSelector(
+    mottatteOpplysningerSelectors.OvergangsregelbestemmelserSelector,
+  ) as KTObject[];
+  const vurderingBegrunnelser =
+    (useSelector(behandlingsresultatSelectors.KontrollresultatBegrunnelseKoderSelector) as string[] | undefined) ??
+    INGEN_BEGRUNNELSER;
+  const ytterligereInformasjon = useSelector(mottatteOpplysningerSelectors.YtterligereInformasjonSelector) as
+    string | null;
+  const behandlingstema = useSelector(behandlingerSelectors.BehandlingstemaKodeSelector) as string;
+  const behandlingID = useSelector((state: RootState) => behandlingerSelectors.BehandlingIDSelector(state)) as number;
+
+  const lovvalgsperiode = erAvsluttetEllerMidlertidigBeslutning
+    ? { fomDato: lovvalgsperiodeFom, tomDato: lovvalgsperiodeTom }
+    : { fomDato: soknadsperiodeFom, tomDato: soknadsperiodeTom };
+
+  const { control, handleSubmit, setValue, trigger, formState } = useForm({
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(vurderingUtpektSchema),
+    mode: "onChange",
+    defaultValues: {
+      fom: formatterDato(erAvsluttetEllerMidlertidigBeslutning ? lovvalgsperiodeFom : behandlingLovvalgsperiodeFom),
+      tom: formatterDato(erAvsluttetEllerMidlertidigBeslutning ? lovvalgsperiodeTom : behandlingLovvalgsperiodeTom),
+      lovvalgsbestemmelse: lovvalgsbestemmelse || "",
+      lovvalgsland,
+      utpekingVurdering,
+      overgangsregelbestemmelser: overgangsregelbestemmelser.map((o) => o.kode),
+    },
+  });
+  const formValues = useWatch({ control }) as vurderUtpekingTypes.Verdier;
 
   const [erBucAapen, setErBucAapen] = useState(true);
-  const dispatch = useDispatch();
+
+  useEffect(() => {
+    dispatch(vurderUtpekingActions.oppdaterVerdier(formValues));
+  }, [formValues]);
+
+  useEffect(() => {
+    dispatch(vurderUtpekingActions.oppdaterGyldig(formState.isValid));
+  }, [formState.isValid]);
 
   useEffect(() => {
     Api.Kontroll.erBucAapen(behandlingID).then((res) => {
       setErBucAapen(res);
       if (!res)
-        dispatch(change(KV.Form.VURDER_UTPEKING, "utpekingVurdering", MKV.Koder.utfallregistreringunntak.GODKJENT));
+        setValue("utpekingVurdering", MKV.Koder.utfallregistreringunntak.GODKJENT, {
+          shouldValidate: true,
+        });
     });
     if (lovvalgsland) {
       oppdaterData(konverterLovvalgslandTilStegData(lovvalgsland));
@@ -186,24 +143,22 @@ export function VurderingUtpekt({
 
     return () => {
       slettData();
+      dispatch(vurderUtpekingActions.nullstill());
     };
   }, []);
 
   useEffect(() => {
     oppdaterData(lagLovvalgsbestemmelse(formValues.lovvalgsbestemmelse));
+    trigger("overgangsregelbestemmelser");
   }, [formValues.lovvalgsbestemmelse]);
 
-  const formValid = () => {
-    const { fom, tom } = formValues;
-    return Boolean(Utils.dato.vaskInputDato(fom)) && Boolean(Utils.dato.vaskInputDato(tom));
-  };
-
   useEffect(() => {
-    if (formValid()) {
+    const { fom, tom } = formValues;
+    if (Utils.dato.vaskInputDato(fom) && Utils.dato.vaskInputDato(tom)) {
       oppdaterData(
         lagLovvalgsperiode({
-          fomDato: Utils.dato.formatterDatoTilISO(formValues.fom),
-          tomDato: Utils.dato.formatterDatoTilISO(formValues.tom),
+          fomDato: Utils.dato.formatterDatoTilISO(fom),
+          tomDato: Utils.dato.formatterDatoTilISO(tom),
         }),
       );
     } else {
@@ -211,16 +166,15 @@ export function VurderingUtpekt({
     }
   }, [formValues]);
 
-  const lovvalgslandFraForm = formValues.lovvalgsland;
-  const visLovvalgsland = lovvalgslandFraForm && lovvalgslandFraForm !== MKV.Koder.landkoder.NO;
-  const lovvalgslandTerm = KV.kodeTilTerm(lovvalgslandFraForm, MKV.KTObjects.landkoder);
+  const visLovvalgsland = formValues.lovvalgsland && formValues.lovvalgsland !== MKV.Koder.landkoder.NO;
+  const lovvalgslandTerm = KV.kodeTilTerm(formValues.lovvalgsland, MKV.KTObjects.landkoder);
   const lovvalgsbestemmelser =
     behandlingstema === MKV.Koder.behandlinger.behandlingstema.BESLUTNING_LOVVALG_NORGE
       ? lovvalgsbestemmelserStottetAvBrevVedNorgeUtpekt
       : MKV.Kodekombinasjoner.alleEØSLovvalg;
 
   return (
-    <form className="vurderingutpekt" onSubmit={handleSubmit}>
+    <form className="vurderingutpekt" onSubmit={handleSubmit(() => bekreftOgFortsett())}>
       {!erBucAapen ? (
         <Nav.Alert className="buc__varsel" variant="warning">
           <strong>BUC er lukket</strong>
@@ -260,8 +214,9 @@ export function VurderingUtpekt({
       )}
       <Nav.Row className="rad">
         <Nav.Column xs="5">
-          <Skjema.SingleSelect
-            feltNavn="lovvalgsbestemmelse"
+          <SingleSelect
+            name="lovvalgsbestemmelse"
+            control={control}
             label="Grunnlag"
             disabled={!redigerbart}
             options={lovvalgsbestemmelser.map(({ kode, term }) => ({ value: kode, label: term ?? kode }))}
@@ -271,11 +226,19 @@ export function VurderingUtpekt({
       {(redigerbart || formValues.overgangsregelbestemmelser) && (
         <Nav.Row className="rad">
           <Nav.Column xs="5">
-            <FieldArray
+            <Controller
               name="overgangsregelbestemmelser"
-              component={OvergangsregelCheckboxer}
-              muligeValg={MKV.KTObjects.lovvalgsbestemmelser.overgangsregelbestemmelser}
-              disabled={!redigerbart}
+              control={control}
+              render={({ field, fieldState }) => (
+                <Mui.KodeTermCheckboxGroup
+                  legend="Overgangsregler gjelder"
+                  muligeValg={MKV.KTObjects.lovvalgsbestemmelser.overgangsregelbestemmelser}
+                  defaultValg={field.value}
+                  onChange={field.onChange}
+                  disabled={!redigerbart}
+                  error={fieldState.error?.message}
+                />
+              )}
             />
           </Nav.Column>
         </Nav.Row>
@@ -287,13 +250,20 @@ export function VurderingUtpekt({
           </Nav.BodyLong>
           <Nav.Row>
             <Nav.Column xs="6">
-              <Skjema.Datovelger label="Fra og med" feltNavn="fom" disabled={!redigerbart} />
+              <Forms.Datovelger
+                label="Fra og med"
+                name="fom"
+                control={control}
+                readOnly={!redigerbart}
+                onChange={() => trigger("tom")}
+              />
             </Nav.Column>
             <Nav.Column xs="6">
-              <Skjema.Datovelger
+              <Forms.Datovelger
                 label="Til og med"
-                feltNavn="tom"
-                disabled={!redigerbart}
+                name="tom"
+                control={control}
+                readOnly={!redigerbart}
                 minDate={Utils.dato.norskStringTilDate(formValues.fom)}
               />
             </Nav.Column>
@@ -312,14 +282,16 @@ export function VurderingUtpekt({
       </Nav.Row>
       <Nav.Row>
         <Nav.Column xs="5">
-          <Skjema.RadioGroup
+          <Forms.RadioGroup
+            key={String(erBucAapen)}
             legend="Skal lovvalget godkjennes?"
             name="utpekingVurdering"
+            control={control}
             readOnly={!redigerbart || !erBucAapen}
           >
             <Nav.Radio value={MKV.Koder.utfallregistreringunntak.GODKJENT}>Godkjenn</Nav.Radio>
             <Nav.Radio value={MKV.Koder.utfallregistreringunntak.IKKE_GODKJENT}>Ikke godkjenn</Nav.Radio>
-          </Skjema.RadioGroup>
+          </Forms.RadioGroup>
         </Nav.Column>
       </Nav.Row>
       <Mui.StegKnapper
@@ -338,15 +310,4 @@ export function VurderingUtpekt({
   );
 }
 
-export const VurderingUtpektForm = reduxForm<FormValues, VurderingUtpektProps>({
-  onSubmit: (_values: FormValues, _dispatch: unknown, props: DecoratedFormProps<FormValues, VurderingUtpektProps>) =>
-    props.bekreftOgFortsett(),
-  form: KV.Form.VURDER_UTPEKING,
-  enableReinitialize: false,
-  destroyOnUnmount: true,
-  keepDirtyOnReinitialize: true,
-  updateUnregisteredFields: true,
-  validate: lagYupToReduxformErrorMapper(vurderingUtpektSchema),
-})(VurderingUtpekt);
-
-export default connector(VurderingUtpektForm);
+export default VurderingUtpekt;

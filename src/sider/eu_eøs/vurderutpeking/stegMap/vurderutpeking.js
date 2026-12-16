@@ -11,7 +11,7 @@ class VurderUtpeking extends Steg {
   constructor(propsLight, stegPosisjon) {
     super(propsLight, stegPosisjon);
 
-    const { lovvalgsperioder, vurderUtpekingValid, behandlingstema, saksopplysninger, vurder_utpeking_skjema } =
+    const { lovvalgsperioder, vurderUtpekingValid, behandlingstema, saksopplysninger, vurderUtpekingVerdier } =
       propsLight;
 
     const redigerbart = propsLight.generiskStegRedigerbart;
@@ -20,7 +20,7 @@ class VurderUtpeking extends Steg {
     const lovvalgsbestemmelse = hentLovvalgsbestemmelse(lovvalgsperioder) || sed.lovvalgsbestemmelse;
     const lovvalgsland = sed.lovvalgslandKode;
 
-    const { utpekingVurdering } = vurder_utpeking_skjema;
+    const { utpekingVurdering } = vurderUtpekingVerdier;
 
     const utpekingErGodkjent = this.utpekingGodkjent(utpekingVurdering);
     const utpekingErIkkeGodkjent = this.utpekingIkkeGodkjent(utpekingVurdering);

@@ -10,7 +10,7 @@ import { avklartefaktaSelectors } from "../avklartefakta";
 import { lovvalgsperioderSelectors } from "./index";
 import { behandlingerSelectors } from "../behandlinger";
 import { flytSelectors } from "../flyt";
-import { formSelectors } from "../form";
+import { vurderUtpekingSelectors } from "../vurderUtpeking";
 import { ThunkDispatch } from "redux-thunk";
 import { RootState } from "AppTypes";
 import * as Types from "./types";
@@ -200,7 +200,7 @@ const lovvalgsperiodeSkalVaereTom = (lovvalgsbestemmelse: string | undefined, re
   avklartefaktaSelectors.OmfattesIAnnetLandSelector(reduxState) ||
   flytSelectors.HarOffentligTjenesteAnnetLandSelector(reduxState) ||
   flytSelectors.HarLonnetArbeidAnnetLand(reduxState) ||
-  formSelectors.UtpekingAvvistSelector(reduxState);
+  vurderUtpekingSelectors.UtpekingAvvistSelector(reduxState);
 
 const bestemPeriode = (reduxState: RootState) => {
   const periode = Selectors.PeriodeSelector(reduxState);

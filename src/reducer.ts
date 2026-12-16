@@ -30,6 +30,7 @@ import utpekingsperioderReducer from "./ducks/utpekingsperioder";
 import videresendingReducer from "./ducks/videresending";
 import vilkarReducer from "./ducks/vilkar";
 import vedtakReducer from "./ducks/vedtak";
+import vurderUtpekingReducer from "./ducks/vurderUtpeking";
 
 import customFormReducer from "./ducks/form";
 import fakturaserierReducers from "./ducks/fakturaserier";
@@ -72,6 +73,7 @@ const rootReducer = {
   vedtak: vedtakReducer,
   videresending: videresendingReducer,
   vilkar: vilkarReducer,
+  vurderUtpeking: vurderUtpekingReducer,
   aarsavregning: aarsavregningReducers,
   helseutgiftdekkesperiode: helseutgiftdekkesperiodeReducers,
   pensjonsopptjening: pensjonsopptjeningReducer,

@@ -10,6 +10,7 @@ import MKV from "../../melosyskodeverk";
 import { doThenDispatch } from "../../services/utils";
 
 import { formSelectors } from "../form";
+import { vurderUtpekingSelectors } from "../vurderUtpeking";
 import { behandlingerSelectors } from "../behandlinger";
 import { OrganisasjonOperations } from "../organisasjoner";
 import { navigeringOperations } from "../navigering";
@@ -55,8 +56,6 @@ export function send(bid, mottatteOpplysninger) {
   );
 }
 
-const hentOvergangsregelbestemmelser = (values) => (values ? values.overgangsregelbestemmelser : []);
-
 export function oppdaterState() {
   return (dispatch, getState) => {
     const mottatteOpplysningerData = {
@@ -66,9 +65,8 @@ export function oppdaterState() {
     const mottatteOpplysningerType = Selectors.MottatteOpplysningerTypeSelector(getState());
 
     if (mottatteOpplysningerType === MKV.Koder.mottatteopplysningertyper.SED) {
-      mottatteOpplysningerData.overgangsregelbestemmelser = hentOvergangsregelbestemmelser(
-        formSelectors.VurderUtpekingFormSelector(getState()).values,
-      );
+      mottatteOpplysningerData.overgangsregelbestemmelser =
+        vurderUtpekingSelectors.OvergangsregelbestemmelserSelector(getState());
     }
 
     if (Utils._isEmpty(mottatteOpplysningerData)) return;

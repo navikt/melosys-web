@@ -78,9 +78,6 @@ describe("MottatteOpplysninger operations", () => {
           values: {},
           syncErrors: {},
         },
-        [KV.Form.VURDER_UTPEKING]: {
-          values: {},
-        },
       },
       behandlinger: {
         data: {

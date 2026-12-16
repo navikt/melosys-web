@@ -10,7 +10,7 @@ import * as Utils from "../../../../utils";
 
 import Dokumentliste from "../../../../felleskomponenter/dokumentliste";
 
-import { formSelectors } from "../../../../ducks/form";
+import { vurderUtpekingSelectors } from "../../../../ducks/vurderUtpeking";
 
 import "./vurderingGodkjennUtpekingAnnetLand.less";
 import * as Api from "../../../../services/api";
@@ -136,7 +136,7 @@ export function VurderingGodkjennUtpekingAnnetLand({
 }
 
 const mapStateToProps = (state) => ({
-  vurderUtpekingFormValues: formSelectors.VurderUtpekingFormValuesSelector(state),
+  vurderUtpekingFormValues: vurderUtpekingSelectors.VerdierSelector(state),
 });
 
 VurderingGodkjennUtpekingAnnetLand.propTypes = {
