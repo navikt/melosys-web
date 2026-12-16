@@ -74,6 +74,7 @@ type ConfigOverrides = {
   visFakturainformasjonForArtikkel13?: boolean;
   visFakturainformasjonForArtikkel12?: boolean;
   visFakturainformasjonForNorgeUtpekt?: boolean;
+  visFakturainformasjonForArtikkel16?: boolean;
 };
 
 const createConfig = (overrides: ConfigOverrides = {}) => {
@@ -141,6 +142,14 @@ describe("LinkGroupsFactory", () => {
         expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config)).includes("Fakturainformasjon")).toBe(
           visFakturainformasjonForNorgeUtpekt,
         );
+      },
+    );
+
+    it.each([UTSENDT_ARBEIDSTAKER, MKV.Koder.behandlinger.behandlingstema.UTSENDT_SELVSTENDIG])(
+      "inkluderes for %s når trygdeavgiftssteget vises etter svar på anmodning om unntak",
+      (behandlingstema) => {
+        const config = createConfig({ behandlingstema, visFakturainformasjonForArtikkel16: true });
+        expect(getAllLabels(LinkGroupsFactory.createLinkGroups(config))).toContain("Fakturainformasjon");
       },
     );
   });

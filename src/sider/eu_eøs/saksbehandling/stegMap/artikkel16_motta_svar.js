@@ -5,20 +5,18 @@ import { FANE_STATUS, STEG } from "../../../../felleskomponenter/stegvelger";
 import VurderingArtikkel16MottaSvar from "../../stegKomponenter/vurderingArtikkel16MottaSvar/vurderingArtikkel16MottaSvar";
 import vurderingArtikkel16MottaSvarSchema from "../../stegKomponenter/vurderingArtikkel16MottaSvar/vurderingArtikkel16MottaSvarSchema";
 import { lagYupToReduxformErrorMapper } from "../../../../yup";
+import { nesteStegEtterSvarArtikkel16 } from "./artikkel16Flyt";
 
 class Artikkel16MottaSvar extends Steg {
   constructor(propsLight, stegPosisjon) {
     super(propsLight, stegPosisjon);
 
-    const harAvklaring = Artikkel16MottaSvar.finnAvklaring(
-      propsLight.anmodningsperiodesvarForm,
-      propsLight.soknadsperiode,
-    );
+    const harAvklaring = Artikkel16MottaSvar.finnAvklaring(propsLight.anmodningsperiodesvar, propsLight.soknadsperiode);
 
     this.kriterier = [
       {
         exec: () => harAvklaring,
-        nesteSteg: STEG.ARTIKKEL_16_VEDTAK,
+        nesteSteg: nesteStegEtterSvarArtikkel16(propsLight),
       },
     ];
     this.id = STEG.ARTIKKEL_16_MOTTA_SVAR;
@@ -39,8 +37,9 @@ class Artikkel16MottaSvar extends Steg {
     this._status = FANE_STATUS.OK;
   }
 
+  // Bruker lagret svar (ISO-datoer), mens skjemaet validerer norske datoer
   static finnAvklaring = (anmodningsperiodesvar, soknadsperiode) => {
-    const { endretPeriode, anmodningsperiodeSvarType } = anmodningsperiodesvar;
+    const { endretPeriode, anmodningsperiodeSvarType } = anmodningsperiodesvar ?? {};
 
     if (!anmodningsperiodeSvarType) return false;
 
@@ -49,7 +48,12 @@ class Artikkel16MottaSvar extends Steg {
         anmodningsperiodeSvarType,
         soknadsperiode,
       },
-    })({ endretPeriode });
+    })({
+      endretPeriode: {
+        fom: Utils.dato.formatterDatoTilNorsk(endretPeriode?.fom),
+        tom: Utils.dato.formatterDatoTilNorsk(endretPeriode?.tom),
+      },
+    });
     if (!Utils._isEmpty(ugyldigeFelter)) return false;
 
     return true;

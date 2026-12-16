@@ -10,6 +10,7 @@ export interface AnmodningOmUnntakBestillingReqDto {
   mottakerinstitusjon: string | null;
   fritekstSed: string | null;
   erFjernarbeidTWFA?: boolean | null;
+  skalBeregneTrygdeavgift?: boolean | null;
   vedlegg: Vedlegg[];
 }
 

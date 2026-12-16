@@ -43,6 +43,7 @@ interface LinkGroupsConfig {
   visFakturainformasjonForArtikkel13?: boolean;
   visFakturainformasjonForArtikkel12?: boolean;
   visFakturainformasjonForNorgeUtpekt?: boolean;
+  visFakturainformasjonForArtikkel16?: boolean;
 }
 
 class LinkGroupsFactory {
@@ -59,6 +60,7 @@ class LinkGroupsFactory {
     visFakturainformasjonForArtikkel13,
     visFakturainformasjonForArtikkel12,
     visFakturainformasjonForNorgeUtpekt,
+    visFakturainformasjonForArtikkel16,
   }: LinkGroupsConfig): LinkGroup[] {
     if (
       skalViseIngenFlyt(
@@ -142,6 +144,7 @@ class LinkGroupsFactory {
           (behandlingstema === ARBEID_FLERE_LAND && visFakturainformasjonForArtikkel13) ||
           ([UTSENDT_ARBEIDSTAKER, UTSENDT_SELVSTENDIG].includes(behandlingstema) &&
             visFakturainformasjonForArtikkel12) ||
+          visFakturainformasjonForArtikkel16 ||
           (behandlingstema === ARBEID_KUN_NORGE && useFeatureToggle(MELOSYS_ARBEID_KUN_NORGE_FORSKUDDSFAKTURERING))
         ) {
           fraRegister.addFaktureringskomponenten();

@@ -466,7 +466,6 @@ class Stegvelger extends Component {
     const propsLight = {
       anmodningsperioder: props.anmodningsperioder,
       anmodningsperiodesvar: props.anmodningsperiodesvar,
-      anmodningsperiodesvarForm: props.artikkel16_motta_svar_skjema,
       behandlingID: props.behandlingID,
       virksomheterIPerioden: props.arbeidsgivereIPerioden,
       avklartefakta: props.avklartefakta,
@@ -480,8 +479,6 @@ class Stegvelger extends Component {
       valgteLovvalgsVilkarBestemmelse: props.valgteLovvalgsVilkarBestemmelse,
       utpekingsperioder: props.utpekingsperioder,
       omfattesIAnnetLand: props.omfattesIAnnetLand,
-      artikkel16_anmodning_skjema: props.artikkel16_anmodning_skjema,
-      artikkel16_motta_svar_skjema: props.artikkel16_motta_svar_skjema,
       vurderUtpekingVerdier: props.vurderUtpekingVerdier,
       saksnummer: props.saksnummer,
       tilgjengeligeHandlers,
@@ -550,7 +547,6 @@ class Stegvelger extends Component {
    */
   tilSteg = async (nyttStegNummer) => {
     const {
-      artikkel16_anmodning_skjema,
       soknad_skjema,
       oppdaterPerioderState,
       lagreMottatteOpplysningerHandler,
@@ -582,7 +578,7 @@ class Stegvelger extends Component {
     try {
       if (redigerbart) {
         if (sakstype !== MKV.Koder.sakstyper.FTRL) {
-          await oppdaterPerioderState({ ...soknad_skjema, ...artikkel16_anmodning_skjema });
+          await oppdaterPerioderState({ ...soknad_skjema });
 
           if (flytHarIkkeVurderingPeriode || erVurderingPeriode) {
             await lagreLovvalgsperioderHandler();
@@ -690,8 +686,6 @@ Stegvelger.propTypes = {
   oppsummering: MPT.Behandlinger.Oppsummering,
   saksopplysninger: PT.object.isRequired,
   soknad_skjema: PT.object,
-  artikkel16_anmodning_skjema: PT.object,
-  artikkel16_motta_svar_skjema: PT.object,
   vurderUtpekingVerdier: PT.object,
   oppdaterVilkaar: PT.func.isRequired,
   oppdaterAvklartefakta: PT.func.isRequired,
@@ -774,8 +768,6 @@ Stegvelger.defaultProps = {
   oppsummering: {},
   valgteVirksomheter: [],
   valgteVirksomheterIkkeNaeringsDrivende: [],
-  artikkel16_anmodning_skjema: {},
-  artikkel16_motta_svar_skjema: {},
   vurderUtpekingVerdier: {},
   soknad_skjema: {},
   saksnummer: "",
@@ -819,8 +811,6 @@ const mapStateToProps = (state) => ({
   arbeidslandMedYrkesaktivitet: avklartefaktaSelectors.ArbeidslandMedYrkesAktivitetSelector(state),
   oppsummering: behandlingerSelectors.OppsummeringSelector(state),
   soknad_skjema: formSelectors.SoknadFormSelector(state).values,
-  artikkel16_anmodning_skjema: formSelectors.Artikkel16AnmodningFormSelector(state).values,
-  artikkel16_motta_svar_skjema: formSelectors.Artikkel16MottaSvarFormSelector(state).values,
   vurderUtpekingVerdier: vurderUtpekingSelectors.VerdierSelector(state),
   saksopplysninger: behandlingerSelectors.SaksopplysningerSelector(state),
   valgteVirksomheter: avklartefaktaSelectors.AvklarteVirksomheterSelector(state),

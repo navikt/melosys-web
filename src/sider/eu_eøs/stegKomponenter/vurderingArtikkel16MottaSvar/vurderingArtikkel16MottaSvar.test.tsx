@@ -7,15 +7,11 @@ import { STATUS } from "../../../../services";
 
 import VurderingArtikkel16MottaSvar from "./vurderingArtikkel16MottaSvar";
 import * as KV from "../../../../kodeverk";
-import { reduxForm } from "redux-form";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
 
 describe("VurderingArtikkel16MottaSvar", () => {
   let props: any;
   let initialReduxState: any = null;
-  const ConnectedVurderingArtikkel16MottaSvar = reduxForm({ form: KV.Form.ARTIKKEL_16_MOTTA_SVAR })(
-    VurderingArtikkel16MottaSvar as any,
-  );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -82,7 +78,7 @@ describe("VurderingArtikkel16MottaSvar", () => {
   });
 
   it("viser ett Datoomrademedvarighet", async () => {
-    const { getByText } = renderWithProviders(<ConnectedVurderingArtikkel16MottaSvar {...props} />, {
+    const { getByText } = renderWithProviders(<VurderingArtikkel16MottaSvar {...props} />, {
       preloadedState: initialReduxState,
     });
 
@@ -92,7 +88,7 @@ describe("VurderingArtikkel16MottaSvar", () => {
   });
 
   it("viser stegknapper", async () => {
-    const { getByRole } = renderWithProviders(<ConnectedVurderingArtikkel16MottaSvar {...props} />, {
+    const { getByRole } = renderWithProviders(<VurderingArtikkel16MottaSvar {...props} />, {
       preloadedState: initialReduxState,
     });
 
@@ -105,7 +101,7 @@ describe("VurderingArtikkel16MottaSvar", () => {
   it("viser en textarea ved delvis innvilgelse", async () => {
     initialReduxState.anmodningsperiodesvar.data.anmodningsperiodeSvarType =
       MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE;
-    const { getByRole } = renderWithProviders(<ConnectedVurderingArtikkel16MottaSvar {...props} />, {
+    const { getByRole } = renderWithProviders(<VurderingArtikkel16MottaSvar {...props} />, {
       preloadedState: initialReduxState,
     });
 
@@ -120,7 +116,7 @@ describe("VurderingArtikkel16MottaSvar", () => {
       endretPeriode: { fom: null, tom: null },
       begrunnelseFritekst: null,
     };
-    const { getByRole } = renderWithProviders(<ConnectedVurderingArtikkel16MottaSvar {...props} />, {
+    const { getByRole } = renderWithProviders(<VurderingArtikkel16MottaSvar {...props} />, {
       preloadedState: initialReduxState,
     });
 
@@ -131,7 +127,7 @@ describe("VurderingArtikkel16MottaSvar", () => {
   });
 
   it("snapshot test", async () => {
-    const { container } = renderWithProviders(<ConnectedVurderingArtikkel16MottaSvar {...props} />, {
+    const { container } = renderWithProviders(<VurderingArtikkel16MottaSvar {...props} />, {
       preloadedState: initialReduxState,
     });
 

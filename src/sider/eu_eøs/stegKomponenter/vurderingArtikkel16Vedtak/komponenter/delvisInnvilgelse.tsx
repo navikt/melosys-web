@@ -34,6 +34,7 @@ interface DelvisInnvilgelseProps {
   stegErGyldig: boolean;
   erStorbrittaniaArt18_1Bestemmelse: boolean;
   erUtsendt: boolean;
+  visPeriodeForkorter?: boolean;
 }
 
 function DelvisInnvilgelse({
@@ -51,6 +52,7 @@ function DelvisInnvilgelse({
   stegErGyldig,
   erStorbrittaniaArt18_1Bestemmelse,
   erUtsendt,
+  visPeriodeForkorter = true,
 }: DelvisInnvilgelseProps) {
   const pdfDokumenter: (BrevDokumentMetadataType | SedDokumentMetadataType)[] = [];
   const saksnummer = useSelector(fagsakSelectors.SaksnummerSelector) as string;
@@ -138,21 +140,23 @@ function DelvisInnvilgelse({
         Delvis innvilgelse
       </Nav.Heading>
       <DatoOgBestemmelse fomDato={gjeldendePeriode.fom} tomDato={gjeldendePeriode.tom} />
-      <Nav.Row>
-        <Nav.Column xs="12">
-          <Forms.PeriodeForkorter
-            control={control}
-            redigerbart={redigerbart}
-            checkboxFeltnavn="forkortLovvalgsperiode"
-            checkboxLabel="Lovvalget innvilges for en kortere periode"
-            fomFeltnavn="fomDato"
-            tomFeltnavn="tomDato"
-            minDate={Utils.dato.norskStringTilDate(formValues.fomDato)}
-            maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
-            onCheckedChange={(checked) => !checked && onPeriodeForkorterUncheck()}
-          />
-        </Nav.Column>
-      </Nav.Row>
+      {visPeriodeForkorter && (
+        <Nav.Row>
+          <Nav.Column xs="12">
+            <Forms.PeriodeForkorter
+              control={control}
+              redigerbart={redigerbart}
+              checkboxFeltnavn="forkortLovvalgsperiode"
+              checkboxLabel="Lovvalget innvilges for en kortere periode"
+              fomFeltnavn="fomDato"
+              tomFeltnavn="tomDato"
+              minDate={Utils.dato.norskStringTilDate(formValues.fomDato)}
+              maxDate={Utils.dato.norskStringTilDate(formValues.tomDato)}
+              onCheckedChange={(checked) => !checked && onPeriodeForkorterUncheck()}
+            />
+          </Nav.Column>
+        </Nav.Row>
+      )}
       <Nav.Row>
         <Nav.Column xs="7">
           <VedtakBegrunnelser anmodningsperiodeSvarType={MKV.Koder.anmodningsperiodesvartyper.DELVIS_INNVILGELSE} />
