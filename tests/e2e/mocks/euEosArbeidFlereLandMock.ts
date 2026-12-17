@@ -36,7 +36,9 @@ export interface EuEosArbeidFlereLandMock {
   /** Body for hvert kall til POST /api/avklartefakta/{id} */
   avklartefaktaLagringer: Avklartefakta[][];
   /** Søknadsland i siste lagring av mottatte opplysninger */
-  lagretSoeknadsland: () => Soeknadsland;
+  lagretSoeknadsland: () => Soeknadsland | undefined;
+  soeknadslandLagringer: Soeknadsland[];
+  periodeLagringer: { fom: string; tom: string }[];
   antallOppfriskninger: () => number;
   /** Body for hvert kall til POST /api/fagsaker/{saksnummer}/henlegg-videresend */
   videresendKall: VideresendRequest[];
@@ -49,16 +51,29 @@ export interface EuEosArbeidFlereLandMock {
  */
 export async function mockEuEosArbeidFlereLand(
   page: Page,
-  { mottakerinstitusjoner }: { mottakerinstitusjoner?: Mottakerinstitusjon[] } = {},
+  {
+    mottakerinstitusjoner,
+    landkoder,
+    innsyn = false,
+  }: { mottakerinstitusjoner?: Mottakerinstitusjon[]; landkoder?: string[]; innsyn?: boolean } = {},
 ): Promise<EuEosArbeidFlereLandMock> {
   const { saksnummer, behandlingID, graphql } = fixture;
   const getResponser: Record<string, unknown> = structuredClone(fixture.get);
   const mottatteOpplysningerPath = `/api/mottatteopplysninger/${behandlingID}`;
   const mottatteOpplysninger = getResponser[mottatteOpplysningerPath] as {
-    data: MottatteOpplysningerRequest["data"];
+    data: MottatteOpplysningerRequest["data"] & { periode: { fom: string; tom: string } };
   };
+  if (landkoder) {
+    mottatteOpplysninger.data.soeknadsland = { landkoder, flereLandUkjentHvilke: false };
+  }
+  if (innsyn) {
+    const behandling = getResponser[`/api/behandlinger/${behandlingID}`] as { redigerbart: boolean };
+    behandling.redigerbart = false;
+  }
   const ikkeMockedeKall: string[] = [];
   let antallOppfriskninger = 0;
+  const soeknadslandLagringer: Soeknadsland[] = [];
+  const periodeLagringer: EuEosArbeidFlereLandMock["periodeLagringer"] = [];
   const avklartefaktaLagringer: Avklartefakta[][] = [];
   const videresendKall: VideresendRequest[] = [];
   // Etter videresending navigeres det til forsiden, som ikke er mocket
@@ -84,7 +99,9 @@ export async function mockEuEosArbeidFlereLand(
       }
 
       if (method === "POST" && pathname === mottatteOpplysningerPath) {
-        mottatteOpplysninger.data = (request.postDataJSON() as MottatteOpplysningerRequest).data;
+        mottatteOpplysninger.data = (request.postDataJSON() as typeof mottatteOpplysninger).data;
+        soeknadslandLagringer.push(mottatteOpplysninger.data.soeknadsland);
+        periodeLagringer.push(mottatteOpplysninger.data.periode);
         return svarJson(route, mottatteOpplysninger);
       }
 
@@ -118,7 +135,9 @@ export async function mockEuEosArbeidFlereLand(
   return {
     url: `/melosys/EU_EOS/saksbehandling/${saksnummer}?behandlingID=${behandlingID}`,
     avklartefaktaLagringer,
-    lagretSoeknadsland: () => mottatteOpplysninger.data.soeknadsland,
+    lagretSoeknadsland: () => soeknadslandLagringer.at(-1),
+    soeknadslandLagringer,
+    periodeLagringer,
     antallOppfriskninger: () => antallOppfriskninger,
     videresendKall,
     ikkeMockedeKall,

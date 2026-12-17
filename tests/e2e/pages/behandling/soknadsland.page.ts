@@ -5,7 +5,7 @@ const PERIODE_OG_LAND = "Periode og land";
 const FLERE_LAND_UKJENT_HVILKE = "Flere land. Ikke kjent hvilke.";
 
 /**
- * Page Object for land i menypunktet «Periode og land» i menypanelet på en EU/EØS-behandling
+ * Page Object for menypunktet «Periode og land» på en EU/EØS-behandling.
  */
 export class SoknadslandPage {
   constructor(readonly page: Page) {}
@@ -16,6 +16,14 @@ export class SoknadslandPage {
 
   private get land(): Locator {
     return this.panel.locator(".soknadslandvelger");
+  }
+
+  private get periode(): Locator {
+    return this.panel.locator(".soknadsperiode");
+  }
+
+  private get lagrePeriodeKnapp(): Locator {
+    return this.periode.getByRole("button", { name: "Lagre", exact: true });
   }
 
   private get landvelger(): Locator {
@@ -31,9 +39,57 @@ export class SoknadslandPage {
   }
 
   async goto(url: string): Promise<void> {
+    await this.page.clock.install();
     await this.page.goto(url);
     await this.page.getByRole("button", { name: PERIODE_OG_LAND, exact: true }).click();
     await expect(this.land).toBeVisible();
+  }
+
+  async stoppKlokken(): Promise<void> {
+    await this.page.clock.pauseAt(new Date(Date.now() + 60_000));
+  }
+
+  async spolFrem(millisekunder: number): Promise<void> {
+    await this.page.clock.runFor(millisekunder);
+  }
+
+  async verifiserPeriode(tekst: string): Promise<void> {
+    await expect(this.periode.getByText(tekst, { exact: true }), "Søknadsperioden vises").toBeVisible();
+  }
+
+  async redigerPeriode(): Promise<void> {
+    await this.periode.getByRole("button", { name: "Rediger", exact: true }).click();
+  }
+
+  private get sluttdato(): Locator {
+    return this.periode.getByRole("textbox", { name: "Til og med", exact: true });
+  }
+
+  async verifiserSluttdato(dato: string): Promise<void> {
+    await expect(this.sluttdato, "Sluttdato ved ny redigering").toHaveValue(dato);
+  }
+
+  async endreSluttdato(dato: string): Promise<void> {
+    await this.sluttdato.fill(dato);
+    await this.sluttdato.press("Tab");
+  }
+
+  async verifiserUgyldigPeriode(feil: string): Promise<void> {
+    await expect(this.periode.getByText(feil, { exact: true }), "Mangler feil for søknadsperioden").toBeVisible();
+    await expect(this.lagrePeriodeKnapp, "Ugyldig periode skal ikke kunne lagres").toBeDisabled();
+  }
+
+  async lagrePeriode(): Promise<void> {
+    await this.lagrePeriodeKnapp.click();
+  }
+
+  async avbrytPeriode(): Promise<void> {
+    await this.periode.getByRole("button", { name: "Avbryt", exact: true }).click();
+  }
+
+  async verifiserSkrivebeskyttet(): Promise<void> {
+    const rediger = this.panel.getByRole("button", { name: "Rediger", exact: true });
+    await expect(rediger, "Panelet skal ikke kunne redigeres").toHaveCount(0);
   }
 
   async verifiserLagredeLand(tekst: string): Promise<void> {
@@ -55,6 +111,12 @@ export class SoknadslandPage {
 
   async fjern(land: string): Promise<void> {
     await this.valgteLand.fjern(land);
+  }
+
+  async verifiserPanelfeil(panel: string, feil: string): Promise<void> {
+    const varsel = this.page.locator(".mottatteopplysninger_feilmeldinger");
+    await expect(varsel, "Mangler varsel om ugyldige felt i menypanelet").toBeVisible();
+    await expect(varsel.getByRole("listitem"), "Feil menypunkt eller valideringsmelding").toHaveText([panel, feil]);
   }
 
   async fjernSisteMedBackspace(): Promise<void> {
