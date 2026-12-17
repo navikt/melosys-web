@@ -818,7 +818,7 @@ const mapStateToProps = (state) => ({
   valgteVirksomheterIkkeNaeringsDrivende:
     avklartefaktaSelectors.AvklarteVirksomheterIkkeNaeringsdrivendeSelector(state),
   redigerbart: redigerbartSelectors.RedigerbartSelector(state),
-  mottatteOpplysningerFeilmeldinger: formSelectors.SoknadsbildeErrorsSelector(state),
+  mottatteOpplysningerFeilmeldinger: formSelectors.SoknadErrorsSelector(state),
   arbeidsgiverOgArbeidstakerHarUlikPeriode:
     mottatteOpplysningerSelectors.ArbeidsgiverOgArbeidstakerHarUlikPeriodeSelector(state),
   generiskStegRedigerbart: redigerbartSelectors.GeneriskStegRedigerbartSelector(state),

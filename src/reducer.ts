@@ -1,4 +1,4 @@
-import { reducer as formReducer } from "redux-form";
+import { actionTypes, destroy, reducer as formReducer } from "redux-form";
 import { combineReducers, type AnyAction } from "redux";
 import { SOKNAD } from "./kodeverk/form";
 import { BehandlingIDSelector } from "./ducks/behandlinger/selectors";
@@ -88,26 +88,24 @@ export default rootReducer;
 
 const reduser = combineReducers(rootReducer);
 
-type Soknadsskjema = {
-  initial?: object;
-  values?: object;
-  syncErrors?: object;
-};
-
 export function reduserMedSoknadsbilde(state: Parameters<typeof reduser>[0], action: AnyAction) {
   const neste = reduser(state, action);
-  const behandlingID = BehandlingIDSelector(neste);
-  const skjema = neste.form[SOKNAD] as Soknadsskjema | undefined;
-  const forrigeSkjema = state?.form?.[SOKNAD] as Soknadsskjema | undefined;
   const gjeldende = neste.soknadsbilde;
+  const behandlingID = BehandlingIDSelector(neste);
 
-  // Speil redux-form i samme dispatch: noen paneler endrer felt og lagrer uten en ny render imellom.
-  const initialisert = skjema?.initial && skjema.initial !== forrigeSkjema?.initial;
-  const sammeBehandling = gjeldende?.behandlingID === behandlingID;
-  const verdier = behandlingID > 0 && (initialisert || sammeBehandling) ? skjema?.values : undefined;
-  const feltfeil = skjema?.syncErrors;
+  // keepDirtyOnReinitialize skal bare bevare redigeringer i samme behandling.
+  if (gjeldende && gjeldende.behandlingID !== behandlingID) {
+    return { ...neste, form: formReducer(neste.form, destroy(SOKNAD)), soknadsbilde: null };
+  }
 
-  if (verdier && sammeBehandling && gjeldende.verdier === verdier && gjeldende.feltfeil === feltfeil) return neste;
-  if (!verdier && !gjeldende) return neste;
+  const initialiserer = action.type === actionTypes.INITIALIZE && action.meta.form === SOKNAD;
+  if (!gjeldende && (!initialiserer || behandlingID <= 0)) return neste;
+
+  // Lagring kan skje i neste dispatch, før React rendrer på nytt.
+  const skjema = neste.form[SOKNAD];
+  if (!skjema) return { ...neste, soknadsbilde: null };
+  const verdier = skjema.values;
+  const feltfeil = "syncErrors" in skjema ? skjema.syncErrors : undefined;
+  if (gjeldende && gjeldende.verdier === verdier && gjeldende.feltfeil === feltfeil) return neste;
   return { ...neste, soknadsbilde: soknadsbildeReducer(gjeldende, soknadsbilde(behandlingID, verdier, feltfeil)) };
 }

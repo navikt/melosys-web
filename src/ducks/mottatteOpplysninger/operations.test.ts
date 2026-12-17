@@ -1,11 +1,12 @@
 import { describe, expect, beforeEach, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { configureStore } from "@reduxjs/toolkit";
-import { change, destroy, initialize } from "redux-form";
+import { change, destroy, initialize, registerField } from "redux-form";
 import { createTestStore } from "../test-utils/createTestStore";
 import { reduserMedSoknadsbilde } from "../../reducer";
-import { soknadErKlar } from "../menypanel/soknadsbilde";
+import { soknadErKlar, soknadsverdier } from "../menypanel/soknadsbilde";
 import { OK as BEHANDLING_OK } from "../behandlinger/types";
+import { oppdaterVerdier } from "../vurderUtpeking/actions";
 
 import MKV from "../../melosyskodeverk";
 
@@ -131,6 +132,27 @@ describe("MottatteOpplysninger operations", () => {
 
   describe("lagre", () => {
     const typer = MKV.Koder.mottatteopplysningertyper;
+    it.each([typer.SED, typer.SØKNAD_A1_YRKESAKTIVE_EØS])(
+      "sender ikke %s fra forrige behandling mens neste søknad lastes",
+      async (type) => {
+        initialState.mottatteOpplysninger.data.type = type;
+        const store = opprettStoreMedSoknadsbilde();
+        store.dispatch(initialize(KV.Form.SOKNAD, { soknadsland: { landkoder: [NO] } }));
+        store.dispatch({ type: BEHANDLING_OK, data: { behandlingID: 5 } });
+        const kall: string[] = [];
+        mswServer.use(
+          http.post("/api/mottatteopplysninger/:id", ({ request }) => {
+            kall.push(request.url);
+            return HttpResponse.json({});
+          }),
+        );
+
+        await store.dispatch(operations.lagre());
+
+        expect(kall).toEqual([]);
+      },
+    );
+
     const eøsFelter = [
       "loennOgGodtgjoerelse",
       "arbeidsgiversBekreftelse",
@@ -148,6 +170,7 @@ describe("MottatteOpplysninger operations", () => {
     ] as const)("sender nylig endrede søknadsverdier og riktige felter for %s", async (type, typefelter) => {
       initialState.mottatteOpplysninger.data.type = type;
       const store = opprettStoreMedSoknadsbilde();
+      if (type === typer.SED) store.dispatch(oppdaterVerdier({ overgangsregelbestemmelser: ["ART_87_8"] }));
       store.dispatch(
         initialize(KV.Form.SOKNAD, {
           soknadsland: { landkoder: [NO], flereLandUkjentHvilke: false },
@@ -184,6 +207,7 @@ describe("MottatteOpplysninger operations", () => {
       await store.dispatch(operations.lagre());
 
       expect(payload?.data.soeknadsland).toEqual({ landkoder: [DK], flereLandUkjentHvilke: false });
+      if (type === typer.SED) expect(payload?.data.overgangsregelbestemmelser).toEqual(["ART_87_8"]);
       expect(Object.keys(payload?.data ?? {}).sort()).toEqual(
         [
           "juridiskArbeidsgiverNorge",
@@ -203,6 +227,21 @@ describe("MottatteOpplysninger operations", () => {
       expect(store.getState().mottatteOpplysninger.status).toBe("OK");
     });
 
+    it("lagrer registrering uten søknadsskjema", async () => {
+      initialState.mottatteOpplysninger.data.type = typer.ANMODNING_ELLER_ATTEST;
+      initialState.mottatteOpplysninger.data.data.avsenderland = DK;
+      const store = opprettStoreMedSoknadsbilde();
+      let payload: unknown;
+      mswServer.use(
+        http.post("/api/mottatteopplysninger/4", async ({ request }) => {
+          payload = await request.json();
+          return HttpResponse.json({});
+        }),
+      );
+      await store.dispatch(operations.lagreFraState());
+      expect(payload).toMatchObject({ data: { avsenderland: DK } });
+    });
+
     it("lager FEILET ved feil i api-kall", async () => {
       mswServer.use(
         http.post("/api/mottatteopplysninger/:behandlingId", () =>
@@ -212,7 +251,7 @@ describe("MottatteOpplysninger operations", () => {
 
       const store = createTestStore(initialState);
 
-      await store.dispatch(operations.lagre() as any);
+      await store.dispatch(operations.lagreFraState() as any);
 
       const finalState = store.getState();
       expect(finalState.mottatteOpplysninger.data).toBeDefined();
@@ -277,6 +316,20 @@ describe("MottatteOpplysninger operations", () => {
   });
 
   describe("oppdaterState", () => {
+    it("beholder redigerte felt ved oppfrisking, men ikke når behandlingen byttes", () => {
+      const store = opprettStoreMedSoknadsbilde();
+      const initialiser = (land: string) => store.dispatch(initialize(KV.Form.SOKNAD, { avsenderland: land }, true));
+      initialiser(NO);
+      store.dispatch(registerField(KV.Form.SOKNAD, "avsenderland", "Field"));
+      store.dispatch(change(KV.Form.SOKNAD, "avsenderland", DK));
+      initialiser("FI");
+      expect(soknadsverdier(store.getState()).avsenderland).toBe(DK);
+
+      store.dispatch({ type: BEHANDLING_OK, data: { behandlingID: 5 } });
+      initialiser(NO);
+      expect(soknadsverdier(store.getState()).avsenderland).toBe(NO);
+    });
+
     it("venter på ny initialisering etter behandlingsbytte og nullstiller ved avmontering", () => {
       const store = opprettStoreMedSoknadsbilde();
       expect(soknadErKlar(store.getState())).toBe(false);

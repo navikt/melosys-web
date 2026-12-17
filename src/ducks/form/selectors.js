@@ -61,45 +61,30 @@ export const SoknadOppgittAdresseHarVerdierSelector = createSelector(
   harAdresseverdier,
 );
 
-const lagFeilselector = (velgFeltfeil, velgVerdier) =>
-  createSelector(
-    velgFeltfeil,
-    (state) => velgVerdier(state) ?? tomtObjekt,
-    (state) => flytSelectors.HarUnntaksregistreringFlytSelector(state),
-    (state) => behandlingerSelectors.BehandlingstemaKodeSelector(state),
-    (state) => MottatteOpplysningerTypeSelector(state),
-    (state) => fagsakSelectors.SakstypeKodeSelector(state),
-    (
-      soknadformSyncErrors,
-      soknadformValues,
-      harUnntaksregistreringFlyt,
-      behandlingstema,
-      mottatteOpplysningerType,
-      sakstype,
-    ) => {
-      const settings = {
-        context: {
-          skalOppgittAdresseValideres: harAdresseverdier(oppgittAdresse(soknadformValues)),
-          harUnntaksregistreringFlyt,
-          behandlingstema,
-          mottatteOpplysningerType,
-          sakstype,
-        },
-      };
-      /* syncErrors forsvinner fra redux-form state når et felt ikke blir rendret lenger(dette skjer når man er ferdig
-    med å editere et EditerbartElement). Dette forårsaket at valideringer av menypunkter ikke dukket opp.
-    Validerer derfor formValues her og merger med syncErrors. */
-      const soknadformErrors = lagYupToReduxformErrorMapper(soknadSchema, settings)(soknadformValues);
+export const SoknadErrorsSelector = createSelector(
+  (state) => soknadensFeltfeil(state),
+  (state) => soknadsverdier(state),
+  (state) => flytSelectors.HarUnntaksregistreringFlytSelector(state),
+  (state) => behandlingerSelectors.BehandlingstemaKodeSelector(state),
+  (state) => MottatteOpplysningerTypeSelector(state),
+  (state) => fagsakSelectors.SakstypeKodeSelector(state),
+  (feltfeil, verdier, harUnntaksregistreringFlyt, behandlingstema, mottatteOpplysningerType, sakstype) => {
+    if (!verdier) return tomtObjekt;
 
-      return Utils._merge(soknadformErrors, soknadformSyncErrors);
-    },
-  );
-
-export const SoknadErrorsSelector = lagFeilselector(
-  (state) => SoknadFormSelector(state).syncErrors ?? tomtObjekt,
-  SoknadFormValuesSelector,
+    const settings = {
+      context: {
+        skalOppgittAdresseValideres: harAdresseverdier(oppgittAdresse(verdier)),
+        harUnntaksregistreringFlyt,
+        behandlingstema,
+        mottatteOpplysningerType,
+        sakstype,
+      },
+    };
+    // Redux-form fjerner feltfeil når redigeringen lukkes. Valider hele søknaden også da.
+    const skjemafeil = lagYupToReduxformErrorMapper(soknadSchema, settings)(verdier);
+    return Utils._merge(skjemafeil, feltfeil);
+  },
 );
-export const SoknadsbildeErrorsSelector = lagFeilselector(soknadensFeltfeil, soknadsverdier);
 
 const finnPanelFeil = (errors) => {
   const panelerOgFeil = Utils.finnVerdierMedKey(errors, "panel", true);
@@ -120,4 +105,4 @@ const finnPanelFeil = (errors) => {
   return panelFeil;
 };
 
-export const PanelFeilSelector = createSelector(SoknadsbildeErrorsSelector, finnPanelFeil);
+export const PanelFeilSelector = createSelector(SoknadErrorsSelector, finnPanelFeil);
