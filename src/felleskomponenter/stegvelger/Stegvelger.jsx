@@ -22,6 +22,7 @@ import { lovvalgsperioderOperations, lovvalgsperioderSelectors } from "../../duc
 import { vilkarOperations, vilkarSelectors } from "../../ducks/vilkar";
 import { redigerbartSelectors } from "../../ducks/redigerbart";
 import { formSelectors } from "../../ducks/form";
+import { maritimtArbeid, soknadsverdier } from "../../ducks/menypanel/soknadsbilde";
 import { vurderUtpekingSelectors } from "../../ducks/vurderUtpeking";
 import { mottatteOpplysningerOperations, mottatteOpplysningerSelectors } from "../../ducks/mottatteOpplysninger";
 import { utpekOperations } from "../../ducks/utpek";
@@ -810,14 +811,14 @@ const mapStateToProps = (state) => ({
   arbeidsland: avklartefaktaSelectors.ArbeidslandKTSelector(state),
   arbeidslandMedYrkesaktivitet: avklartefaktaSelectors.ArbeidslandMedYrkesAktivitetSelector(state),
   oppsummering: behandlingerSelectors.OppsummeringSelector(state),
-  soknad_skjema: formSelectors.SoknadFormSelector(state).values,
+  soknad_skjema: soknadsverdier(state),
   vurderUtpekingVerdier: vurderUtpekingSelectors.VerdierSelector(state),
   saksopplysninger: behandlingerSelectors.SaksopplysningerSelector(state),
   valgteVirksomheter: avklartefaktaSelectors.AvklarteVirksomheterSelector(state),
   valgteVirksomheterIkkeNaeringsDrivende:
     avklartefaktaSelectors.AvklarteVirksomheterIkkeNaeringsdrivendeSelector(state),
   redigerbart: redigerbartSelectors.RedigerbartSelector(state),
-  mottatteOpplysningerFeilmeldinger: formSelectors.SoknadErrorsSelector(state),
+  mottatteOpplysningerFeilmeldinger: formSelectors.SoknadsbildeErrorsSelector(state),
   arbeidsgiverOgArbeidstakerHarUlikPeriode:
     mottatteOpplysningerSelectors.ArbeidsgiverOgArbeidstakerHarUlikPeriodeSelector(state),
   generiskStegRedigerbart: redigerbartSelectors.GeneriskStegRedigerbartSelector(state),
@@ -829,7 +830,7 @@ const mapStateToProps = (state) => ({
   lovvalgsbestemmelse: lovvalgsperioderSelectors.LovvalgBestemmelseSelector(state),
   tilleggsbestemmelse: lovvalgsperioderSelectors.TilleggBestemmelseSelector(state),
   valgteLovvalgsVilkarBestemmelse: lovvalgsperioderSelectors.ValgteLovvalgsVilkarBestemmelseSelector(state),
-  maritimtarbeid: formSelectors.MaritimtArbeidSelector(state),
+  maritimtarbeid: maritimtArbeid(state),
   hjemmebaser: mottatteOpplysningerSelectors.HjemmebaserSelector(state),
   erArbeidEttLand: behandlingerSelectors.ErArbeidEttLand(state),
   medfolgendeBarn: mottatteOpplysningerSelectors.MedfolgendeBarnSelector(state),

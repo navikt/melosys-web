@@ -1,11 +1,17 @@
 import { describe, expect, beforeEach, it } from "vitest";
 import { http, HttpResponse } from "msw";
+import { configureStore } from "@reduxjs/toolkit";
+import { change, destroy, initialize } from "redux-form";
 import { createTestStore } from "../test-utils/createTestStore";
+import { reduserMedSoknadsbilde } from "../../reducer";
+import { soknadErKlar } from "../menypanel/soknadsbilde";
+import { OK as BEHANDLING_OK } from "../behandlinger/types";
 
 import MKV from "../../melosyskodeverk";
 
 import * as KV from "../../kodeverk";
 import * as operations from "./operations";
+import { OK as OPPLYSNINGER_OK } from "./types";
 
 // Global MSW server from setupTests.js
 declare const mswServer: ReturnType<typeof import("msw/node").setupServer>;
@@ -13,12 +19,6 @@ declare const mswServer: ReturnType<typeof import("msw/node").setupServer>;
 const { NO, DK } = MKV.Koder.landkoder;
 
 interface TestState {
-  form: {
-    [key: string]: {
-      values: any;
-      syncErrors?: any;
-    };
-  };
   behandlinger: {
     data: {
       behandlingID: number;
@@ -71,14 +71,15 @@ interface TestState {
 describe("MottatteOpplysninger operations", () => {
   let initialState: TestState;
 
+  const opprettStoreMedSoknadsbilde = () => {
+    const store = configureStore({ reducer: reduserMedSoknadsbilde });
+    store.dispatch({ type: BEHANDLING_OK, data: initialState.behandlinger.data });
+    store.dispatch({ type: OPPLYSNINGER_OK, data: initialState.mottatteOpplysninger.data });
+    return store;
+  };
+
   beforeEach(() => {
     initialState = {
-      form: {
-        [KV.Form.SOKNAD]: {
-          values: {},
-          syncErrors: {},
-        },
-      },
       behandlinger: {
         data: {
           behandlingID: 4,
@@ -129,75 +130,77 @@ describe("MottatteOpplysninger operations", () => {
   });
 
   describe("lagre", () => {
-    it("lagrer soeknad eøs felt for mottatteopplysninger SØKNAD_A1_UTSENDTE_ARBEIDSTAKERE_EØS", async () => {
-      initialState.mottatteOpplysninger.data.type =
-        MKV.Koder.mottatteopplysningertyper.SØKNAD_A1_UTSENDTE_ARBEIDSTAKERE_EØS;
+    const typer = MKV.Koder.mottatteopplysningertyper;
+    const eøsFelter = [
+      "loennOgGodtgjoerelse",
+      "arbeidsgiversBekreftelse",
+      "arbeidssituasjonOgOevrig",
+      "utenlandsoppdraget",
+    ];
 
+    it.each([
+      [typer.SØKNAD_A1_UTSENDTE_ARBEIDSTAKERE_EØS, eøsFelter],
+      [typer.SØKNAD_A1_YRKESAKTIVE_EØS, eøsFelter],
+      [typer.SØKNAD_YRKESAKTIVE_NORGE_ELLER_UTENFOR_EØS, ["trygdedekning", "representantIUtlandet"]],
+      [typer.SØKNAD_IKKE_YRKESAKTIV, ["ikkeYrkesaktivSituasjontype"]],
+      [typer.ANMODNING_ELLER_ATTEST, ["avsenderland", "lovvalgsland"]],
+      [typer.SED, ["overgangsregelbestemmelser", "ytterligereInformasjon"]],
+    ] as const)("sender nylig endrede søknadsverdier og riktige felter for %s", async (type, typefelter) => {
+      initialState.mottatteOpplysninger.data.type = type;
+      const store = opprettStoreMedSoknadsbilde();
+      store.dispatch(
+        initialize(KV.Form.SOKNAD, {
+          soknadsland: { landkoder: [NO], flereLandUkjentHvilke: false },
+          arbeidsforholdUtland: [],
+          selvstendigNaeringsvirksomhetUtland: [],
+          arbeidsstedOffshore: [],
+          arbeidsstedSkip: [],
+          arbeidPaaLand: { fysiskeArbeidssteder: [] },
+          juridiskArbeidsgiverNorge: { ekstraArbeidsgivere: [] },
+          arbeidsstedFly: [],
+          selvstendigForetak: [],
+          loennOgGodtgjoerelse: {},
+          arbeidssituasjonOgOevrig: {},
+          utenlandsoppdraget: { samletUtsendingsperiode: {} },
+          medfolgendeBarn: [],
+          medfolgendeEktefelleSamboer: [],
+          trygdedekning: null,
+          ikkeYrkesaktivSituasjontype: null,
+          foedestedOgLand: null,
+          avsenderland: DK,
+          lovvalgsland: NO,
+        }),
+      );
+
+      let payload: { data: Record<string, unknown> } | undefined;
       mswServer.use(
-        http.post("/api/mottatteopplysninger/:behandlingId", () => {
+        http.post("/api/mottatteopplysninger/4", async ({ request }) => {
+          payload = (await request.json()) as typeof payload;
           return HttpResponse.json({});
         }),
       );
 
-      const store = createTestStore(initialState);
-      await store.dispatch(operations.lagre() as any);
+      store.dispatch(change(KV.Form.SOKNAD, "soknadsland.landkoder", [DK]));
+      await store.dispatch(operations.lagre());
 
-      const finalState = store.getState();
-      expect(finalState.mottatteOpplysninger.data).toEqual({});
-      expect(finalState.mottatteOpplysninger.status).toBe("OK");
-    });
-
-    it("lagrer soeknad eøs felt for mottatteopplysninger SØKNAD_A1_YRKESAKTIVE_EØS", async () => {
-      initialState.mottatteOpplysninger.data.type = MKV.Koder.mottatteopplysningertyper.SØKNAD_A1_YRKESAKTIVE_EØS;
-
-      mswServer.use(http.post("/api/mottatteopplysninger/:behandlingId", () => HttpResponse.json({})));
-
-      const store = createTestStore(initialState);
-      await store.dispatch(operations.lagre() as any);
-
-      const finalState = store.getState();
-      expect(finalState.mottatteOpplysninger.data).toEqual({});
-      expect(finalState.mottatteOpplysninger.status).toBe("OK");
-    });
-
-    it("lagrer SøknadYrkesaktiveNorgeEllerUtenforEØS ved mottatteopplysnignertype SØKNAD_YRKESAKTIVE_NORGE_ELLER_UTENFOR_EØS", async () => {
-      initialState.mottatteOpplysninger.data.type =
-        MKV.Koder.mottatteopplysningertyper.SØKNAD_YRKESAKTIVE_NORGE_ELLER_UTENFOR_EØS;
-
-      mswServer.use(http.post("/api/mottatteopplysninger/:behandlingId", () => HttpResponse.json({})));
-
-      const store = createTestStore(initialState);
-      await store.dispatch(operations.lagre() as any);
-
-      const finalState = store.getState();
-      expect(finalState.mottatteOpplysninger.data).toEqual({});
-      expect(finalState.mottatteOpplysninger.status).toBe("OK");
-    });
-
-    it("lagrer SøknadIkkeYrkesaktive ved mottatteopplysnignertype SØKNAD_IKKE_YRKESAKTIV", async () => {
-      initialState.mottatteOpplysninger.data.type = MKV.Koder.mottatteopplysningertyper.SØKNAD_IKKE_YRKESAKTIV;
-
-      mswServer.use(http.post("/api/mottatteopplysninger/:behandlingId", () => HttpResponse.json({})));
-
-      const store = createTestStore(initialState);
-      await store.dispatch(operations.lagre() as any);
-
-      const finalState = store.getState();
-      expect(finalState.mottatteOpplysninger.data).toEqual({});
-      expect(finalState.mottatteOpplysninger.status).toBe("OK");
-    });
-
-    it("lagrer AnmodningEllerAttest ved mottatteopplysnignertype ANMODNING_ELLER_ATTEST", async () => {
-      initialState.mottatteOpplysninger.data.type = MKV.Koder.mottatteopplysningertyper.ANMODNING_ELLER_ATTEST;
-
-      mswServer.use(http.post("/api/mottatteopplysninger/:behandlingId", () => HttpResponse.json({})));
-
-      const store = createTestStore(initialState);
-      await store.dispatch(operations.lagre() as any);
-
-      const finalState = store.getState();
-      expect(finalState.mottatteOpplysninger.data).toEqual({});
-      expect(finalState.mottatteOpplysninger.status).toBe("OK");
+      expect(payload?.data.soeknadsland).toEqual({ landkoder: [DK], flereLandUkjentHvilke: false });
+      expect(Object.keys(payload?.data ?? {}).sort()).toEqual(
+        [
+          "juridiskArbeidsgiverNorge",
+          "personOpplysninger",
+          "foretakUtland",
+          "oppholdUtland",
+          "bosted",
+          "selvstendigArbeid",
+          "soeknadsland",
+          "periode",
+          "arbeidPaaLand",
+          "maritimtArbeid",
+          "luftfartBaser",
+          ...typefelter,
+        ].sort(),
+      );
+      expect(store.getState().mottatteOpplysninger.status).toBe("OK");
     });
 
     it("lager FEILET ved feil i api-kall", async () => {
@@ -274,13 +277,19 @@ describe("MottatteOpplysninger operations", () => {
   });
 
   describe("oppdaterState", () => {
-    it("oppdaterer state fra form values", () => {
-      const store = createTestStore(initialState);
+    it("venter på ny initialisering etter behandlingsbytte og nullstiller ved avmontering", () => {
+      const store = opprettStoreMedSoknadsbilde();
+      expect(soknadErKlar(store.getState())).toBe(false);
+      store.dispatch(initialize(KV.Form.SOKNAD, { soknadsland: { landkoder: [NO] } }));
+      expect(soknadErKlar(store.getState())).toBe(true);
 
-      store.dispatch(operations.oppdaterState() as any);
-
-      const finalState = store.getState();
-      expect(finalState.mottatteOpplysninger.data).toBeDefined();
+      store.dispatch({ type: BEHANDLING_OK, data: { behandlingID: 5 } });
+      store.dispatch(change(KV.Form.SOKNAD, "soknadsland.landkoder", [DK]));
+      expect(soknadErKlar(store.getState())).toBe(false);
+      store.dispatch(initialize(KV.Form.SOKNAD, { soknadsland: { landkoder: [DK] } }));
+      expect(soknadErKlar(store.getState())).toBe(true);
+      store.dispatch(destroy(KV.Form.SOKNAD));
+      expect(soknadErKlar(store.getState())).toBe(false);
     });
   });
 

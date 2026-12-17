@@ -39,8 +39,16 @@ export class SoknadslandPage {
   }
 
   async goto(url: string): Promise<void> {
-    await this.page.clock.install();
+    await this.installerKlokke();
     await this.page.goto(url);
+    await this.åpnePanel();
+  }
+
+  async installerKlokke(): Promise<void> {
+    await this.page.clock.install();
+  }
+
+  async åpnePanel(): Promise<void> {
     await this.page.getByRole("button", { name: PERIODE_OG_LAND, exact: true }).click();
     await expect(this.land).toBeVisible();
   }

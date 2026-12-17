@@ -9,7 +9,7 @@ import MKV from "../../melosyskodeverk";
 
 import { doThenDispatch } from "../../services/utils";
 
-import { formSelectors } from "../form";
+import { soknadsverdier } from "../menypanel/soknadsbilde";
 import { vurderUtpekingSelectors } from "../vurderUtpeking";
 import { behandlingerSelectors } from "../behandlinger";
 import { OrganisasjonOperations } from "../organisasjoner";
@@ -59,7 +59,7 @@ export function send(bid, mottatteOpplysninger) {
 export function oppdaterState() {
   return (dispatch, getState) => {
     const mottatteOpplysningerData = {
-      ...formSelectors.SoknadFormSelector(getState()).values,
+      ...soknadsverdier(getState()),
     };
 
     const mottatteOpplysningerType = Selectors.MottatteOpplysningerTypeSelector(getState());

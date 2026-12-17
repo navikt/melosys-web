@@ -99,6 +99,15 @@ describe("FormSelectors", () => {
         },
       };
       expect(selectors.SoknadErrorsSelector(state as RootState)).toEqual(forventetResultat);
+      const { values, syncErrors } = state.form[KV.Form.SOKNAD];
+      expect(
+        selectors.SoknadsbildeErrorsSelector({
+          ...state,
+          form: {},
+          behandlinger: { ...state.behandlinger, data: { ...state.behandlinger.data, behandlingID: 1 } },
+          soknadsbilde: { behandlingID: 1, verdier: values, feltfeil: syncErrors },
+        }),
+      ).toEqual(forventetResultat);
     });
   });
 });

@@ -25,6 +25,7 @@ import { datalastingOperations } from "../../ducks/datalasting";
 import { behandlingerSelectors } from "../../ducks/behandlinger";
 import { vedtakOperations } from "../../ducks/vedtak";
 import { formSelectors } from "../../ducks/form";
+import { soknadsverdier } from "../../ducks/menypanel/soknadsbilde";
 import { redigerbartSelectors } from "../../ducks/redigerbart";
 import {
   lovvalgsperioderOperations,
@@ -71,8 +72,8 @@ const mapStateToProps = (state: RootState) => ({
   behandlingID: behandlingerSelectors.BehandlingIDSelector(state),
   behandlingstype: behandlingerSelectors.BehandlingstypeKodeSelector(state),
   mottatteOpplysninger: mottatteOpplysningerSelectors.MottatteOpplysningerDataSelector(state),
-  mottatteOpplysningerFeilmeldinger: formSelectors.SoknadErrorsSelector(state),
-  soknadFormValues: formSelectors.SoknadFormValuesSelector(state),
+  mottatteOpplysningerFeilmeldinger: formSelectors.SoknadsbildeErrorsSelector(state),
+  soknadFormValues: soknadsverdier(state),
   redigerbart: redigerbartSelectors.RedigerbartSelector(state),
   behandlingUnderOppfriskning: modalerSelectors.BehandlingUnderOppfriskningSelector(state),
   lovvalgsperioder: lovvalgsperioderSelectors.LovvalgsperioderSelector(state),

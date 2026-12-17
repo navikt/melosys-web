@@ -11,7 +11,7 @@ import {
   slettAvklartfakta,
 } from "../../../../felleskomponenter/stegvelger";
 import SokkelSkipListe from "../../../../felleskomponenter/sokkelskipliste";
-import { formSelectors } from "../../../../ducks/form";
+import { maritimtArbeid as velgMaritimtArbeid } from "../../../../ducks/menypanel/soknadsbilde";
 import { mottatteOpplysningerSelectors } from "../../../../ducks/mottatteOpplysninger";
 import { avklartefaktaSelectors } from "../../../../ducks/avklartefakta";
 import MKV from "../../../../melosyskodeverk";
@@ -61,7 +61,7 @@ export function VurderingVurderarbeidsland({
   begrunnelser,
 }: VurderingVurderarbeidslandProps) {
   const [initialized, setInitialized] = useState(false);
-  const maritimtArbeid = useSelector(formSelectors.MaritimtArbeidSelector);
+  const maritimtArbeid = useSelector(velgMaritimtArbeid);
   const hjemmebaser = useSelector(mottatteOpplysningerSelectors.HjemmebaserSelector);
   const soknadsland = useSelector(mottatteOpplysningerSelectors.SoknadslandkoderSelector);
   const arbeidsland = useSelector(avklartefaktaSelectors.ArbeidslandSelector) as any;
