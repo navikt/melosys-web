@@ -58,7 +58,11 @@ function VurderingArbeidTjenestepersonEllerFlyVedtak({
     MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5;
   const mottakerLand = informertMyndighetFakta.subjektID;
   const forkortLovvalgsperiode = Utils.dato.datoDiffPure(soknadsperiode.tom, lovvalgsperiodeTom, "days") !== 0;
-  const harFlereSoknadslandEnnTillatt = arbeidsland.length > 1 && !MKVUtils.kanHaFlereSoknadsland(behandlingstema);
+  const harFlereSoknadslandEnnTillatt = MKVUtils.harFlereArbeidslandEnnTillattIVedtak(
+    arbeidsland.length,
+    behandlingstema,
+    lovvalgsbestemmelseSomSkalVises,
+  );
 
   const lovvalgsbestemmelseTerm = KV.kodeTilTerm(lovvalgsbestemmelseSomSkalVises, MKV.Kodekombinasjoner.alleLovvalg);
 
