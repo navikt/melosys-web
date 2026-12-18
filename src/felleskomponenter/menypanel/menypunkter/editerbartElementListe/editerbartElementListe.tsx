@@ -9,6 +9,18 @@ import { RootState } from "AppTypes";
 import FlereRedigeringsknapperListe from "./flereRedigeringsknapperListe";
 import EnRedigeringsknappListe from "./enRedigeringsknappListe";
 import { SymbolsynlighetConfig } from "../editerbartElement";
+import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
+import * as rhfFelt from "./rhfFelt";
+
+export interface Listefelt<T> {
+  name: string;
+  getAll: () => T[];
+  remove: (index: number) => void;
+  removeAll: () => void;
+  push: (value: T) => void;
+  length: number;
+  rhf?: { rader: { id: string }[]; felt: typeof rhfFelt };
+}
 
 interface BaseProps {
   leggTilTekst: string | ((elementer: any[]) => string);
@@ -45,7 +57,7 @@ const mapDispatchToProps = (
 const connector = connect(null, mapDispatchToProps);
 type PropsFromRedux = ConnectedProps<typeof connector>;
 
-function InnerEditerbartElementListe({
+function Liste({
   leggTilTekst,
   redigerbart,
   fields,
@@ -68,7 +80,7 @@ function InnerEditerbartElementListe({
   onBinClick,
   symbolsynlighet,
   onLagreClick,
-}: InnerEditerbartElementListeProps & PropsFromRedux) {
+}: BaseProps & { fields: Listefelt<any>; settFeltVerdi: (navn: string, verdi: unknown) => void }) {
   const editerbartElementListeCls = classNames(className);
 
   const leggTil = () => fields.push(hentDefaultElement());
@@ -133,11 +145,34 @@ function InnerEditerbartElementListe({
   );
 }
 
-const ConnectedInnerElementListe = connector(InnerEditerbartElementListe);
+const ConnectedInnerElementListe = connector((props: InnerEditerbartElementListeProps & PropsFromRedux) => (
+  <Liste {...props} />
+));
 
 type EditerbartElementListeProps = BaseProps & {
   feltNavn: string;
 };
+
+export function EditerbartElementListeRHF({ feltNavn, ...props }: EditerbartElementListeProps) {
+  const { control, setValue, getValues } = useFormContext();
+  const { fields, append, remove } = useFieldArray({ control, name: feltNavn });
+  useWatch({ control, name: feltNavn });
+  return (
+    <Liste
+      {...props}
+      fields={{
+        name: feltNavn,
+        getAll: () => getValues(feltNavn) ?? [],
+        length: fields.length,
+        rhf: { rader: fields, felt: rhfFelt },
+        push: (verdi) => append(verdi, { shouldFocus: false }),
+        remove,
+        removeAll: () => remove(),
+      }}
+      settFeltVerdi={(navn, verdi) => setValue(navn, verdi, { shouldDirty: true, shouldValidate: true })}
+    />
+  );
+}
 
 function EditerbartElementListe({ feltNavn, ...rest }: EditerbartElementListeProps) {
   return <FieldArray component={ConnectedInnerElementListe} name={feltNavn} props={rest} rerenderOnEveryChange />;

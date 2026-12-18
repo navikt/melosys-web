@@ -1,4 +1,5 @@
 import EditerbartElementListe from "./editerbartElementListe";
+export { EditerbartElementListeRHF } from "./editerbartElementListe";
 
 export type {
   Redigerer as EnRedigeringsknappListeRedigerer,

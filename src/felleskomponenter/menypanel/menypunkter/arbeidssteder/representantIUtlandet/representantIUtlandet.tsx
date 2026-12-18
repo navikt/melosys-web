@@ -3,6 +3,7 @@ import { ThunkDispatch } from "redux-thunk";
 import { AnyAction } from "redux";
 import { change, Field, WrappedFieldProps } from "redux-form";
 import { connect, ConnectedProps } from "react-redux";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import * as KV from "../../../../../kodeverk";
 import * as Utils from "../../../../../utils";
@@ -40,26 +41,69 @@ function InnerRepresentantIUtlandet(props: InnerRepresentantIUtlandetProps) {
   } = props;
 
   if (value === undefined) return null;
+  return (
+    <Representant
+      redigerbart={redigerbart}
+      soknadsland={soknadsland}
+      value={value}
+      lagre={() => Utils._isEmpty(mottatteOpplysningerFeilmeldinger)}
+      endre={(verdi) => (verdi ? initializeRepresentantIUtlandet(verdi) : onChange(null))}
+    />
+  );
+}
 
-  const slettRepresentantIUtlandet = () => onChange(null);
+export function RepresentantIUtlandetRHF({ redigerbart }: RepresentantIUtlandetWrapperProps) {
+  const { setValue, trigger } = useFormContext();
+  const value = useWatch({ name: "representantIUtlandet" });
+  const soknadsland = useWatch({ name: "soknadsland.landkoder" });
+  return (
+    <Representant
+      rhf
+      redigerbart={redigerbart}
+      soknadsland={soknadsland ?? []}
+      value={value}
+      lagre={() => trigger()}
+      endre={(verdi) => setValue("representantIUtlandet", verdi, { shouldDirty: true, shouldValidate: true })}
+    />
+  );
+}
+
+function Representant({
+  redigerbart,
+  soknadsland,
+  value,
+  lagre,
+  endre,
+  rhf,
+}: {
+  redigerbart: boolean;
+  soknadsland: string[];
+  value: KV.Form.RepresentantIUtlandet | null;
+  lagre: () => boolean | Promise<boolean>;
+  endre: (verdi: KV.Form.RepresentantIUtlandet | null) => void;
+  rhf?: boolean;
+}) {
+  const slettRepresentantIUtlandet = () => endre(null);
 
   const handleApneRedigering = async (apneRedigering: () => void) => {
-    await initializeRepresentantIUtlandet({ representantNavn: "", adresselinjer: ["", "", ""] });
+    await endre({ representantNavn: "", adresselinjer: ["", "", ""] });
     apneRedigering();
   };
 
   return (
     <EditerbartElement
       tittel={`${KV.Menypunkter.Arbeidssteder.undertitler.representantIUtlandet}${
-        value.representantNavn ? `: ${value.representantNavn}` : ""
+        value?.representantNavn ? `: ${value.representantNavn}` : ""
       }`}
       tittelUnderstrek
       redigerbart={redigerbart}
       onBinClick={slettRepresentantIUtlandet}
-      onLagreClick={() => Utils._isEmpty(mottatteOpplysningerFeilmeldinger)}
-      harData={value.representantNavn || value.representantNavn === ""}
-      redigererRender={() => <Redigerer redigerbart={redigerbart} />}
-      redigeringUtfortRender={() => <RedigeringUtfort adresselinjer={value.adresselinjer} soknadsland={soknadsland} />}
+      onLagreClick={lagre}
+      harData={typeof value?.representantNavn === "string"}
+      redigererRender={() => <Redigerer redigerbart={redigerbart} rhf={rhf} />}
+      redigeringUtfortRender={() => (
+        <RedigeringUtfort adresselinjer={value?.adresselinjer ?? []} soknadsland={soknadsland} />
+      )}
       ingenDataRender={(apneRedigering) => (
         <IngenDataRender
           redigerbart={redigerbart}

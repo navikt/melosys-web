@@ -1,6 +1,8 @@
 import { FieldArray, WrappedFieldArrayProps } from "redux-form";
+import { useFormContext, useWatch } from "react-hook-form";
+import * as rhfFelt from "../../../editerbartElementListe/rhfFelt";
 
-import * as Skjema from "../../../../../skjema";
+import * as reduxFelt from "../../../../../skjema";
 import * as Nav from "../../../../../../navFrontend";
 import * as Ikoner from "../../../../../../resources/images";
 import * as Mui from "../../../../../ui";
@@ -11,12 +13,14 @@ import "./adresselinjer.less";
 
 const adresselinjerCls = bem("adresselinjer");
 
-type InnerAdresselinjerProps = WrappedFieldArrayProps<string> & {
+type InnerAdresselinjerProps = {
+  fields: Pick<WrappedFieldArrayProps<string>["fields"], "push" | "remove" | "getAll">;
+  felt?: typeof rhfFelt | typeof reduxFelt;
   redigerbart: boolean;
 };
 
 function InnerAdresselinjer(props: InnerAdresselinjerProps) {
-  const { redigerbart, fields } = props;
+  const { redigerbart, fields, felt: Skjema = reduxFelt } = props;
   const { push, remove, getAll } = fields;
   const felter = getAll();
   const leggTilTomtFelt = () => push("");
@@ -29,13 +33,16 @@ function InnerAdresselinjer(props: InnerAdresselinjerProps) {
           <Nav.Row key={index} className={adresselinjerCls.element("adresselinje")}>
             <Nav.Column xs="9">
               <Skjema.Input
-                label=""
+                label={`Adresselinje ${index + 1}`}
+                hideLabel
                 feltNavn={`representantIUtlandet.adresselinjer[${index}]`}
                 disabled={!redigerbart}
                 placeholder={`Adresselinje ${index + 1}`}
               />
             </Nav.Column>
-            <Symboler.Slett onClick={() => remove(index)} className={adresselinjerCls.element("slett_symbol")} />
+            {redigerbart && (
+              <Symboler.Slett onClick={() => remove(index)} className={adresselinjerCls.element("slett_symbol")} />
+            )}
           </Nav.Row>
         ))}
       {redigerbart && felter && felter.length < 4 && (
@@ -53,6 +60,24 @@ function InnerAdresselinjer(props: InnerAdresselinjerProps) {
 
 interface AdresselinjerProps {
   redigerbart: boolean;
+}
+
+export function AdresselinjerRHF({ redigerbart }: AdresselinjerProps) {
+  const name = "representantIUtlandet.adresselinjer";
+  const { setValue } = useFormContext();
+  const linjer: string[] = useWatch({ name }) ?? [];
+  const oppdater = (verdi: string[]) => setValue(name, verdi, { shouldDirty: true, shouldValidate: true });
+  return (
+    <InnerAdresselinjer
+      redigerbart={redigerbart}
+      felt={rhfFelt}
+      fields={{
+        getAll: () => linjer,
+        push: (verdi) => oppdater([...linjer, verdi]),
+        remove: (indeks) => oppdater(linjer.filter((_, i) => i !== indeks)),
+      }}
+    />
+  );
 }
 
 function Adresselinjer({ ...rest }: AdresselinjerProps) {

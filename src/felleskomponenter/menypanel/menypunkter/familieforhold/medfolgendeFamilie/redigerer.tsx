@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import * as KV from "../../../../../kodeverk";
 import * as Nav from "../../../../../navFrontend";
-import * as Skjema from "../../../../skjema";
+import * as reduxFelt from "../../../../skjema";
 import * as Utils from "../../../../../utils";
 import * as Ikoner from "../../../../../resources/images";
 
@@ -15,6 +15,7 @@ import { hentSammensattNavn } from "../../../../../graphql/navn";
 import "./redigerer.less";
 
 function Redigerer({
+  felt: Skjema = reduxFelt,
   redigerbart,
   overordnetFeltNavn,
   slett,
@@ -23,20 +24,27 @@ function Redigerer({
 }: EnRedigeringsknappListeRedigerer<KV.Form.MedfolgendeFamilie>) {
   const [disableNavnInput, setDisableNavnInput] = useState(false);
   const [visNavnSpinner, setVisNavnSpinner] = useState(false);
+  const oppslag = useRef(0);
+  const settVerdiRef = useRef(settVerdi);
+  useEffect(() => {
+    settVerdiRef.current = settVerdi;
+  }, [settVerdi]);
 
   const hentNavn = async (idNummer: string) => {
+    const nummer = ++oppslag.current;
+    setVisNavnSpinner(false);
     if (Utils.person.erGyldigFnr(idNummer) || Utils.person.erGyldigDnr(idNummer)) {
       setVisNavnSpinner(true);
       setDisableNavnInput(true);
 
       try {
         const sammensattNavn = await hentSammensattNavn(idNummer);
-        settVerdi("navn", sammensattNavn);
+        if (nummer === oppslag.current) settVerdiRef.current("navn", sammensattNavn);
       } catch (e) {
-        setDisableNavnInput(false);
+        if (nummer === oppslag.current) setDisableNavnInput(false);
       }
 
-      setVisNavnSpinner(false);
+      if (nummer === oppslag.current) setVisNavnSpinner(false);
     }
   };
 
@@ -49,18 +57,17 @@ function Redigerer({
     if (verdier.fnr) {
       hentNavn(verdier.fnr.toString());
     }
+    return () => {
+      oppslag.current++;
+    };
   }, []);
 
-  const debounceNormalizeDate = useCallback(
-    Utils._debounce((fnr: any) => settVerdi("fnr", normalizeDate(fnr)), 800),
-    [],
-  );
-
   useEffect(() => {
-    if (verdier.fnr) {
-      debounceNormalizeDate(verdier.fnr);
-    }
-  }, [verdier?.fnr]);
+    const fnr = verdier.fnr;
+    if (!fnr) return;
+    const timer = setTimeout(() => settVerdiRef.current("fnr", normalizeDate(fnr)), 800);
+    return () => clearTimeout(timer);
+  }, [verdier.fnr]);
 
   return (
     <Nav.Row className="medfolgende-familie__redigerer">

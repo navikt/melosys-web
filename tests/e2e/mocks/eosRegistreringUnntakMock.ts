@@ -21,6 +21,7 @@ export interface LagretAvslag {
 
 export interface EosRegistreringUnntakMock {
   url: string;
+  oppdateringer: string[];
   /** Request-body for hvert kall til POST .../ikkegodkjenn */
   ikkeGodkjennKall: IkkeGodkjennRequest[];
   /** Kall som ikke har en mock (method + path). Bør være tom etter testen. */
@@ -30,6 +31,7 @@ export interface EosRegistreringUnntakMock {
 export async function mockEosRegistreringUnntak(
   page: Page,
   lagretAvslag?: LagretAvslag,
+  rute: "unntaksperioder" | "anmodningunntak" = "unntaksperioder",
 ): Promise<EosRegistreringUnntakMock> {
   const { saksnummer, behandlingID, get, graphql, kontrollfeil } = fixture;
   const resultatPath = `/api/behandlinger/${behandlingID}/resultat`;
@@ -44,6 +46,19 @@ export async function mockEosRegistreringUnntak(
     }),
   };
   const ikkeMockedeKall: string[] = [];
+  const oppdateringer: string[] = [];
+  if (rute === "anmodningunntak") {
+    const behandling = structuredClone(get["/api/behandlinger/9002"]);
+    behandling.oppsummering.behandlingstema = {
+      kode: "ANMODNING_OM_UNNTAK_HOVEDREGEL",
+      term: "Anmodning om unntak fra hovedregelen",
+    };
+    getResponser[`/api/behandlinger/${behandlingID}`] = behandling;
+    getResponser[`/api/anmodningsperioder/${behandlingID}`] = {
+      anmodningsperioder: [{ id: "5", lovvalgsland: "NO", fomDato: "2026-01-01", tomDato: "2026-12-31" }],
+    };
+    getResponser["/api/anmodningsperioder/5/svar"] = { anmodningsperiodeSvarType: null };
+  }
   const ikkeGodkjennKall: IkkeGodkjennRequest[] = [];
   // Etter innsending navigeres det til forsiden, som ikke er mocket
   let erInnsendt = false;
@@ -54,6 +69,15 @@ export async function mockEosRegistreringUnntak(
       const request = route.request();
       const { pathname } = new URL(request.url());
       const method = request.method();
+
+      if (method === "POST" && pathname === `/api/mottatteopplysninger/${behandlingID}`) {
+        oppdateringer.push("lagre");
+        return svarJson(route, request.postDataJSON());
+      }
+      if (method === "GET" && pathname === `/api/saksopplysninger/oppfriskning/${behandlingID}`) {
+        oppdateringer.push("oppfrisk");
+        return svarJson(route, {});
+      }
 
       if (method === "GET" && pathname in getResponser) {
         return svarJson(route, getResponser[pathname]);
@@ -79,7 +103,8 @@ export async function mockEosRegistreringUnntak(
   await mockGraphql(page, graphql, ikkeMockedeKall);
 
   return {
-    url: `/melosys/EU_EOS/registrering/${saksnummer}/unntaksperioder/?behandlingID=${behandlingID}`,
+    url: `/melosys/EU_EOS/registrering/${saksnummer}/${rute}/?behandlingID=${behandlingID}`,
+    oppdateringer,
     ikkeGodkjennKall,
     ikkeMockedeKall,
   };
