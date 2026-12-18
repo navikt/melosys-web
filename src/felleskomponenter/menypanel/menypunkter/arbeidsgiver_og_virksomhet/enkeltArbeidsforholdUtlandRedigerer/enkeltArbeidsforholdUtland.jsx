@@ -2,10 +2,10 @@ import { useSelector } from "react-redux";
 import PT from "prop-types";
 
 import * as Nav from "../../../../../navFrontend";
-import * as Skjema from "../../../../skjema";
+import * as reduxFelt from "../../../../skjema";
 import { landkoderSelectors } from "../../../../../ducks/landkoder";
 
-export function EnkeltArbeidsforholdUtland({ redigerbart, overordnetFeltNavn, className }) {
+export function EnkeltArbeidsforholdUtland({ redigerbart, overordnetFeltNavn, className, felt: Skjema = reduxFelt }) {
   const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   return (
     <div className={className}>
@@ -78,6 +78,7 @@ export function EnkeltArbeidsforholdUtland({ redigerbart, overordnetFeltNavn, cl
 }
 
 EnkeltArbeidsforholdUtland.propTypes = {
+  felt: PT.object,
   redigerbart: PT.bool.isRequired,
   overordnetFeltNavn: PT.string.isRequired,
   className: PT.string,

@@ -1,5 +1,5 @@
 import { formValueSelector } from "redux-form";
-import { connect, ConnectedProps } from "react-redux";
+import { connect } from "react-redux";
 import { RootState } from "AppTypes";
 import classNames from "classnames";
 
@@ -21,9 +21,9 @@ const mapStateToProps = (state: RootState) => {
 };
 
 const connector = connect(mapStateToProps);
-type PropsFromRedux = ConnectedProps<typeof connector>;
+type PropsFromRedux = ReturnType<typeof mapStateToProps>;
 
-function IkkeEditerbareArbeidPaaLandSporsmal({ erFastArbeidssted, erHjemmekontor }: PropsFromRedux) {
+export function IkkeEditerbareArbeidPaaLandSporsmal({ erFastArbeidssted, erHjemmekontor }: PropsFromRedux) {
   const erFastArbeidsstedString = Utils._isNil(erFastArbeidssted)
     ? ""
     : Utils._capitalize(Utils.streng.boolTilNorsk(Boolean(erFastArbeidssted)));

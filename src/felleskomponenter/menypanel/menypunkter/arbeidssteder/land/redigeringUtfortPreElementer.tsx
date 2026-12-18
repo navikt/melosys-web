@@ -1,4 +1,7 @@
-import IkkeEditerbareArbeidPaaLandSporsmal from "./ikkeEditerbareArbeidPaaLandSporsmal";
+import { useWatch } from "react-hook-form";
+import IkkeEditerbareArbeidPaaLandSporsmal, {
+  IkkeEditerbareArbeidPaaLandSporsmal as Sporsmal,
+} from "./ikkeEditerbareArbeidPaaLandSporsmal";
 
 import { EnRedigeringsknappListeRedigeringUtfortPreElementer } from "../../editerbartElementListe";
 
@@ -11,3 +14,14 @@ function RedigeringUtfortPreElementer({ className }: EnRedigeringsknappListeRedi
 }
 
 export default RedigeringUtfortPreElementer;
+
+export function RedigeringUtfortPreElementerRHF({ className }: EnRedigeringsknappListeRedigeringUtfortPreElementer) {
+  const [erFastArbeidssted, erHjemmekontor] = useWatch({
+    name: ["arbeidPaaLand.erFastArbeidssted", "arbeidPaaLand.erHjemmekontor"],
+  });
+  return (
+    <div className={className}>
+      <Sporsmal erFastArbeidssted={erFastArbeidssted} erHjemmekontor={erHjemmekontor} />
+    </div>
+  );
+}

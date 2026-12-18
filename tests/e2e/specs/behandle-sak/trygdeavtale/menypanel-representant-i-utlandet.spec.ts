@@ -34,6 +34,10 @@ test.describe("Representant i utlandet i menypanelet", () => {
 
     await menypanel.verifiserLandvelgerAktiv("Land", false);
     await menypanel.verifiserLand("Land", "Canada (CA)");
+    await menypanel.fyllInnAdresselinje(1, "Forkast denne");
+    await menypanel.slett("Representant i utlandet");
+    await menypanel.leggTil("Legg til arbeidssted/representant");
+    await menypanel.verifiserTomAdresselinje(1);
 
     await menypanel.fyllInn("Navn på arbeidssted/skip/innretning", "Representanten");
     await menypanel.fyllInnAdresselinje(1, "Main Street 1");
@@ -50,6 +54,20 @@ test.describe("Representant i utlandet i menypanelet", () => {
           representantLand: "CA",
         },
         soeknadsland: { landkoder: ["CA"], flereLandUkjentHvilke: false },
+      });
+    await menypanel.rediger(SEKSJON);
+    await menypanel.fyllInnAdresselinje(2, "Ottawa");
+    await menypanel.lagre(SEKSJON);
+    await expect
+      .poll(() => mock.mottatteOpplysningerLagringer.at(-1)?.data)
+      .toMatchObject({
+        representantIUtlandet: { adresselinjer: ["Main Street 1", "Ottawa"] },
+      });
+    await menypanel.slett(SEKSJON);
+    await expect
+      .poll(() => mock.mottatteOpplysningerLagringer.at(-1)?.data)
+      .toMatchObject({
+        representantIUtlandet: null,
       });
   });
 });

@@ -85,14 +85,3 @@ export interface Utenlandsoppdraget {
 export type SoknadFormData = any;
 
 export const OPPRETT_NY_SAK = "opprett_ny_sak";
-export const REGISTRERING_PANELER = "registrering_paneler";
-export interface RegistreringPanelerFormData {
-  oppgittAdresseTilleggsnavn: string;
-  oppgittAdresseGatenavn: string;
-  oppgittAdresseHusnummerEtasjeLeilighet: string;
-  oppgittAdresseRegion: string;
-  oppgittAdressePostboks: string;
-  oppgittAdressePostnummer: string;
-  oppgittAdressePoststed: string;
-  oppgittAdresseLand: string;
-}
