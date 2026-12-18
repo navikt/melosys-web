@@ -1,5 +1,5 @@
 import { ElementType, MouseEvent } from "react";
-import { FieldArrayFieldsProps } from "redux-form";
+import type { Listefelt } from "./editerbartElementListe";
 import classNames from "classnames";
 
 import * as Mui from "../../../ui";
@@ -14,7 +14,7 @@ interface FlereRedigeringsKnapperListeProps<T> {
   tittelIkon?: ElementType;
   hentNavn?: (element: T) => string;
   harData: (element: T) => boolean;
-  fields: FieldArrayFieldsProps<T>;
+  fields: Listefelt<T>;
   settFeltVerdi: (felt: string, verdi: any) => void;
   elementUnderstrek?: boolean;
   redigererKomponent: ElementType;
@@ -57,14 +57,14 @@ function FlereRedigeringsKnapperListe<T>({
           if (onBinClick) onBinClick(index);
           fields.remove(index);
         };
-        const overordnetFeltNavn = `${fields.name}[${index}]`;
+        const overordnetFeltNavn = fields.rhf ? `${fields.name}.${index}` : `${fields.name}[${index}]`;
         const settVerdi = (feltNavn: string, verdi: any) => settFeltVerdi(`${overordnetFeltNavn}.${feltNavn}`, verdi);
         const navn = hentNavn ? hentNavn(element) : "";
 
         const elementContainerCls = classNames("elementer__container", { understrek: elementUnderstrek });
 
         return (
-          <div className={elementContainerCls} key={index}>
+          <div className={elementContainerCls} key={fields.rhf?.rader[index]?.id ?? index}>
             <EditerbartElement
               redigerbart={redigerbart}
               harData={harData(element)}
@@ -76,6 +76,7 @@ function FlereRedigeringsKnapperListe<T>({
               onLagreClick={onLagreClick}
               redigererRender={() => (
                 <RedigererKomponent
+                  felt={fields.rhf?.felt}
                   redigerbart={redigerbart}
                   overordnetFeltNavn={overordnetFeltNavn}
                   verdier={element}

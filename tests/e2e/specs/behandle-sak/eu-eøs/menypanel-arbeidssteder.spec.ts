@@ -82,6 +82,16 @@ test.describe("Landvelgere i menypanelet", () => {
 
     await menypanel.rediger(SEKSJON.LAND);
     await menypanel.verifiserLand("Land", LAND.SVERIGE.valg);
+    await menypanel.fyllInn("Postnummer", "1".repeat(26));
+    await menypanel.fyllInn("Navn på virksomhet", "Filialen");
+    await menypanel.verifiserPostnummerfeil();
+    await menypanel.fyllInn("Postnummer", "12345");
+    await menypanel.lagre(SEKSJON.LAND);
+    await expect
+      .poll(() => mock.sistLagret()?.arbeidPaaLand)
+      .toMatchObject({
+        fysiskeArbeidssteder: [{ virksomhetNavn: "Filialen", adresse: { postnummer: "12345" } }],
+      });
   });
 
   test("Arbeidssted offshore: lagrer lands sokkel", async () => {
@@ -143,6 +153,11 @@ test.describe("Landvelgere i menypanelet", () => {
     await menypanel.rediger(SEKSJON.SKIP);
     await menypanel.verifiserLand("Lands territorialfarvann", LAND.FINLAND.valg);
     await menypanel.verifiserLand("Flaggstat", LAND.ISLAND.valg);
+    await menypanel.slett(SEKSJON.SKIP, "Slett arbeidssted");
+    await menypanel.lagre(SEKSJON.SKIP);
+    await expect
+      .poll(() => mock.sistLagret()?.maritimtArbeid)
+      .toEqual([expect.objectContaining({ enhetNavn: "Tankeren", flaggLandkode: "IS" })]);
   });
 
   test("Arbeidssted på fly: lagrer hjemmebasens land og vanlig hjemmebase", async () => {
