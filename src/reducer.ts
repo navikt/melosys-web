@@ -1,4 +1,8 @@
-import { reducer as formReducer } from "redux-form";
+import { actionTypes, destroy, reducer as formReducer } from "redux-form";
+import { combineReducers, type AnyAction } from "redux";
+import { SOKNAD } from "./kodeverk/form";
+import { BehandlingIDSelector } from "./ducks/behandlinger/selectors";
+import soknadsbildeReducer, { soknadsbilde } from "./ducks/menypanel/soknadsbilde";
 
 import anmodningOmUnntakReducer from "./ducks/anmodningunntak";
 import anmodningsperioderReducer from "./ducks/anmodningsperioder";
@@ -41,6 +45,7 @@ import pensjonsopptjeningReducer from "./ducks/pensjonsopptjening";
 
 const rootReducer = {
   form: formReducer.plugin({ forretningsValidering: customFormReducer }),
+  soknadsbilde: soknadsbildeReducer,
   anmodningomunntak: anmodningOmUnntakReducer,
   anmodningsperioder: anmodningsperioderReducer,
   anmodningsperiodesvar: anmodningsperiodesvarReducer,
@@ -80,3 +85,27 @@ const rootReducer = {
 };
 
 export default rootReducer;
+
+const reduser = combineReducers(rootReducer);
+
+export function reduserMedSoknadsbilde(state: Parameters<typeof reduser>[0], action: AnyAction) {
+  const neste = reduser(state, action);
+  const gjeldende = neste.soknadsbilde;
+  const behandlingID = BehandlingIDSelector(neste);
+
+  // keepDirtyOnReinitialize skal bare bevare redigeringer i samme behandling.
+  if (gjeldende && gjeldende.behandlingID !== behandlingID) {
+    return { ...neste, form: formReducer(neste.form, destroy(SOKNAD)), soknadsbilde: null };
+  }
+
+  const initialiserer = action.type === actionTypes.INITIALIZE && action.meta.form === SOKNAD;
+  if (!gjeldende && (!initialiserer || behandlingID <= 0)) return neste;
+
+  // Lagring kan skje i neste dispatch, før React rendrer på nytt.
+  const skjema = neste.form[SOKNAD];
+  if (!skjema) return { ...neste, soknadsbilde: null };
+  const verdier = skjema.values;
+  const feltfeil = "syncErrors" in skjema ? skjema.syncErrors : undefined;
+  if (gjeldende && gjeldende.verdier === verdier && gjeldende.feltfeil === feltfeil) return neste;
+  return { ...neste, soknadsbilde: soknadsbildeReducer(gjeldende, soknadsbilde(behandlingID, verdier, feltfeil)) };
+}

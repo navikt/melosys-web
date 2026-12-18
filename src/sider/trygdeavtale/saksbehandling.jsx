@@ -25,7 +25,7 @@ import { lovvalgsperioderOperations, lovvalgsperioderSelectors } from "../../duc
 import { redigerbartSelectors } from "../../ducks/redigerbart";
 import { menypanelOperations, menypanelSelectors } from "../../ducks/menypanel";
 import { landkoderOperations } from "../../ducks/landkoder";
-import { formSelectors } from "../../ducks/form";
+import { soknadErKlar } from "../../ducks/menypanel/soknadsbilde";
 
 import Stegvelger from "./stegvelger";
 import "./saksbehandling.less";
@@ -53,7 +53,7 @@ function Saksbehandling({
   visMenypanel,
   skjulMenypanel,
   startOgVisOppfriskModal,
-  soknadForm,
+  soknadKlar,
   visOppfriskModal,
   lovvalgsperiodeFom,
   lovvalgsperiodeTom,
@@ -132,9 +132,7 @@ function Saksbehandling({
   const erAvslåttPgaManglendeOpplysninger =
     behandlingsresultatType === MKV.Koder.behandlinger.behandlingsresultattyper.AVSLAG_MANGLENDE_OPPL;
   const visAvslåttPgaManglendeOpplysninger = erAvslåttPgaManglendeOpplysninger && !erHenlagtSak;
-  const mottatteOpplysningerErKlart = !(
-    Object.keys(soknadForm).length === 0 || Object.keys(mottatteOpplysninger).length === 0
-  );
+  const mottatteOpplysningerErKlart = soknadKlar && Object.keys(mottatteOpplysninger).length > 0;
   const visStegVelger = !erHenlagtSak && !erAvslåttPgaManglendeOpplysninger && mottatteOpplysningerErKlart;
 
   const hovedpartErVirksomhet = hovedpartRolle === MKV.Koder.aktoersroller.VIRKSOMHET;
@@ -191,7 +189,7 @@ Saksbehandling.propTypes = {
   fagsakStatusKode: PT.string.isRequired,
   hovedpartRolle: PT.string.isRequired,
   redigerbart: PT.bool,
-  soknadForm: PT.object.isRequired,
+  soknadKlar: PT.bool.isRequired,
   // Funcs
   hentBehandling: PT.func.isRequired,
   hentMottatteOpplysninger: PT.func.isRequired,
@@ -226,7 +224,7 @@ const mapStateToProps = (state) => ({
   behandlingsresultatType: behandlingsresultatSelectors.BehandlingsresultatTypeSelector(state),
   fagsakStatusKode: fagsakSelectors.FagsakStatusSelector(state),
   redigerbart: redigerbartSelectors.RedigerbartSelector(state),
-  soknadForm: formSelectors.SoknadFormSelector(state),
+  soknadKlar: soknadErKlar(state),
   lovvalgsperiodeFom: Utils.dato.formatterDatoTilNorsk(lovvalgsperioderSelectors.FomDatoSelector(state)),
   lovvalgsperiodeTom: Utils.dato.formatterDatoTilNorsk(lovvalgsperioderSelectors.TomDatoSelector(state)),
   registeropplysningerHentet: behandlingerSelectors.RegisteropplysningerHentetSelector(state),

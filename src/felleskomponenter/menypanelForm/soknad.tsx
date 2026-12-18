@@ -1,6 +1,6 @@
 import { FormEventHandler, useCallback, useEffect } from "react";
 import { connect, ConnectedProps } from "react-redux";
-import { getFormValues, InjectedFormProps, reduxForm } from "redux-form";
+import { InjectedFormProps, reduxForm } from "redux-form";
 import { RootState } from "AppTypes";
 import { AnyAction } from "redux";
 import { ThunkDispatch } from "redux-thunk";
@@ -18,6 +18,7 @@ import { mottatteOpplysningerOperations, mottatteOpplysningerSelectors } from ".
 import { behandlingerSelectors } from "../../ducks/behandlinger";
 import { avklartefaktaSelectors } from "../../ducks/avklartefakta";
 import { formSelectors } from "../../ducks/form";
+import { soknadsverdier } from "../../ducks/menypanel/soknadsbilde";
 import { redigerbartSelectors } from "../../ducks/redigerbart";
 import { fagsakSelectors } from "../../ducks/fagsaker";
 import { flytSelectors } from "../../ducks/flyt";
@@ -30,7 +31,7 @@ const mapStateToProps = (state: RootState) => ({
   sakstype: fagsakSelectors.SakstypeKodeSelector(state),
   harUnntaksregistreringFlyt: flytSelectors.HarUnntaksregistreringFlytSelector(state),
   mottatteOpplysningerFeilmeldinger: formSelectors.SoknadErrorsSelector(state),
-  formValues: getFormValues(KV.Form.SOKNAD)(state),
+  formValues: soknadsverdier(state),
   initialValues: {
     ikkeYrkesaktivSituasjontype: mottatteOpplysningerSelectors.IkkeYrkesaktivSituasjontypeSelector(state),
     medfolgendeBarn: mottatteOpplysningerSelectors.MedfolgendeBarnSelector(state),
@@ -198,7 +199,7 @@ function Soknad({
   const validertOk = Utils._isEmpty(mottatteOpplysningerFeilmeldinger);
 
   useEffect(() => {
-    if (redigerbart && validertOk) debouncedLagreMottatteOpplysninger();
+    if (formValues && redigerbart && validertOk) debouncedLagreMottatteOpplysninger();
     return () => debouncedLagreMottatteOpplysninger.cancel();
   }, [formValues, redigerbart, validertOk]);
 

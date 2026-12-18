@@ -16,7 +16,7 @@ import {
 } from "../../../../felleskomponenter/stegvelger";
 import { hentFaktaVerdi } from "../../../../domeneUtils";
 
-import { formSelectors } from "../../../../ducks/form";
+import { maritimtArbeid as velgMaritimtArbeid } from "../../../../ducks/menypanel/soknadsbilde";
 import "./vurderingSokkelSkip.less";
 import { Avklartfakta } from "../../../../services/modules/avklartefakta";
 import { behandlingerSelectors } from "../../../../ducks/behandlinger";
@@ -57,7 +57,7 @@ function VurderingSokkelSkip({
   redigerbart,
   tilbake,
 }: Props) {
-  const maritimtArbeid = useSelector(formSelectors.MaritimtArbeidSelector);
+  const maritimtArbeid = useSelector(velgMaritimtArbeid);
   const behandlingstema = useSelector(behandlingerSelectors.BehandlingstemaKodeSelector);
 
   const erUtsendt = [UTSENDT_ARBEIDSTAKER, UTSENDT_SELVSTENDIG].includes(behandlingstema);

@@ -1,14 +1,12 @@
 import { useSelector } from "react-redux";
 import PT from "prop-types";
-import { formValueSelector } from "redux-form";
-
-import * as KV from "../../../../../kodeverk";
+import { soknadsverdier } from "../../../../../ducks/menypanel/soknadsbilde";
 import * as Nav from "../../../../../navFrontend";
 import * as MPT from "../../../../../proptypes";
 import MarginaltArbeidCheckbox from "./marginaltArbeidCheckbox";
 
 function MarginaltArbeid({ arbeidsland = [], redigerbart, marginaltArbeid = [], oppdaterData }) {
-  const { flereLandUkjentHvilke } = useSelector((state) => formValueSelector(KV.Form.SOKNAD)(state, "soknadsland"));
+  const flereLandUkjentHvilke = useSelector((state) => soknadsverdier(state)?.soknadsland?.flereLandUkjentHvilke);
 
   return (
     <Nav.Fieldset legend="">
