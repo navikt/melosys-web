@@ -5,7 +5,7 @@ import { change, destroy, initialize, registerField } from "redux-form";
 import { createTestStore } from "../test-utils/createTestStore";
 import { reduserMedSoknadsbilde } from "../../reducer";
 import { soknadErKlar, soknadsverdier } from "../menypanel/soknadsbilde";
-import { OK as BEHANDLING_OK } from "../behandlinger/types";
+import { FEILET as BEHANDLING_FEILET, OK as BEHANDLING_OK, RESET as BEHANDLING_RESET } from "../behandlinger/types";
 import { oppdaterVerdier } from "../vurderUtpeking/actions";
 
 import MKV from "../../melosyskodeverk";
@@ -316,6 +316,29 @@ describe("MottatteOpplysninger operations", () => {
   });
 
   describe("oppdaterState", () => {
+    it.each([BEHANDLING_FEILET, BEHANDLING_RESET])(
+      "beholder redigeringer ved %s, men skjuler dem til samme behandling er tilbake",
+      (type) => {
+        const store = opprettStoreMedSoknadsbilde();
+        store.dispatch(initialize(KV.Form.SOKNAD, { avsenderland: NO }));
+        store.dispatch(change(KV.Form.SOKNAD, "avsenderland", DK));
+
+        store.dispatch({ type });
+        expect(soknadsverdier(store.getState())).toBeUndefined();
+
+        store.dispatch({ type: BEHANDLING_OK, data: initialState.behandlinger.data });
+        expect(soknadsverdier(store.getState())).toMatchObject({ avsenderland: DK });
+      },
+    );
+
+    it("rydder opp ved avmontering mens behandlingen mangler", () => {
+      const store = opprettStoreMedSoknadsbilde();
+      store.dispatch(initialize(KV.Form.SOKNAD, { avsenderland: NO }));
+      store.dispatch({ type: BEHANDLING_FEILET });
+      store.dispatch(destroy(KV.Form.SOKNAD));
+      expect(store.getState().soknadsbilde).toBeNull();
+    });
+
     it("beholder redigerte felt ved oppfrisking, men ikke når behandlingen byttes", () => {
       const store = opprettStoreMedSoknadsbilde();
       const initialiser = (land: string) => store.dispatch(initialize(KV.Form.SOKNAD, { avsenderland: land }, true));
@@ -323,11 +346,11 @@ describe("MottatteOpplysninger operations", () => {
       store.dispatch(registerField(KV.Form.SOKNAD, "avsenderland", "Field"));
       store.dispatch(change(KV.Form.SOKNAD, "avsenderland", DK));
       initialiser("FI");
-      expect(soknadsverdier(store.getState()).avsenderland).toBe(DK);
+      expect(soknadsverdier(store.getState())?.avsenderland).toBe(DK);
 
       store.dispatch({ type: BEHANDLING_OK, data: { behandlingID: 5 } });
       initialiser(NO);
-      expect(soknadsverdier(store.getState()).avsenderland).toBe(NO);
+      expect(soknadsverdier(store.getState())?.avsenderland).toBe(NO);
     });
 
     it("venter på ny initialisering etter behandlingsbytte og nullstiller ved avmontering", () => {

@@ -91,7 +91,12 @@ const reduser = combineReducers(rootReducer);
 export function reduserMedSoknadsbilde(state: Parameters<typeof reduser>[0], action: AnyAction) {
   const neste = reduser(state, action);
   const gjeldende = neste.soknadsbilde;
+  const skjema = neste.form[SOKNAD];
+  if (!skjema) return gjeldende ? { ...neste, soknadsbilde: null } : neste;
+
+  // En feilet oppfrisking kan fjerne ID-en midlertidig uten at behandlingen er byttet.
   const behandlingID = BehandlingIDSelector(neste);
+  if (behandlingID <= 0) return neste;
 
   // keepDirtyOnReinitialize skal bare bevare redigeringer i samme behandling.
   if (gjeldende && gjeldende.behandlingID !== behandlingID) {
@@ -99,11 +104,9 @@ export function reduserMedSoknadsbilde(state: Parameters<typeof reduser>[0], act
   }
 
   const initialiserer = action.type === actionTypes.INITIALIZE && action.meta.form === SOKNAD;
-  if (!gjeldende && (!initialiserer || behandlingID <= 0)) return neste;
+  if (!gjeldende && !initialiserer) return neste;
 
   // Lagring kan skje i neste dispatch, før React rendrer på nytt.
-  const skjema = neste.form[SOKNAD];
-  if (!skjema) return { ...neste, soknadsbilde: null };
   const verdier = skjema.values;
   const feltfeil = "syncErrors" in skjema ? skjema.syncErrors : undefined;
   if (gjeldende && gjeldende.verdier === verdier && gjeldende.feltfeil === feltfeil) return neste;
