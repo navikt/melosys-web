@@ -13,9 +13,9 @@ import { behandlingerSelectors } from "../../../../../ducks/behandlinger";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { behandlingsresultatSelectors } from "../../../../../ducks/behandlingsresultat";
-import vurdering_bekreftelse from "./vurderingBekreftelseSchema";
+import vurdering_bekreftelse, { FRITEKST_INNLEDNING, STANDARD_INNLEDNING } from "./vurderingBekreftelseSchema";
 import { Betalingsvalg } from "../../../../ftrl/saksbehandling/stegKomponenter/vurderingVedtak/betalingsvalg/betalingsvalg";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fagsakSelectors } from "../../../../../ducks/fagsaker";
 import { useDispatch } from "../../../../../hooks";
 import { tilForsiden } from "../../../../../ducks/navigering/operations";
@@ -42,12 +42,15 @@ const komponentDispatch = (dispatch: ThunkDispatch<RootState, unknown, Action>) 
     dispatch(vedtakOperations.fatt(behandlingID, body)),
 });
 interface FormValuesProps {
+  innledningValg: string;
+  innledningFritekst?: string;
   begrunnelseFritekst?: string;
 }
 type PdfDokumentData = {
   dokumentData: {
     produserbardokument: any;
     mottaker: any;
+    innledningFritekst?: string;
     begrunnelseFritekst?: string;
   };
 };
@@ -117,6 +120,12 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
   const harHelseutgiftDekkesPeriodeFraTidligereÅr =
     new Date(helseutgiftDekkesPeriode.fom).getFullYear() < new Date().getFullYear();
 
+  const lagretInnledningFritekstFraStore = useSelector(behandlingsresultatSelectors.InnledningFritekstSelector);
+  const lagretBegrunnelseFritekstFraStore = useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector);
+  const [lagretInnledning, setLagretInnledning] = useState(lagretInnledningFritekstFraStore || "");
+  const [lagretBegrunnelse, setLagretBegrunnelse] = useState(lagretBegrunnelseFritekstFraStore || "");
+  const vedtakPendingRef = useRef(false);
+
   const stegErGyldig = Utils._isEmpty(feilmeldinger) && Utils._isEmpty(kontrollfeil);
   let oppdaterFørKontroll = true;
 
@@ -126,12 +135,17 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     formState: { isValid: formIsValid },
   } = useForm({
     resolver: yupResolver(vurdering_bekreftelse),
+    mode: "all",
     defaultValues: {
-      begrunnelseFritekst: useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector) || "",
+      innledningValg: lagretInnledningFritekstFraStore ? FRITEKST_INNLEDNING : STANDARD_INNLEDNING,
+      innledningFritekst: lagretInnledningFritekstFraStore || "",
+      begrunnelseFritekst: lagretBegrunnelseFritekstFraStore || "",
     } as FormValuesProps,
   });
 
   const formValues = watch();
+  const erFritekstInnledning = formValues.innledningValg === FRITEKST_INNLEDNING;
+  const effektivInnledningFritekst = erFritekstInnledning ? (formValues.innledningFritekst ?? "") : "";
   const hentBetalingsvalg = async () => {
     const fagsakDto = await Api.Fagsaker.fagsak.hent(saksnummer);
 
@@ -168,21 +182,39 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     });
   };
 
-  const oppdaterFritekster = (values: FormValuesProps) => {
-    if (values && redigerbart && !vedtakPending) {
-      Api.Behandlinger.resultat.oppdaterFritekster(behandlingID, {
-        innledningFritekst: "",
-        begrunnelseFritekst: values.begrunnelseFritekst,
-      });
-    }
-  };
+  const oppdaterFritekster = useCallback(
+    (innledningFritekst: string, begrunnelseFritekst: string) => {
+      if (redigerbart && !vedtakPendingRef.current) {
+        Api.Behandlinger.resultat
+          .oppdaterFritekster(behandlingID, {
+            innledningFritekst,
+            begrunnelseFritekst,
+          })
+          .then(() => {
+            setLagretInnledning(innledningFritekst);
+            setLagretBegrunnelse(begrunnelseFritekst);
+          });
+      }
+    },
+    [behandlingID, redigerbart],
+  );
 
-  const debouncedOppdaterFritekster = useCallback(Utils._debounce(oppdaterFritekster, 500), []);
+  const debouncedOppdaterFritekster = useMemo(() => Utils._debounce(oppdaterFritekster, 500), [oppdaterFritekster]);
 
   useEffect(() => {
-    debouncedOppdaterFritekster(formValues);
-    return () => debouncedOppdaterFritekster.cancel();
-  }, [formValues?.begrunnelseFritekst]);
+    const nyBegrunnelse = formValues.begrunnelseFritekst ?? "";
+    if (effektivInnledningFritekst !== lagretInnledning || nyBegrunnelse !== lagretBegrunnelse) {
+      debouncedOppdaterFritekster(effektivInnledningFritekst, nyBegrunnelse);
+    }
+  }, [
+    effektivInnledningFritekst,
+    formValues?.begrunnelseFritekst,
+    lagretInnledning,
+    lagretBegrunnelse,
+    debouncedOppdaterFritekster,
+  ]);
+
+  useEffect(() => () => debouncedOppdaterFritekster.cancel(), [debouncedOppdaterFritekster]);
 
   const hentTrygdeavgiftMottaker = () => {
     Api.Trygdeavgift.hentTrygdeavgiftMottaker(behandlingID).then((dto) => {
@@ -246,21 +278,36 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     };
   }, [aktivtSteg, redigerbart, mottatteOpplysningerStatus]);
 
-  const onSubmit = () => {
+  const onSubmit = async () => {
+    debouncedOppdaterFritekster.cancel();
+    vedtakPendingRef.current = true;
     setVedtakPending(true);
     const { FASTSATT_TRYGDEAVGIFT } = MKV.Koder.behandlinger.behandlingsresultattyper;
 
-    Api.Saksflyt.Trygdeavgift.iverksettPensjonist(behandlingID, {
-      behandlingsresultatTypeKode: FASTSATT_TRYGDEAVGIFT,
-      vedtakstype,
-    })
-      .then(() => {
-        setVedtakPending(false);
-        dispatch(tilForsiden());
-      })
-      .catch((err) => {
-        if (err) setVedtakPending(false);
+    try {
+      const nyBegrunnelse = formValues.begrunnelseFritekst ?? "";
+      if (redigerbart && (effektivInnledningFritekst !== lagretInnledning || nyBegrunnelse !== lagretBegrunnelse)) {
+        await Api.Behandlinger.resultat.oppdaterFritekster(behandlingID, {
+          innledningFritekst: effektivInnledningFritekst,
+          begrunnelseFritekst: nyBegrunnelse,
+        });
+        setLagretInnledning(effektivInnledningFritekst);
+        setLagretBegrunnelse(nyBegrunnelse);
+      }
+
+      await Api.Saksflyt.Trygdeavgift.iverksettPensjonist(behandlingID, {
+        behandlingsresultatTypeKode: FASTSATT_TRYGDEAVGIFT,
+        vedtakstype,
       });
+      vedtakPendingRef.current = false;
+      setVedtakPending(false);
+      dispatch(tilForsiden());
+    } catch (err) {
+      if (err) {
+        vedtakPendingRef.current = false;
+        setVedtakPending(false);
+      }
+    }
   };
 
   return (
@@ -297,12 +344,38 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
           onChange={setHarBekreftetFullmaktForTrygdeavgift}
         />
       ) : null}
+      <Nav.Row className="innledning_valg">
+        <Nav.Column xs="6">
+          <Forms.Select
+            label="Innledning"
+            name="innledningValg"
+            control={control}
+            readOnly={!redigerbart}
+            emptyFieldDisabled
+          >
+            <option value={STANDARD_INNLEDNING} label="Standard innledning" />
+            <option value={FRITEKST_INNLEDNING} label="Fritekst innledning" />
+          </Forms.Select>
+        </Nav.Column>
+      </Nav.Row>
+      {erFritekstInnledning && (
+        <>
+          <Forms.HtmlEditor
+            name="innledningFritekst"
+            control={control}
+            className="fritekst_editor"
+            disabled={!redigerbart}
+            label="Fritekst innledning"
+          />
+          <FritekstTeller verdi={formValues.innledningFritekst} maksLengde={4000} />
+        </>
+      )}
       <Forms.HtmlEditor
         name="begrunnelseFritekst"
         control={control}
         className="fritekst_editor"
         disabled={!redigerbart}
-        label="Fritekst"
+        label="Fritekst for trygdeavgift"
       />
       <FritekstTeller verdi={formValues.begrunnelseFritekst} maksLengde={4000} />
       <Dokumentliste
@@ -311,6 +384,7 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
           ...dok,
           dokumentData: {
             ...dok.dokumentData,
+            innledningFritekst: effektivInnledningFritekst,
             begrunnelseFritekst: formValues.begrunnelseFritekst,
           },
         }))}
