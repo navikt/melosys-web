@@ -1,14 +1,18 @@
 import { useSelector } from "react-redux";
-import * as Skjema from "../../../../skjema";
+import * as reduxFelt from "../../../../skjema";
+import * as rhfFelt from "../../editerbartElementListe/rhfFelt";
 import { landkoderSelectors } from "../../../../../ducks/landkoder";
 import * as Nav from "../../../../../navFrontend";
-import Adresselinjer from "./adresselinjer";
+import AdresselinjerRedux, { AdresselinjerRHF } from "./adresselinjer";
 
 interface RedigererProps {
   redigerbart: boolean;
+  rhf?: boolean;
 }
 
-function Redigerer({ redigerbart }: RedigererProps) {
+function Redigerer({ redigerbart, rhf }: RedigererProps) {
+  const Skjema = rhf ? rhfFelt : reduxFelt;
+  const Adresselinjer = rhf ? AdresselinjerRHF : AdresselinjerRedux;
   const land = useSelector(landkoderSelectors.LandkoderFraSakstypeSelector);
   return (
     <div>

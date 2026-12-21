@@ -1,7 +1,7 @@
 import { useSelector } from "react-redux";
 import * as KV from "../../../../../kodeverk";
 import * as Nav from "../../../../../navFrontend";
-import * as Skjema from "../../../../skjema";
+import * as reduxFelt from "../../../../skjema";
 import { landkoderSelectors } from "../../../../../ducks/landkoder";
 
 import Sletterad from "../sletterad";
@@ -9,6 +9,7 @@ import Sletterad from "../sletterad";
 import { EnRedigeringsknappListeRedigerer } from "../../editerbartElementListe";
 
 function Redigerer({
+  felt: Skjema = reduxFelt,
   redigerbart,
   overordnetFeltNavn,
   slett,

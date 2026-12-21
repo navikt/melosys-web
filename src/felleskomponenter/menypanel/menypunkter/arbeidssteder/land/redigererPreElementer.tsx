@@ -1,13 +1,17 @@
 import classNames from "classnames";
 
 import * as Nav from "../../../../../navFrontend";
-import * as Skjema from "../../../../skjema";
+import * as reduxFelt from "../../../../skjema";
 
 import { EnRedigeringsknappListeRedigererPreElementer } from "../../editerbartElementListe";
 
 import "./redigererPreElementer.less";
 
-function RedigererPreElementer({ className, redigerbart }: EnRedigeringsknappListeRedigererPreElementer) {
+function RedigererPreElementer({
+  className,
+  redigerbart,
+  felt: Skjema = reduxFelt,
+}: EnRedigeringsknappListeRedigererPreElementer) {
   const cls = classNames(className, "arbeidsstedland__redigerer__preelementer");
 
   return (
