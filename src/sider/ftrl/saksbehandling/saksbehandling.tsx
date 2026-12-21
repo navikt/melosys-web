@@ -23,7 +23,7 @@ import { behandlingerOperations, behandlingerSelectors } from "../../../ducks/be
 import { behandlingsresultatOperations, behandlingsresultatSelectors } from "../../../ducks/behandlingsresultat";
 import { landkoderOperations, landkoderSelectors } from "../../../ducks/landkoder";
 import { redigerbartSelectors } from "../../../ducks/redigerbart";
-import { formSelectors } from "../../../ducks/form";
+import { soknadErKlar } from "../../../ducks/menypanel/soknadsbilde";
 import { dokumenterOperations } from "../../../ducks/dokumenter";
 import { folketrygdenkodeverkOperations } from "../../../ducks/folketrygdenkodeverk";
 import { medlemskapsperioderOperations, medlemskapsperioderSelectors } from "../../../ducks/medlemskapsperioder";
@@ -60,7 +60,7 @@ const mapStateToProps = (state: RootState) => ({
   landkoder: landkoderSelectors.LandkoderFraSakstypeSelector(state),
   oppsummering: behandlingerSelectors.OppsummeringSelector(state),
   redigerbart: redigerbartSelectors.RedigerbartSelector(state),
-  soknadForm: formSelectors.SoknadFormSelector(state),
+  soknadKlar: soknadErKlar(state),
   registeropplysningerHentet: behandlingerSelectors.RegisteropplysningerHentetSelector(state),
   menypanelSynlig: menypanelSelectors.MenypanelSynligSelector(state),
   samletMedlemskapsperiodeSelector: medlemskapsperioderSelectors.SamletInnvilgetMedlemskapsperiodeSelector(state),
@@ -130,7 +130,7 @@ function Saksbehandling({
   resetMedlemskapsperiodeState,
   visMenypanel,
   skjulMenypanel,
-  soknadForm,
+  soknadKlar,
   startOgVisOppfriskModal,
   visOppfriskModal,
   resetFeiletrespons,
@@ -245,9 +245,7 @@ function Saksbehandling({
   const erAvslåttPgaManglendeOpplysninger =
     behandlingsresultatType === MKV.Koder.behandlinger.behandlingsresultattyper.AVSLAG_MANGLENDE_OPPL;
   const visAvslåttPgaManglendeOpplysninger = erAvslåttPgaManglendeOpplysninger && !erHenlagtSak;
-  const mottatteOpplysningerErKlart = !(
-    Object.keys(soknadForm).length === 0 || Object.keys(mottatteOpplysninger).length === 0
-  );
+  const mottatteOpplysningerErKlart = soknadKlar && Object.keys(mottatteOpplysninger).length > 0;
   const visStegVelger = !erHenlagtSak && !erAvslåttPgaManglendeOpplysninger && mottatteOpplysningerErKlart;
 
   const hovedpartErVirksomhet = hovedpartRolle === MKV.Koder.aktoersroller.VIRKSOMHET;

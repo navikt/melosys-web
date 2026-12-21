@@ -27,7 +27,7 @@ import { dokumenterOperations } from "../../ducks/dokumenter";
 import { menypanelOperations, menypanelSelectors } from "../../ducks/menypanel";
 
 import { vilkarOperations } from "../../ducks/vilkar";
-import { formSelectors } from "../../ducks/form";
+import { soknadErKlar } from "../../ducks/menypanel/soknadsbilde";
 
 import { MatchParams } from "../../@types";
 import { alleSteg } from "./initialStegArray";
@@ -61,7 +61,7 @@ function Saksbehandling({ behandlingOppfriskes, startOgVisOppfriskModal, visOppf
   const behandlingsresultat = useSelector(behandlingsresultatSelectors.BehandlingsresultatSelector);
   const fagsakStatusKode = useSelector(fagsakSelectors.FagsakStatusSelector);
   const redigerbart = useSelector(redigerbartSelectors.RedigerbartSelector);
-  const soknadForm = useSelector(formSelectors.SoknadFormSelector);
+  const soknadKlar = useSelector(soknadErKlar);
   const registeropplysningerHentet = useSelector(behandlingerSelectors.RegisteropplysningerHentetSelector);
   const menypanelSynlig = useSelector(menypanelSelectors.MenypanelSynligSelector);
 
@@ -135,9 +135,7 @@ function Saksbehandling({ behandlingOppfriskes, startOgVisOppfriskModal, visOppf
     behandlingsresultat.behandlingsresultatTypeKode ===
     MKV.Koder.behandlinger.behandlingsresultattyper.AVSLAG_MANGLENDE_OPPL;
   const visAvslåttPgaManglendeOpplysninger = erAvslåttPgaManglendeOpplysninger && !erHenlagtSak;
-  const mottatteOpplysningerErKlart = !(
-    Object.keys(soknadForm).length === 0 || Object.keys(mottatteOpplysninger).length === 0
-  );
+  const mottatteOpplysningerErKlart = soknadKlar && Object.keys(mottatteOpplysninger).length > 0;
   const visStegVelger = !erHenlagtSak && !erAvslåttPgaManglendeOpplysninger && mottatteOpplysningerErKlart;
 
   return (

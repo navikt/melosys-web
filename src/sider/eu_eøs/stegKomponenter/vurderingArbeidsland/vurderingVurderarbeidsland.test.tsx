@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import MKV from "../../../../melosyskodeverk";
 import { VurderingVurderarbeidsland } from "./vurderingVurderarbeidsland";
 import { renderWithProviders } from "../../../../ducks/test-utils/renderWithProviders";
-import * as KV from "../../../../kodeverk/index";
 import { STATUS } from "../../../../services";
 
 describe("VurderingVurderarbeidsland", () => {
@@ -33,22 +32,22 @@ describe("VurderingVurderarbeidsland", () => {
     };
 
     initialReduxState = {
-      form: {
-        [KV.Form.SOKNAD]: {
-          values: {
-            arbeidsstedOffshore: [],
-            arbeidsstedSkip: [
-              {
-                enhetNavn: "Dunfjæder",
-                fartsomradeKode: "INNENRIKS",
-                flaggLandkode: "GB",
-                innretningLandkode: "GB",
-                territorialfarvann: "GB",
-                foretakNavn: "SWECO NORGE AS",
-                foretakOrgnr: "967032271",
-              },
-            ],
-          },
+      behandlinger: { data: { behandlingID: 1 } },
+      soknadsbilde: {
+        behandlingID: 1,
+        verdier: {
+          arbeidsstedOffshore: [],
+          arbeidsstedSkip: [
+            {
+              enhetNavn: "Dunfjæder",
+              fartsomradeKode: "INNENRIKS",
+              flaggLandkode: "GB",
+              innretningLandkode: "GB",
+              territorialfarvann: "GB",
+              foretakNavn: "SWECO NORGE AS",
+              foretakOrgnr: "967032271",
+            },
+          ],
         },
       },
       mottatteOpplysninger: {

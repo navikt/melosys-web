@@ -1,6 +1,7 @@
 import { Page } from "@playwright/test";
 import { test, expect } from "../../../recording/fixtures";
 import { EosArbeidFlereLandPage } from "../../../pages/behandling/eos-arbeid-flere-land.page";
+import { SoknadslandPage } from "../../../pages/behandling/soknadsland.page";
 import { avklartfakta, EuEosArtikkel13Mock, LagretKall, mockEuEosArtikkel13 } from "../../../mocks/euEosArtikkel13Mock";
 
 /**
@@ -122,6 +123,22 @@ test.describe("EU/EØS Arbeid i flere land, artikkel 13 - skjema for utpek land 
     expect(sisteKall(mock, "POST", `/api/saksflyt/vedtak/${behandlingID}/fatt`)?.body).toEqual(
       expect.objectContaining({ mottakerinstitusjoner: [] }),
     );
+  });
+
+  test("arbeidsmønster viser ukjente søknadsland før autolagring", async ({ page }) => {
+    const søknadsland = new SoknadslandPage(page);
+    await søknadsland.installerKlokke();
+    await åpneOgGåTilArbeidsmønster(page, {});
+    await flereLandPage.verifiserIkkeTekst("Flere land. Ikke kjent hvilke");
+
+    await søknadsland.åpnePanel();
+    await søknadsland.rediger();
+    await søknadsland.stoppKlokken();
+    await søknadsland.fjern("Norge");
+    await søknadsland.fjern(SVERIGE);
+    await søknadsland.klikkFlereLandUkjentHvilke();
+
+    await flereLandPage.verifiserTekst("Flere land. Ikke kjent hvilke");
   });
 
   test("skal velge institusjon, forkorte utpekingen og sende fritekst", async ({ page }) => {
