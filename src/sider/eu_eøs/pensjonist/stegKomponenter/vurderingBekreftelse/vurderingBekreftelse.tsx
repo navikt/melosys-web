@@ -14,6 +14,7 @@ import { FieldValues, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { behandlingsresultatSelectors } from "../../../../../ducks/behandlingsresultat";
 import vurdering_bekreftelse, { FRITEKST_INNLEDNING, STANDARD_INNLEDNING } from "./vurderingBekreftelseSchema";
+import { vedtaksbrevFritekstSchema } from "../../../stegKomponenter/vedtaksbrevFritekstSchema";
 import { VedtaksbrevFritekstTeller } from "../../../stegKomponenter/vedtaksbrevFritekstTeller";
 import { Betalingsvalg } from "../../../../ftrl/saksbehandling/stegKomponenter/vurderingVedtak/betalingsvalg/betalingsvalg";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -168,7 +169,10 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
 
   const oppdaterFritekster = useCallback(
     (innledningFritekst: string, begrunnelseFritekst: string) => {
-      if (redigerbart && !vedtakPendingRef.current) {
+      const erInnenforMaksLengde = [innledningFritekst, begrunnelseFritekst].every((tekst) =>
+        vedtaksbrevFritekstSchema.isValidSync(tekst),
+      );
+      if (redigerbart && !vedtakPendingRef.current && erInnenforMaksLengde) {
         Api.Behandlinger.resultat
           .oppdaterFritekster(behandlingID, {
             innledningFritekst,
@@ -177,6 +181,10 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
           .then(() => {
             setLagretInnledning(innledningFritekst);
             setLagretBegrunnelse(begrunnelseFritekst);
+          })
+          .catch((error) => {
+            /* eslint-disable-next-line no-console */
+            console.error("Oppdatering av fritekster feilet: ", error);
           });
       }
     },
@@ -189,6 +197,8 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     const nyBegrunnelse = formValues.begrunnelseFritekst ?? "";
     if (innledningFritekstTilBrev !== lagretInnledning || nyBegrunnelse !== lagretBegrunnelse) {
       debouncedOppdaterFritekster(innledningFritekstTilBrev, nyBegrunnelse);
+    } else {
+      debouncedOppdaterFritekster.cancel();
     }
   }, [
     innledningFritekstTilBrev,

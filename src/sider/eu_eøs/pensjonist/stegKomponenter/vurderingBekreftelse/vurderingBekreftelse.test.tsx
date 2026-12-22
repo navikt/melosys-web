@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import MKV from "../../../../../melosyskodeverk";
@@ -212,6 +212,31 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
         }),
       { timeout: 2000 },
     );
+  });
+
+  it("lagrer ikke friteksten når saksbehandler ombestemmer seg før autolagringen", async () => {
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG),
+    });
+
+    await velgInnledning(FRITEKST_INNLEDNING);
+    await userEvent.type(screen.getByTestId("html-editor-innledningFritekst"), "Hei");
+    await velgInnledning(STANDARD_INNLEDNING);
+
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(Api.Behandlinger.resultat.oppdaterFritekster).not.toHaveBeenCalled();
+  });
+
+  it("autolagrer ikke fritekst over maksgrensen", async () => {
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG),
+    });
+
+    await velgInnledning(FRITEKST_INNLEDNING);
+    fireEvent.change(screen.getByTestId("html-editor-innledningFritekst"), { target: { value: "å".repeat(2001) } });
+
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(Api.Behandlinger.resultat.oppdaterFritekster).not.toHaveBeenCalled();
   });
 
   it("lagrer friteksten før iverksetting", async () => {
