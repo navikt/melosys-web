@@ -7,8 +7,6 @@ import { lagAvklartfakta } from "../../../../../felleskomponenter/stegvelger";
 import MKV from "../../../../../melosyskodeverk";
 import { BOOLSK_STRING } from "../../../../../constants";
 
-const preloadedState = { form: { soknad: { values: { soknadsland: {} } } } };
-
 const opprettLand = (k: any, t: any) => {
   return {
     land: {
@@ -35,9 +33,7 @@ describe("MarginaltArbeid", () => {
   });
 
   it("viser ikkeredigerbar landliste", async () => {
-    const { getByText, getAllByRole } = renderWithProviders(<MarginaltArbeid {...props} redigerbart={false} />, {
-      preloadedState,
-    });
+    const { getByText, getAllByRole } = renderWithProviders(<MarginaltArbeid {...props} redigerbart={false} />);
 
     expect(getByText("SVERIGE")).toBeInTheDocument();
     expect(getByText("NORGE")).toBeInTheDocument();
@@ -50,9 +46,7 @@ describe("MarginaltArbeid", () => {
   });
 
   it("oppdaterData mottar checkboxvalg", async () => {
-    const { getAllByRole } = renderWithProviders(<MarginaltArbeid {...props} />, {
-      preloadedState,
-    });
+    const { getAllByRole } = renderWithProviders(<MarginaltArbeid {...props} />);
 
     const checkboxes = getAllByRole("checkbox");
     await user.click(checkboxes[0]);

@@ -17,7 +17,7 @@ import Stegvelger, { STEG } from "../../../felleskomponenter/stegvelger";
 import { SoknadMenypanelForm } from "../../../felleskomponenter/menypanelForm";
 import { VirksomhetMelding } from "../../../felleskomponenter/alertmeldinger";
 
-import { formSelectors } from "../../../ducks/form";
+import { soknadErKlar } from "../../../ducks/menypanel/soknadsbilde";
 import { vurderUtpekingSelectors } from "../../../ducks/vurderUtpeking";
 import { redigerbartSelectors } from "../../../ducks/redigerbart";
 import { fagsakSelectors } from "../../../ducks/fagsaker";
@@ -60,7 +60,7 @@ function Vurderutpeking({
   lagreAnmodningsperioder,
   tilForsiden,
   startOgVisOppfriskModal,
-  soknadForm,
+  soknadKlar,
   mottatteOpplysninger = {},
   vurderUtpekingFormValues = {},
   hentLandkoder,
@@ -82,9 +82,7 @@ function Vurderutpeking({
   if (!behandlingID) return null;
   if (!behandlingstema) return null;
 
-  const mottatteOpplysningerErKlart = !(
-    Object.keys(soknadForm).length === 0 || Object.keys(mottatteOpplysninger).length === 0
-  );
+  const mottatteOpplysningerErKlart = soknadKlar && Object.keys(mottatteOpplysninger).length > 0;
 
   const forsteSteg = hentForsteSteg(behandlingstema);
 
@@ -168,7 +166,7 @@ Vurderutpeking.propTypes = {
   lagreLovvalgsperioder: PT.func.isRequired,
   lagreAnmodningsperioder: PT.func.isRequired,
   mottatteOpplysninger: MPT.MottatteOpplysninger,
-  soknadForm: PT.object.isRequired,
+  soknadKlar: PT.bool.isRequired,
   behandlingOppfriskes: PT.bool.isRequired,
   vurderUtpekingFormValues: PT.object,
   hentLandkoder: PT.func.isRequired,
@@ -188,7 +186,7 @@ const mapStateToProps = (state) => ({
     mottatteOpplysningerSelectors.PeriodeSelector(state).tom,
   ),
   mottatteOpplysninger: mottatteOpplysningerSelectors.MottatteOpplysningerDataSelector(state),
-  soknadForm: formSelectors.SoknadFormSelector(state),
+  soknadKlar: soknadErKlar(state),
   vurderUtpekingFormValues: vurderUtpekingSelectors.VerdierSelector(state),
 });
 

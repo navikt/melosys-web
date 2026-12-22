@@ -20,7 +20,7 @@ import { anmodningsperioderSelectors } from "../../../../../ducks/anmodningsperi
 
 import { avklartefaktaSelectors } from "../../../../../ducks/avklartefakta";
 import { behandlingsresultatSelectors } from "../../../../../ducks/behandlingsresultat";
-import { formSelectors } from "../../../../../ducks/form";
+import { soknadErKlar } from "../../../../../ducks/menypanel/soknadsbilde";
 
 import { stegMap } from "../../stegMap";
 
@@ -38,7 +38,7 @@ function Saksopplysninger({
   behandlingOppfriskes = false,
   redigerbart = null,
   behandlingID,
-  soknadForm,
+  soknadKlar,
   mottatteOpplysninger = {},
   behandlingsresultatType,
   fagsakStatusKode,
@@ -60,9 +60,7 @@ function Saksopplysninger({
   const erAvslåttPgaManglendeOpplysninger =
     behandlingsresultatType === MKV.Koder.behandlinger.behandlingsresultattyper.AVSLAG_MANGLENDE_OPPL;
   const visAvslåttPgaManglendeOpplysninger = erAvslåttPgaManglendeOpplysninger && !erHenlagtSak;
-  const mottatteOpplysningerErKlart = !(
-    Object.keys(soknadForm).length === 0 || Object.keys(mottatteOpplysninger).length === 0
-  );
+  const mottatteOpplysningerErKlart = soknadKlar && Object.keys(mottatteOpplysninger).length > 0;
   const visStegVelger = !erHenlagtSak && !erAvslåttPgaManglendeOpplysninger && mottatteOpplysningerErKlart;
   const forsteSteg = hentForsteSteg(behandlingstype);
 
@@ -107,7 +105,7 @@ Saksopplysninger.propTypes = {
   fagsakStatusKode: PT.string.isRequired,
   sendMottatteOpplysninger: PT.func.isRequired,
   mottatteOpplysninger: MPT.MottatteOpplysninger,
-  soknadForm: PT.object.isRequired,
+  soknadKlar: PT.bool.isRequired,
   lagreVilkarHandler: PT.func.isRequired,
   lagreAvklartefaktaHandler: PT.func.isRequired,
   lagreLovvalgsperioderHandler: PT.func.isRequired,
@@ -125,7 +123,7 @@ const mapStateToProps = (state) => ({
   fagsakStatusKode: fagsakSelectors.FagsakStatusSelector(state),
   behandlingsresultatType: behandlingsresultatSelectors.BehandlingsresultatTypeSelector(state),
   mottatteOpplysninger: mottatteOpplysningerSelectors.MottatteOpplysningerDataSelector(state),
-  soknadForm: formSelectors.SoknadFormSelector(state),
+  soknadKlar: soknadErKlar(state),
   anmodningsperioderErSendtUtlandet: anmodningsperioderSelectors.AnmodningsperioderErSendtUtlandetSelector(state),
 });
 

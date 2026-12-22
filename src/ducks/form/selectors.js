@@ -16,6 +16,7 @@ import { behandlingerSelectors } from "../behandlinger";
 import { MottatteOpplysningerTypeSelector } from "../mottatteOpplysninger/selectors";
 import { fagsakSelectors } from "../fagsaker";
 import { flytSelectors } from "../flyt";
+import { soknadensFeltfeil, soknadsverdier } from "../menypanel/soknadsbilde";
 
 const getFormState = (state, formName, defaultValue = {}) =>
   state.form[formName] ? state.form[formName] : defaultValue;
@@ -34,51 +35,54 @@ export const SoknadFormSelector = createSelector(
 
 export const SoknadFormValuesSelector = createSelector(SoknadFormSelector, (soknadForm) => soknadForm.values);
 
-export const MaritimtArbeidSelector = createSelector(
-  (state) => SoknadFormSelector(state).values,
-  (skjemaverdier) => [...skjemaverdier.arbeidsstedOffshore, ...skjemaverdier.arbeidsstedSkip],
-);
+const tomtObjekt = {};
+
+const oppgittAdresse = (soknad) => ({
+  husnummerEtasjeLeilighet: soknad.oppgittAdresseHusnummerEtasjeLeilighet,
+  gatenavn: soknad.oppgittAdresseGatenavn,
+  region: soknad.oppgittAdresseRegion,
+  postnummer: soknad.oppgittAdressePostnummer,
+  poststed: soknad.oppgittAdressePoststed,
+  landkode: soknad.oppgittAdresseLand,
+  tilleggsnavn: soknad.oppgittAdresseTilleggsnavn,
+  postboks: soknad.oppgittAdressePostboks,
+  coAdressenavn: soknad.coAdressenavn,
+});
 
 export const SoknadOppgittAdresseSelector = createSelector(
-  (state) => SoknadFormSelector(state).values || {},
-  (soknad) => ({
-    husnummerEtasjeLeilighet: soknad.oppgittAdresseHusnummerEtasjeLeilighet,
-    gatenavn: soknad.oppgittAdresseGatenavn,
-    region: soknad.oppgittAdresseRegion,
-    postnummer: soknad.oppgittAdressePostnummer,
-    poststed: soknad.oppgittAdressePoststed,
-    landkode: soknad.oppgittAdresseLand,
-    tilleggsnavn: soknad.oppgittAdresseTilleggsnavn,
-    postboks: soknad.oppgittAdressePostboks,
-    coAdressenavn: soknad.coAdressenavn,
-  }),
+  (state) => SoknadFormValuesSelector(state) ?? tomtObjekt,
+  oppgittAdresse,
 );
+
+const harAdresseverdier = (adresse) => !Object.values(adresse).every((felt) => Utils._isNil(felt) || felt === "");
 
 export const SoknadOppgittAdresseHarVerdierSelector = createSelector(
   (state) => SoknadOppgittAdresseSelector(state),
-  (oppgittadresse) => !Object.values(oppgittadresse).every((felt) => Utils._isNil(felt) || felt === ""),
+  harAdresseverdier,
 );
 
 export const SoknadErrorsSelector = createSelector(
-  (state) => SoknadFormSelector(state).syncErrors || {},
-  (state) => SoknadFormSelector(state).values || {},
-  (state) => ({
-    skalOppgittAdresseValideres: SoknadOppgittAdresseHarVerdierSelector(state),
-    harUnntaksregistreringFlyt: flytSelectors.HarUnntaksregistreringFlytSelector(state),
-    behandlingstema: behandlingerSelectors.BehandlingstemaKodeSelector(state),
-    mottatteOpplysningerType: MottatteOpplysningerTypeSelector(state),
-    sakstype: fagsakSelectors.SakstypeKodeSelector(state),
-  }),
-  (soknadformSyncErrors, soknadformValues, context) => {
-    const settings = {
-      context,
-    };
-    /* syncErrors forsvinner fra redux-form state når et felt ikke blir rendret lenger(dette skjer når man er ferdig
-    med å editere et EditerbartElement). Dette forårsaket at valideringer av menypunkter ikke dukket opp.
-    Validerer derfor formValues her og merger med syncErrors. */
-    const soknadformErrors = lagYupToReduxformErrorMapper(soknadSchema, settings)(soknadformValues);
+  (state) => soknadensFeltfeil(state),
+  (state) => soknadsverdier(state),
+  (state) => flytSelectors.HarUnntaksregistreringFlytSelector(state),
+  (state) => behandlingerSelectors.BehandlingstemaKodeSelector(state),
+  (state) => MottatteOpplysningerTypeSelector(state),
+  (state) => fagsakSelectors.SakstypeKodeSelector(state),
+  (feltfeil, verdier, harUnntaksregistreringFlyt, behandlingstema, mottatteOpplysningerType, sakstype) => {
+    if (!verdier) return tomtObjekt;
 
-    return Utils._merge(soknadformErrors, soknadformSyncErrors);
+    const settings = {
+      context: {
+        skalOppgittAdresseValideres: harAdresseverdier(oppgittAdresse(verdier)),
+        harUnntaksregistreringFlyt,
+        behandlingstema,
+        mottatteOpplysningerType,
+        sakstype,
+      },
+    };
+    // Redux-form fjerner feltfeil når redigeringen lukkes. Valider hele søknaden også da.
+    const skjemafeil = lagYupToReduxformErrorMapper(soknadSchema, settings)(verdier);
+    return Utils._merge(skjemafeil, feltfeil);
   },
 );
 
@@ -101,4 +105,4 @@ const finnPanelFeil = (errors) => {
   return panelFeil;
 };
 
-export const PanelFeilSelector = createSelector(SoknadErrorsSelector, (soknadErrors) => finnPanelFeil(soknadErrors));
+export const PanelFeilSelector = createSelector(SoknadErrorsSelector, finnPanelFeil);

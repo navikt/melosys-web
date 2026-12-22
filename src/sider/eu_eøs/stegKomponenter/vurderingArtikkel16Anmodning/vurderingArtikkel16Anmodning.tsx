@@ -346,7 +346,7 @@ export function VurderingArtikkel16Anmodning({
                   <Nav.Radio value={NEI}>Nei</Nav.Radio>
                 </Nav.HStack>
               </Nav.RadioGroup>
-              <Nav.Alert variant="info" size="small" inline>
+              <Nav.Alert variant="info">
                 {skalBeregneTrygdeavgift
                   ? "Trygdeavgift skal betales til NAV"
                   : "Trygdeavgift skal ikke betales til NAV"}

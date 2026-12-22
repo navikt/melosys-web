@@ -26,7 +26,7 @@ const mapStateToProps = (state: RootState) => ({
 });
 
 const mapDispatchToProps = (dispatch: ThunkDispatch<RootState, unknown, AnyAction>) => ({
-  lagreSoknad: () => dispatch(mottatteOpplysningerOperations.lagre()),
+  lagreRegistrering: () => dispatch(mottatteOpplysningerOperations.lagreFraState()),
 });
 
 const connector = connect(mapStateToProps, mapDispatchToProps);
@@ -36,7 +36,7 @@ type RegistreringProps = PropsFromRedux & {
 };
 
 function Registrering({
-  lagreSoknad,
+  lagreRegistrering,
   startOgVisOppfriskModal,
 }: RegistreringProps & InjectedFormProps<KV.Form.RegistreringPanelerFormData, RegistreringProps>) {
   const submitHandler: FormEventHandler<HTMLFormElement> = (event) => {
@@ -44,7 +44,7 @@ function Registrering({
   };
 
   const lagreSoknadOgOppfriskSaksopplysninger = async () => {
-    await lagreSoknad();
+    await lagreRegistrering();
     startOgVisOppfriskModal();
   };
 

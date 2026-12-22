@@ -102,10 +102,9 @@ const renderStegvelger = ({
       behandlinger: { data: { behandlingID: BEHANDLING_ID, redigerbart, oppsummering } },
       lovvalgsperioder,
       // En gyldig søknad, ellers stopper stegvelgeren navigeringen med feilmeldinger for mottatte opplysninger.
-      form: {
-        soknad: {
-          values: { soknadsperiodeFom: "01.01.2026", foedestedOgLand: { foedested: "Oslo", foedeland: "NO" } },
-        },
+      soknadsbilde: {
+        behandlingID: BEHANDLING_ID,
+        verdier: { soknadsperiodeFom: "01.01.2026", foedestedOgLand: { foedested: "Oslo", foedeland: "NO" } },
       },
     },
   });

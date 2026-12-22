@@ -7,17 +7,12 @@ describe("VurderingArbeidsmonster", () => {
   let props: any;
 
   const initialReduxState = {
-    form: {
-      soknad: {
-        initial: {
-          soknadsland: {
-            flereLandUkjentHvilke: true,
-          },
-        },
-        values: {
-          soknadsland: {
-            flereLandUkjentHvilke: true,
-          },
+    behandlinger: { data: { behandlingID: 1 } },
+    soknadsbilde: {
+      behandlingID: 1,
+      verdier: {
+        soknadsland: {
+          flereLandUkjentHvilke: true,
         },
       },
     },

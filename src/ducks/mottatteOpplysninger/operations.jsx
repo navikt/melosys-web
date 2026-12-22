@@ -9,7 +9,7 @@ import MKV from "../../melosyskodeverk";
 
 import { doThenDispatch } from "../../services/utils";
 
-import { formSelectors } from "../form";
+import { soknadsverdier } from "../menypanel/soknadsbilde";
 import { vurderUtpekingSelectors } from "../vurderUtpeking";
 import { behandlingerSelectors } from "../behandlinger";
 import { OrganisasjonOperations } from "../organisasjoner";
@@ -58,10 +58,10 @@ export function send(bid, mottatteOpplysninger) {
 
 export function oppdaterState() {
   return (dispatch, getState) => {
-    const mottatteOpplysningerData = {
-      ...formSelectors.SoknadFormSelector(getState()).values,
-    };
+    const verdier = soknadsverdier(getState());
+    if (Utils._isEmpty(verdier)) return false;
 
+    const mottatteOpplysningerData = { ...verdier };
     const mottatteOpplysningerType = Selectors.MottatteOpplysningerTypeSelector(getState());
 
     if (mottatteOpplysningerType === MKV.Koder.mottatteopplysningertyper.SED) {
@@ -69,9 +69,8 @@ export function oppdaterState() {
         vurderUtpekingSelectors.OvergangsregelbestemmelserSelector(getState());
     }
 
-    if (Utils._isEmpty(mottatteOpplysningerData)) return;
-
     dispatch(Actions.oppdaterState(mottatteOpplysningerData));
+    return true;
   };
 }
 
@@ -139,9 +138,14 @@ const lagMottatteOpplysningerData = (mottatteOpplysninger, mottatteOpplysningerT
 };
 
 export function lagre() {
-  return (dispatch, getState) => {
-    dispatch(oppdaterState());
+  return (dispatch) => {
+    if (!dispatch(oppdaterState())) return;
+    return dispatch(lagreFraState());
+  };
+}
 
+export function lagreFraState() {
+  return (dispatch, getState) => {
     const mottatteOpplysninger = Selectors.MottatteOpplysningerDataSelector(getState());
     const mottatteOpplysningerType = Selectors.MottatteOpplysningerTypeSelector(getState());
     const behandlingID = behandlingerSelectors.BehandlingIDSelector(getState());
