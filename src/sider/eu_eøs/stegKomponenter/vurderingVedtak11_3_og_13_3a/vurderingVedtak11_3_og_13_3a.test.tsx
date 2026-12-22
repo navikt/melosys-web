@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import MKV from "../../../../melosyskodeverk";
@@ -94,6 +94,7 @@ describe("VurderingVedtak11_3_og_13_3a uten periode", () => {
     vi.clearAllMocks();
     props = {
       redigerbart: true,
+      aktivtSteg: true,
       tilbake: vi.fn(),
       pdfDokumenter: [],
       harFeilmeldinger: false,
@@ -223,6 +224,26 @@ describe("VurderingVedtak11_3_og_13_3a uten periode", () => {
       );
     });
 
+    it("lagrer ikke når steget ikke er åpnet", async () => {
+      renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} aktivtSteg={false} />, {
+        preloadedState: lagState(),
+      });
+
+      await skrivInnledning("Hei");
+
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      expect(Api.Behandlinger.resultat.oppdaterFritekster).not.toHaveBeenCalled();
+    });
+
+    it("lagrer ikke tekst over maksgrensen", async () => {
+      renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, { preloadedState: lagState() });
+
+      fireEvent.change(screen.getByTestId("html-editor-innledningFritekst"), { target: { value: "å".repeat(2001) } });
+
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      expect(Api.Behandlinger.resultat.oppdaterFritekster).not.toHaveBeenCalled();
+    });
+
     it("avbryter ventende lagring når vedtaket fattes", async () => {
       renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, { preloadedState: lagState() });
 
@@ -241,6 +262,7 @@ describe("VurderingVedtak11_3_og_13_3a uten periode", () => {
 describe("VurderingVedtak11_3_og_13_3a med periode", () => {
   const props: any = {
     redigerbart: true,
+    aktivtSteg: true,
     tilbake: vi.fn(),
     pdfDokumenter: [],
     harFeilmeldinger: false,

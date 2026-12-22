@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FieldValues, useForm } from "react-hook-form";
 import { behandlingsresultatSelectors } from "../../../../ducks/behandlingsresultat";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { vedtaksbrevFritekstSchema } from "../vedtaksbrevFritekstSchema";
 import { VedtaksbrevFritekstTeller } from "../vedtaksbrevFritekstTeller";
 import vurderingVedtak_11_3_og_13_3aSchema from "./vurderingVedtak11_3_og_13_3aSchema";
 import { vedtakOperations } from "../../../../ducks/vedtak";
@@ -34,6 +35,7 @@ import "../vurderingVedtak/vurderingVedtak.less";
 
 interface VurderingVedtakProps {
   tilbake: () => void;
+  aktivtSteg: boolean;
   redigerbart: boolean;
   pdfDokumenter: (BrevDokumentMetadataType | SedDokumentMetadataType)[];
   harFeilmeldinger: boolean;
@@ -43,6 +45,7 @@ interface VurderingVedtakProps {
 
 export function VurderingVedtak11_3_og_13_3a({
   redigerbart,
+  aktivtSteg,
   tilbake,
   pdfDokumenter,
   harFeilmeldinger,
@@ -102,15 +105,27 @@ export function VurderingVedtak11_3_og_13_3a({
   const formValues = watch();
 
   const oppdaterFritekster = useCallback(() => {
-    if (redigerbart && !vedtakPendingRef.current) {
-      Api.Behandlinger.resultat.oppdaterFritekster(behandlingID, {
-        innledningFritekst: getValues("innledningFritekst"),
-        begrunnelseFritekst: getValues("begrunnelseFritekst"),
+    const fritekster = {
+      innledningFritekst: getValues("innledningFritekst"),
+      begrunnelseFritekst: getValues("begrunnelseFritekst"),
+    };
+    const erInnenforMaksLengde = Object.values(fritekster).every((tekst) =>
+      vedtaksbrevFritekstSchema.isValidSync(tekst),
+    );
+    if (redigerbart && !vedtakPendingRef.current && erInnenforMaksLengde) {
+      Api.Behandlinger.resultat.oppdaterFritekster(behandlingID, fritekster).catch((error) => {
+        /* eslint-disable-next-line no-console */
+        console.error("Oppdatering av fritekster feilet: ", error);
       });
     }
   }, [behandlingID, redigerbart, getValues]);
 
   const debouncedOppdaterFritekster = useMemo(() => Utils._debounce(oppdaterFritekster, 1000), [oppdaterFritekster]);
+
+  // Alle stegene er montert samtidig, og editoren kan endre eldre tekst når den lastes. Det skal ikke lagres.
+  const autolagreFritekster = () => {
+    if (aktivtSteg) debouncedOppdaterFritekster();
+  };
 
   useEffect(() => () => debouncedOppdaterFritekster.cancel(), [debouncedOppdaterFritekster]);
 
@@ -340,7 +355,7 @@ export function VurderingVedtak11_3_og_13_3a({
             control={control}
             className="fritekst_editor"
             disabled={!redigerbart}
-            onChange={debouncedOppdaterFritekster}
+            onChange={autolagreFritekster}
           />
           <VedtaksbrevFritekstTeller verdi={formValues.innledningFritekst} />
         </Nav.Column>
@@ -356,7 +371,7 @@ export function VurderingVedtak11_3_og_13_3a({
             control={control}
             className="fritekst_editor"
             disabled={!redigerbart}
-            onChange={debouncedOppdaterFritekster}
+            onChange={autolagreFritekster}
           />
           <VedtaksbrevFritekstTeller verdi={formValues.begrunnelseFritekst} />
         </Nav.Column>
