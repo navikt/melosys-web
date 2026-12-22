@@ -1,3 +1,4 @@
+import { htmlTilRenTekst } from "../felleskomponenter/htmlEditor/htmlTilRenTekst";
 import { toInteger } from "lodash";
 
 export function boolTilNorsk(value: boolean): string {
@@ -96,8 +97,8 @@ export function separerListeMedBindestrek(liste: string[] | string): string {
 }
 
 export function harStrengInnhold(streng?: string | null): boolean {
-  // htmlEditor har defaultverdi <p></p> når feltet er tomt.
-  return !!streng && streng.replace("<p></p>", "").replace("<p><br></p>", "").trim() !== "";
+  // Tomme avsnitt og mellomrom fra htmlEditor er tagger uten tekst.
+  return !!streng && htmlTilRenTekst(streng) !== "";
 }
 
 const textEncoder = new TextEncoder();

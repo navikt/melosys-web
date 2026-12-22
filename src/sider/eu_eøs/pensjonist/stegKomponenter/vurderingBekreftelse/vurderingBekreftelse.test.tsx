@@ -9,6 +9,7 @@ import { STATUS } from "../../../../../services";
 import { kontrollOperations } from "../../../../../ducks/kontroll";
 
 import VurderingBekreftelse from "./vurderingBekreftelse";
+import { FRITEKST_INNLEDNING, STANDARD_INNLEDNING } from "./vurderingBekreftelseSchema";
 
 vi.mock("../../../../../services/api", () => ({
   Fagsaker: {
@@ -96,6 +97,9 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
     vi.mocked(Api.Trygdeavgift.hentFakturamottaker).mockResolvedValue({ navn: "Ola Nordmann" } as any);
     vi.mocked(Api.Trygdeavgift.hentTrygdeavgiftMottaker).mockResolvedValue({} as any);
     vi.mocked(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).mockResolvedValue(undefined as any);
+    vi.mocked(Api.Behandlinger.resultat.oppdaterFritekster)
+      .mockReset()
+      .mockResolvedValue({} as any);
   });
 
   it("sender ENDRINGSVEDTAK til kontrollen og iverksettingen ved ny vurdering", async () => {
@@ -150,27 +154,37 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
     );
   });
 
-  it("viser standard innledning som default, lar bruker velge fritekst innledning og viser omdøpt begrunnelsesfelt", async () => {
-    vi.mocked(Api.Behandlinger.resultat.oppdaterFritekster).mockResolvedValue({} as any);
+  const velgInnledning = (valg: string) => userEvent.selectOptions(screen.getByLabelText("Innledning"), valg);
 
+  it("viser standard innledning uten editor når ingenting er lagret", () => {
     renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
       preloadedState: lagState(FØRSTEGANG),
     });
 
-    expect(screen.getByLabelText("Fritekst for trygdeavgift")).toBeInTheDocument();
+    expect(screen.getByLabelText("Innledning")).toHaveValue(STANDARD_INNLEDNING);
     expect(screen.queryByTestId("html-editor-innledningFritekst")).not.toBeInTheDocument();
+  });
 
-    const innledningSelect = screen.getByLabelText("Innledning");
-    await userEvent.selectOptions(innledningSelect, "FRITEKST_INNLEDNING");
+  it("krever tekst når fritekst er valgt", async () => {
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG),
+    });
 
-    const innledningEditor = screen.getByTestId("html-editor-innledningFritekst");
-    expect(innledningEditor).toBeInTheDocument();
-
+    await velgInnledning(FRITEKST_INNLEDNING);
     const knapp = screen.getByRole("button", { name: "Bekreft og send orienteringsbrev til bruker" });
     await waitFor(() => expect(knapp).toBeDisabled());
 
-    await userEvent.type(innledningEditor, "<p>Egen innledning</p>");
+    await userEvent.type(screen.getByTestId("html-editor-innledningFritekst"), "<p>Egen innledning</p>");
     await waitFor(() => expect(knapp).toBeEnabled());
+  });
+
+  it("autolagrer friteksten", async () => {
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG),
+    });
+
+    await velgInnledning(FRITEKST_INNLEDNING);
+    await userEvent.type(screen.getByTestId("html-editor-innledningFritekst"), "<p>Egen innledning</p>");
 
     await waitFor(
       () =>
@@ -180,9 +194,14 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
         }),
       { timeout: 2000 },
     );
+  });
 
-    vi.mocked(Api.Behandlinger.resultat.oppdaterFritekster).mockClear();
-    await userEvent.selectOptions(innledningSelect, "STANDARD_INNLEDNING");
+  it("tømmer lagret fritekst når standardtekst velges", async () => {
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG, undefined, { innledningFritekst: "<p>Lagret innledning</p>" }),
+    });
+
+    await velgInnledning(STANDARD_INNLEDNING);
 
     expect(screen.queryByTestId("html-editor-innledningFritekst")).not.toBeInTheDocument();
     await waitFor(
@@ -195,6 +214,60 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
     );
   });
 
+  it("lagrer friteksten før iverksetting", async () => {
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG),
+    });
+
+    await velgInnledning(FRITEKST_INNLEDNING);
+    await userEvent.type(screen.getByTestId("html-editor-innledningFritekst"), "<p>Egen innledning</p>");
+    await fattVedtak();
+
+    await waitFor(() => expect(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).toHaveBeenCalledTimes(1));
+    expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenLastCalledWith(42, {
+      innledningFritekst: "<p>Egen innledning</p>",
+      begrunnelseFritekst: "",
+    });
+    expect(vi.mocked(Api.Behandlinger.resultat.oppdaterFritekster).mock.invocationCallOrder.at(-1)).toBeLessThan(
+      vi.mocked(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).mock.invocationCallOrder[0],
+    );
+  });
+
+  it("lagrer standardtekst før iverksetting selv om en autolagring av fritekst er underveis", async () => {
+    vi.mocked(Api.Behandlinger.resultat.oppdaterFritekster).mockReturnValueOnce(new Promise(() => {}) as any);
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG),
+    });
+
+    await velgInnledning(FRITEKST_INNLEDNING);
+    await userEvent.type(screen.getByTestId("html-editor-innledningFritekst"), "<p>Egen innledning</p>");
+    await waitFor(() => expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalledTimes(1), {
+      timeout: 2000,
+    });
+    await velgInnledning(STANDARD_INNLEDNING);
+    await fattVedtak();
+
+    await waitFor(() => expect(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).toHaveBeenCalledTimes(1));
+    expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenLastCalledWith(42, {
+      innledningFritekst: "",
+      begrunnelseFritekst: "",
+    });
+  });
+
+  it("iverksetter ikke når lagringen feiler", async () => {
+    vi.mocked(Api.Behandlinger.resultat.oppdaterFritekster).mockRejectedValue(new Error("Lagring feilet"));
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG),
+    });
+
+    await fattVedtak();
+
+    await waitFor(() => expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalled());
+    const knapp = screen.getByRole("button", { name: "Bekreft og send orienteringsbrev til bruker" });
+    await waitFor(() => expect(knapp).toBeEnabled());
+    expect(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).not.toHaveBeenCalled();
+  });
+
   it("forhåndsvelger fritekst innledning når innledningFritekst er lagret", () => {
     renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
       preloadedState: lagState(FØRSTEGANG, undefined, {
@@ -202,7 +275,7 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
       }),
     });
 
-    expect(screen.getByLabelText("Innledning")).toHaveValue("FRITEKST_INNLEDNING");
+    expect(screen.getByLabelText("Innledning")).toHaveValue(FRITEKST_INNLEDNING);
     expect(screen.getByTestId("html-editor-innledningFritekst")).toHaveValue("<p>Lagret innledning</p>");
   });
 });
