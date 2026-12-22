@@ -80,7 +80,7 @@ const lagState = (behandlingsresultatOverrides: Record<string, unknown> = {}) =>
       },
     },
     behandlingsresultat: { status: STATUS.OK, data: { begrunnelseKoder: [], ...behandlingsresultatOverrides } },
-    mottatteOpplysninger: { status: STATUS.OK, data: { periode: { fom: "2027-01-01", tom: "2027-12-31" } } },
+    mottatteOpplysninger: { status: STATUS.OK, data: { data: { periode: { fom: "2027-01-01", tom: "2027-12-31" } } } },
     lovvalgsperioder: {
       status: STATUS.OK,
       data: [{ fomDato: "2027-01-01", tomDato: "2027-06-30", lovvalgsbestemmelse: ART11_3A }],
@@ -182,46 +182,90 @@ describe("VurderingVedtak11_3_og_13_3a uten periode", () => {
     );
   });
 
-  it("debouncer auto-lagring ved redigering og tømming, og kansellerer ventende lagring ved fattVedtak", async () => {
-    const oppdaterFriteksterSpy = vi
-      .spyOn(Api.Behandlinger.resultat, "oppdaterFritekster")
-      .mockResolvedValue({} as any);
+  describe("autolagring av fritekst", () => {
+    const skrivInnledning = (tekst: string) =>
+      userEvent.type(screen.getByTestId("html-editor-innledningFritekst"), tekst);
 
-    renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, { preloadedState: lagState() });
-
-    const innledningFelt = screen.getByTestId("html-editor-innledningFritekst");
-    await userEvent.type(innledningFelt, "Hei");
-
-    expect(oppdaterFriteksterSpy).not.toHaveBeenCalled();
-
-    await waitFor(() => expect(oppdaterFriteksterSpy).toHaveBeenCalledTimes(1), { timeout: 2500 });
-    expect(oppdaterFriteksterSpy).toHaveBeenCalledWith(42, {
-      innledningFritekst: "Hei",
-      begrunnelseFritekst: "",
+    beforeEach(() => {
+      vi.spyOn(Api.Behandlinger.resultat, "oppdaterFritekster").mockResolvedValue({} as any);
     });
-    expect(kontrollOperations.kontrollerFerdigbehandling).toHaveBeenCalledTimes(1);
 
-    oppdaterFriteksterSpy.mockClear();
-    await userEvent.clear(innledningFelt);
+    it("lagrer én gang etter at saksbehandler har sluttet å skrive, uten ny kontroll", async () => {
+      renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, { preloadedState: lagState() });
 
-    await waitFor(
-      () =>
-        expect(oppdaterFriteksterSpy).toHaveBeenCalledWith(42, {
-          innledningFritekst: "",
-          begrunnelseFritekst: "",
-        }),
-      { timeout: 2500 },
+      await skrivInnledning("Hei");
+      expect(Api.Behandlinger.resultat.oppdaterFritekster).not.toHaveBeenCalled();
+
+      await waitFor(() => expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalledTimes(1), {
+        timeout: 2500,
+      });
+      expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalledWith(42, {
+        innledningFritekst: "Hei",
+        begrunnelseFritekst: "",
+      });
+      expect(kontrollOperations.kontrollerFerdigbehandling).toHaveBeenCalledTimes(1);
+    });
+
+    it("lagrer når feltet tømmes", async () => {
+      renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, {
+        preloadedState: lagState({ innledningFritekst: "Lagret" }),
+      });
+
+      await userEvent.clear(screen.getByTestId("html-editor-innledningFritekst"));
+
+      await waitFor(
+        () =>
+          expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalledWith(42, {
+            innledningFritekst: "",
+            begrunnelseFritekst: "",
+          }),
+        { timeout: 2500 },
+      );
+    });
+
+    it("avbryter ventende lagring når vedtaket fattes", async () => {
+      renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, { preloadedState: lagState() });
+
+      await skrivInnledning("Siste");
+      const fattKnapp = screen.getByRole("button", { name: "Fatt vedtak" });
+      await waitFor(() => expect(fattKnapp).toBeEnabled());
+      await userEvent.click(fattKnapp);
+
+      await waitFor(() => expect(vedtakOperations.fatt).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      expect(Api.Behandlinger.resultat.oppdaterFritekster).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("VurderingVedtak11_3_og_13_3a med periode", () => {
+  const props: any = {
+    redigerbart: true,
+    tilbake: vi.fn(),
+    pdfDokumenter: [],
+    harFeilmeldinger: false,
+    validerMottatteOpplysninger: vi.fn().mockResolvedValue(undefined),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("lagrer ikke lovvalgsperioden mens datoen er ugyldig", async () => {
+    renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, { preloadedState: lagState() });
+    await waitFor(() => expect(lovvalgsperioderOperations.opprettLovvalgsperiode).toHaveBeenCalledTimes(1));
+
+    const startdato = screen.getByLabelText("Startdato");
+    await userEvent.type(startdato, "{Backspace}");
+    expect(startdato).toHaveValue("01.01.202");
+    expect(screen.getByRole("button", { name: "Fatt vedtak" })).toBeDisabled();
+    expect(lovvalgsperioderOperations.opprettLovvalgsperiode).toHaveBeenCalledTimes(1);
+
+    await userEvent.type(startdato, "7");
+    await waitFor(() => expect(lovvalgsperioderOperations.opprettLovvalgsperiode).toHaveBeenCalledTimes(2));
+    expect(lovvalgsperioderOperations.opprettLovvalgsperiode).toHaveBeenLastCalledWith(
+      42,
+      expect.objectContaining({ fomDato: "2027-01-01", tomDato: "2027-06-30" }),
     );
-
-    oppdaterFriteksterSpy.mockClear();
-    await userEvent.type(innledningFelt, "Siste");
-    const fattKnapp = screen.getByRole("button", { name: "Fatt vedtak" });
-    await waitFor(() => expect(fattKnapp).toBeEnabled());
-    await userEvent.click(fattKnapp);
-
-    await waitFor(() => expect(vedtakOperations.fatt).toHaveBeenCalled());
-    expect(oppdaterFriteksterSpy).not.toHaveBeenCalled();
-
-    oppdaterFriteksterSpy.mockRestore();
   });
 });

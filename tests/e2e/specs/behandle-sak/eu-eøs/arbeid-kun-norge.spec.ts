@@ -53,7 +53,8 @@ test.describe("EU/EØS Arbeid kun i Norge - uten forskuddsfakturering", () => {
       behandlingsresultatTypeKode: "FASTSATT_LOVVALGSLAND",
       kopiTilArbeidsgiver: false,
       vedtakstype: "FØRSTEGANGSVEDTAK",
-      begrunnelseFritekst: BEGRUNNELSE,
+      innledningFritekst: null,
+      begrunnelseFritekst: `<div class="ql-fritekst"><p>${BEGRUNNELSE}</p></div>`,
     });
     expect(mock.ikkeMockedeKall).toEqual([]);
   });

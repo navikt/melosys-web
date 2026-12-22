@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FieldValues, useForm } from "react-hook-form";
 import { behandlingsresultatSelectors } from "../../../../ducks/behandlingsresultat";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { VedtaksbrevFritekstTeller } from "../vedtaksbrevFritekstTeller";
 import vurderingVedtak_11_3_og_13_3aSchema from "./vurderingVedtak11_3_og_13_3aSchema";
 import { vedtakOperations } from "../../../../ducks/vedtak";
 import { lovvalgsperioderOperations, lovvalgsperioderSelectors } from "../../../../ducks/lovvalgsperioder";
@@ -63,10 +64,8 @@ export function VurderingVedtak11_3_og_13_3a({
   const behandling = useSelector(behandlingerSelectors.BehandlingerSelector) as any;
   const behandlingID = useSelector(behandlingerSelectors.BehandlingIDSelector) as number;
   const vedtakstype = useSelector(behandlingsresultatSelectors.VedtakstypeSelector);
-  const lagretInnledningFritekstFraStore = useSelector(behandlingsresultatSelectors.InnledningFritekstSelector);
-  const lagretBegrunnelseFritekstFraStore = useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector);
-  const [lagretInnledning, setLagretInnledning] = useState(lagretInnledningFritekstFraStore || "");
-  const [lagretBegrunnelse, setLagretBegrunnelse] = useState(lagretBegrunnelseFritekstFraStore || "");
+  const lagretInnledningFritekst = useSelector(behandlingsresultatSelectors.InnledningFritekstSelector);
+  const lagretBegrunnelseFritekst = useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector);
   const [kontrollerPending, setKontrollerPending] = useState(false);
   const [vedtakPending, setVedtakPending] = useState(false);
   const vedtakPendingRef = useRef(false);
@@ -80,7 +79,7 @@ export function VurderingVedtak11_3_og_13_3a({
 
   const [initiellLovvalgsperiode] = useState({ formattedFom, formattedTom });
 
-  const { watch, setValue, control, formState } = useForm({
+  const { watch, setValue, getValues, trigger, control, formState } = useForm({
     context: {
       soknadsperiode,
       visPeriode,
@@ -90,8 +89,8 @@ export function VurderingVedtak11_3_og_13_3a({
     defaultValues: {
       kopiTilArbeidsgiver: false,
       vedtakstypebegrunnelse: useSelector(behandlingsresultatSelectors.BegrunnelseKoderSelector)[0],
-      innledningFritekst: lagretInnledningFritekstFraStore || "",
-      begrunnelseFritekst: lagretBegrunnelseFritekstFraStore || "",
+      innledningFritekst: lagretInnledningFritekst || "",
+      begrunnelseFritekst: lagretBegrunnelseFritekst || "",
       ...(visPeriode && {
         lovvalgsbestemmelse: lovvalgsperiode?.lovvalgsbestemmelse ?? "",
         fom: initiellLovvalgsperiode.formattedFom,
@@ -102,40 +101,16 @@ export function VurderingVedtak11_3_og_13_3a({
   });
   const formValues = watch();
 
-  const oppdaterFritekster = useCallback(
-    (values: { innledningFritekst?: string; begrunnelseFritekst?: string }) => {
-      if (values && redigerbart && !vedtakPendingRef.current) {
-        const nyInnledning = values.innledningFritekst ?? "";
-        const nyBegrunnelse = values.begrunnelseFritekst ?? "";
-        Api.Behandlinger.resultat
-          .oppdaterFritekster(behandlingID, {
-            innledningFritekst: nyInnledning,
-            begrunnelseFritekst: nyBegrunnelse,
-          })
-          .then(() => {
-            setLagretInnledning(nyInnledning);
-            setLagretBegrunnelse(nyBegrunnelse);
-          });
-      }
-    },
-    [behandlingID, redigerbart],
-  );
+  const oppdaterFritekster = useCallback(() => {
+    if (redigerbart && !vedtakPendingRef.current) {
+      Api.Behandlinger.resultat.oppdaterFritekster(behandlingID, {
+        innledningFritekst: getValues("innledningFritekst"),
+        begrunnelseFritekst: getValues("begrunnelseFritekst"),
+      });
+    }
+  }, [behandlingID, redigerbart, getValues]);
 
   const debouncedOppdaterFritekster = useMemo(() => Utils._debounce(oppdaterFritekster, 1000), [oppdaterFritekster]);
-
-  useEffect(() => {
-    const nyInnledning = formValues.innledningFritekst ?? "";
-    const nyBegrunnelse = formValues.begrunnelseFritekst ?? "";
-    if (nyInnledning !== lagretInnledning || nyBegrunnelse !== lagretBegrunnelse) {
-      debouncedOppdaterFritekster({ innledningFritekst: nyInnledning, begrunnelseFritekst: nyBegrunnelse });
-    }
-  }, [
-    formValues?.innledningFritekst,
-    formValues?.begrunnelseFritekst,
-    lagretInnledning,
-    lagretBegrunnelse,
-    debouncedOppdaterFritekster,
-  ]);
 
   useEffect(() => () => debouncedOppdaterFritekster.cancel(), [debouncedOppdaterFritekster]);
 
@@ -159,8 +134,8 @@ export function VurderingVedtak11_3_og_13_3a({
 
   const mapDokumenter = (dokumenter: BrevDokumentMetadataType[]) => {
     return dokumenter.map((dokument: BrevDokumentMetadataType) => {
-      dokument.dokumentData.innledningFritekst = formValues?.innledningFritekst ?? "";
-      dokument.dokumentData.begrunnelseFritekst = formValues?.begrunnelseFritekst ?? "";
+      dokument.dokumentData.innledningFritekst = formValues.innledningFritekst ?? "";
+      dokument.dokumentData.begrunnelseFritekst = formValues.begrunnelseFritekst ?? "";
       dokument.dokumentData.nyVurderingBakgrunn = formValues.vedtakstypebegrunnelse;
       return dokument;
     });
@@ -197,8 +172,8 @@ export function VurderingVedtak11_3_og_13_3a({
       behandlingsresultatTypeKode: MKV.Koder.behandlinger.behandlingsresultattyper.FASTSATT_LOVVALGSLAND,
       kopiTilArbeidsgiver: formValues.kopiTilArbeidsgiver,
       vedtakstype: vedtakstype || MKV.Koder.vedtakstyper.FØRSTEGANGSVEDTAK,
-      innledningFritekst: formValues?.innledningFritekst || null,
-      begrunnelseFritekst: formValues?.begrunnelseFritekst || null,
+      innledningFritekst: formValues.innledningFritekst || null,
+      begrunnelseFritekst: formValues.begrunnelseFritekst || null,
       nyVurderingBakgrunn: formValues.vedtakstypebegrunnelse,
     };
   };
@@ -234,19 +209,26 @@ export function VurderingVedtak11_3_og_13_3a({
   const erNyVurdering =
     behandling.oppsummering.behandlingstype.kode === MKV.Koder.behandlinger.behandlingstyper.NY_VURDERING;
 
-  useEffect(() => {
-    if (formState.isValid) {
-      setKontrollerPending(true);
-      // Uten periode er lovvalgsperioden allerede lagret i periodesteget.
-      const lagre = visPeriode
-        ? lagreLovvalgsperiode({
-            fomDato: Utils.dato.formatterDatoTilISO(fom),
-            tomDato: Utils.dato.formatterDatoTilISO(tom, ""),
-            lovvalgsbestemmelse,
-          })
-        : Promise.resolve();
-      lagre.then(() => kontroller().then(() => setKontrollerPending(false)));
+  const lagreOgKontroller = async () => {
+    setKontrollerPending(true);
+    // Uten periode er lovvalgsperioden allerede lagret i periodesteget.
+    if (visPeriode) {
+      await lagreLovvalgsperiode({
+        fomDato: Utils.dato.formatterDatoTilISO(fom),
+        tomDato: Utils.dato.formatterDatoTilISO(tom, ""),
+        lovvalgsbestemmelse,
+      });
     }
+    await kontroller();
+    setKontrollerPending(false);
+  };
+
+  useEffect(() => {
+    if (!formState.isValid) return;
+    // isValid gjelder fortsatt de forrige verdiene når en dato nettopp er endret.
+    trigger(["lovvalgsbestemmelse", "fom", "tom"]).then((erGyldig) => {
+      if (erGyldig) lagreOgKontroller();
+    });
   }, [formState.isValid, lovvalgsbestemmelse, fom, tom]);
 
   return (
@@ -358,7 +340,9 @@ export function VurderingVedtak11_3_og_13_3a({
             control={control}
             className="fritekst_editor"
             disabled={!redigerbart}
+            onChange={debouncedOppdaterFritekster}
           />
+          <VedtaksbrevFritekstTeller verdi={formValues.innledningFritekst} />
         </Nav.Column>
       </Nav.Row>
 
@@ -372,7 +356,9 @@ export function VurderingVedtak11_3_og_13_3a({
             control={control}
             className="fritekst_editor"
             disabled={!redigerbart}
+            onChange={debouncedOppdaterFritekster}
           />
+          <VedtaksbrevFritekstTeller verdi={formValues.begrunnelseFritekst} />
         </Nav.Column>
       </Nav.Row>
       {stegErGyldig && !behandlingstemaUtenOrienteringsbrev.includes(behandling.oppsummering.behandlingstema?.kode) && (

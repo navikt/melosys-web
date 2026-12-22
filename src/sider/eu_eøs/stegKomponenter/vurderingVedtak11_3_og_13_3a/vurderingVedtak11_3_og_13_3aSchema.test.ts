@@ -75,4 +75,13 @@ describe("vurderingVedtak11_3_og_13_3aSchema", () => {
     });
     expect(errors.some((e) => e.includes("4000 tegn"))).toBe(true);
   });
+
+  it("should count bytes, so æ, ø and å count twice", async () => {
+    const errors = await getErrors(schema, {
+      lovvalgsbestemmelse: "ART_11_3_A",
+      innledningFritekst: "å".repeat(2001),
+      korterePeriodeChecked: false,
+    });
+    expect(errors.some((e) => e.includes("4000 tegn"))).toBe(true);
+  });
 });
