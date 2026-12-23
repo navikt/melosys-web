@@ -190,7 +190,7 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
       () =>
         expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalledWith(42, {
           innledningFritekst: "<p>Egen innledning</p>",
-          begrunnelseFritekst: "",
+          trygdeavgiftFritekst: "",
         }),
       { timeout: 2000 },
     );
@@ -208,7 +208,7 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
       () =>
         expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalledWith(42, {
           innledningFritekst: "",
-          begrunnelseFritekst: "",
+          trygdeavgiftFritekst: "",
         }),
       { timeout: 2000 },
     );
@@ -251,7 +251,7 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
     await waitFor(() => expect(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).toHaveBeenCalledTimes(1));
     expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenLastCalledWith(42, {
       innledningFritekst: "<p>Egen innledning</p>",
-      begrunnelseFritekst: "",
+      trygdeavgiftFritekst: "",
     });
     expect(vi.mocked(Api.Behandlinger.resultat.oppdaterFritekster).mock.invocationCallOrder.at(-1)).toBeLessThan(
       vi.mocked(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).mock.invocationCallOrder[0],
@@ -275,7 +275,7 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
     await waitFor(() => expect(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).toHaveBeenCalledTimes(1));
     expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenLastCalledWith(42, {
       innledningFritekst: "",
-      begrunnelseFritekst: "",
+      trygdeavgiftFritekst: "",
     });
   });
 
@@ -291,6 +291,24 @@ describe("VurderingBekreftelse (EØS-pensjonist)", () => {
     const knapp = screen.getByRole("button", { name: "Bekreft og send orienteringsbrev til bruker" });
     await waitFor(() => expect(knapp).toBeEnabled());
     expect(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).not.toHaveBeenCalled();
+  });
+
+  it("viser tekst som er lagret som begrunnelse, og lagrer den som fritekst for trygdeavgift", async () => {
+    renderWithProviders(<VurderingBekreftelse tilbake={vi.fn()} aktivtSteg />, {
+      preloadedState: lagState(FØRSTEGANG, undefined, {
+        trygdeavgiftFritekst: null,
+        begrunnelseFritekst: "<p>Lagret som begrunnelse</p>",
+      }),
+    });
+
+    expect(screen.getByTestId("html-editor-trygdeavgiftFritekst")).toHaveValue("<p>Lagret som begrunnelse</p>");
+    await fattVedtak();
+
+    await waitFor(() => expect(Api.Saksflyt.Trygdeavgift.iverksettPensjonist).toHaveBeenCalledTimes(1));
+    expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenLastCalledWith(42, {
+      innledningFritekst: "",
+      trygdeavgiftFritekst: "<p>Lagret som begrunnelse</p>",
+    });
   });
 
   it("forhåndsvelger fritekst innledning når innledningFritekst er lagret", () => {

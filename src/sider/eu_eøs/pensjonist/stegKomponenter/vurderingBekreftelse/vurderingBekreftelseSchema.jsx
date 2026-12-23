@@ -15,7 +15,7 @@ const vurdering_bekreftelse = object().shape({
       is: FRITEKST_INNLEDNING,
       then: () => vedtaksbrevFritekstSchema.erIkkeBlankHtml(MAA_FYLLES_UT).required(MAA_FYLLES_UT),
     }),
-  begrunnelseFritekst: vedtaksbrevFritekstSchema,
+  trygdeavgiftFritekst: vedtaksbrevFritekstSchema,
 });
 
 export default vurdering_bekreftelse;

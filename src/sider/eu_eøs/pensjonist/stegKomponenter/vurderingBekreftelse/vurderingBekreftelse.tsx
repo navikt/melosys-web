@@ -48,7 +48,7 @@ type PdfDokumentData = {
     produserbardokument: any;
     mottaker: any;
     innledningFritekst?: string;
-    begrunnelseFritekst?: string;
+    trygdeavgiftFritekst?: string;
   };
 };
 
@@ -106,9 +106,12 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     new Date(helseutgiftDekkesPeriode.fom).getFullYear() < new Date().getFullYear();
 
   const lagretInnledningFritekstFraStore = useSelector(behandlingsresultatSelectors.InnledningFritekstSelector);
-  const lagretBegrunnelseFritekstFraStore = useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector);
+  const lagretTrygdeavgiftFritekst = useSelector(behandlingsresultatSelectors.TrygdeavgiftFritekstSelector);
+  const lagretBegrunnelseFritekst = useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector);
+  // Fritekst om trygdeavgift ble tidligere lagret som begrunnelse, og kan fortsatt ligge der.
+  const lagretTrygdeavgiftFritekstFraStore = lagretTrygdeavgiftFritekst ?? lagretBegrunnelseFritekst;
   const [lagretInnledning, setLagretInnledning] = useState(lagretInnledningFritekstFraStore || "");
-  const [lagretBegrunnelse, setLagretBegrunnelse] = useState(lagretBegrunnelseFritekstFraStore || "");
+  const [lagretTrygdeavgift, setLagretTrygdeavgift] = useState(lagretTrygdeavgiftFritekstFraStore || "");
   const vedtakPendingRef = useRef(false);
 
   const stegErGyldig = Utils._isEmpty(feilmeldinger) && Utils._isEmpty(kontrollfeil);
@@ -124,7 +127,7 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     defaultValues: {
       innledningValg: lagretInnledningFritekstFraStore ? FRITEKST_INNLEDNING : STANDARD_INNLEDNING,
       innledningFritekst: lagretInnledningFritekstFraStore || "",
-      begrunnelseFritekst: lagretBegrunnelseFritekstFraStore || "",
+      trygdeavgiftFritekst: lagretTrygdeavgiftFritekstFraStore || "",
     } as FieldValues,
   });
 
@@ -168,19 +171,19 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
   };
 
   const oppdaterFritekster = useCallback(
-    (innledningFritekst: string, begrunnelseFritekst: string) => {
-      const erInnenforMaksLengde = [innledningFritekst, begrunnelseFritekst].every((tekst) =>
+    (innledningFritekst: string, trygdeavgiftFritekst: string) => {
+      const erInnenforMaksLengde = [innledningFritekst, trygdeavgiftFritekst].every((tekst) =>
         vedtaksbrevFritekstSchema.isValidSync(tekst),
       );
       if (redigerbart && !vedtakPendingRef.current && erInnenforMaksLengde) {
         Api.Behandlinger.resultat
           .oppdaterFritekster(behandlingID, {
             innledningFritekst,
-            begrunnelseFritekst,
+            trygdeavgiftFritekst,
           })
           .then(() => {
             setLagretInnledning(innledningFritekst);
-            setLagretBegrunnelse(begrunnelseFritekst);
+            setLagretTrygdeavgift(trygdeavgiftFritekst);
           })
           .catch((error) => {
             /* eslint-disable-next-line no-console */
@@ -194,17 +197,17 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
   const debouncedOppdaterFritekster = useMemo(() => Utils._debounce(oppdaterFritekster, 500), [oppdaterFritekster]);
 
   useEffect(() => {
-    const nyBegrunnelse = formValues.begrunnelseFritekst ?? "";
-    if (innledningFritekstTilBrev !== lagretInnledning || nyBegrunnelse !== lagretBegrunnelse) {
-      debouncedOppdaterFritekster(innledningFritekstTilBrev, nyBegrunnelse);
+    const nyTrygdeavgiftFritekst = formValues.trygdeavgiftFritekst ?? "";
+    if (innledningFritekstTilBrev !== lagretInnledning || nyTrygdeavgiftFritekst !== lagretTrygdeavgift) {
+      debouncedOppdaterFritekster(innledningFritekstTilBrev, nyTrygdeavgiftFritekst);
     } else {
       debouncedOppdaterFritekster.cancel();
     }
   }, [
     innledningFritekstTilBrev,
-    formValues?.begrunnelseFritekst,
+    formValues?.trygdeavgiftFritekst,
     lagretInnledning,
-    lagretBegrunnelse,
+    lagretTrygdeavgift,
     debouncedOppdaterFritekster,
   ]);
 
@@ -282,7 +285,7 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
       // Brevet lages av det som er lagret. En autolagring kan være underveis, så vi lagrer alltid det som vises nå.
       await Api.Behandlinger.resultat.oppdaterFritekster(behandlingID, {
         innledningFritekst: innledningFritekstTilBrev,
-        begrunnelseFritekst: formValues.begrunnelseFritekst ?? "",
+        trygdeavgiftFritekst: formValues.trygdeavgiftFritekst ?? "",
       });
 
       await Api.Saksflyt.Trygdeavgift.iverksettPensjonist(behandlingID, {
@@ -361,13 +364,13 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
         </>
       )}
       <Forms.HtmlEditor
-        name="begrunnelseFritekst"
+        name="trygdeavgiftFritekst"
         control={control}
         className="fritekst_editor"
         disabled={!redigerbart}
         label="Fritekst for trygdeavgift"
       />
-      <VedtaksbrevFritekstTeller verdi={formValues.begrunnelseFritekst} />
+      <VedtaksbrevFritekstTeller verdi={formValues.trygdeavgiftFritekst} />
       <Dokumentliste
         behandlingID={behandlingID}
         dokumenter={pdfDokumenter.map((dok) => ({
@@ -375,7 +378,7 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
           dokumentData: {
             ...dok.dokumentData,
             innledningFritekst: innledningFritekstTilBrev,
-            begrunnelseFritekst: formValues.begrunnelseFritekst,
+            trygdeavgiftFritekst: formValues.trygdeavgiftFritekst,
           },
         }))}
       />
