@@ -7,6 +7,8 @@ export const INNLEDNING_FRITEKST_HJELPETEKST =
   "Friteksten kommer her";
 export const BEGRUNNELSE_FRITEKST_HJELPETEKST =
   "Teksten du skriver her vil vises etter standard begrunnelse for bestemmelsen.";
+export const TRYGDEAVGIFT_FRITEKST_HJELPETEKST =
+  "Teksten du skriver her vil vises etter standard informasjon om trygdeavgiften.";
 
 export const NY_VURDERING_BAKGRUNN_HJELPETEKST =
   "Velg en innledningstekst til vedtaket. " +

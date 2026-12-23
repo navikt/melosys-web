@@ -9,6 +9,7 @@ const vurderingVedtak_11_3_og_13_3aSchema = object().shape({
   }),
   innledningFritekst: vedtaksbrevFritekstSchema,
   begrunnelseFritekst: vedtaksbrevFritekstSchema,
+  trygdeavgiftFritekst: vedtaksbrevFritekstSchema,
   fom: string().when("korterePeriodeChecked", {
     is: true,
     then: (schema) => schema.erInnenforSoknadsperioden().erGyldigDato().required(MAA_FYLLES_UT),

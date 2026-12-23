@@ -55,6 +55,7 @@ test.describe("EU/EØS Arbeid kun i Norge - uten forskuddsfakturering", () => {
       vedtakstype: "FØRSTEGANGSVEDTAK",
       innledningFritekst: null,
       begrunnelseFritekst: `<div class="ql-fritekst"><p>${BEGRUNNELSE}</p></div>`,
+      trygdeavgiftFritekst: null,
     });
     expect(mock.ikkeMockedeKall).toEqual([]);
   });
