@@ -96,8 +96,10 @@ export function separerListeMedBindestrek(liste: string[] | string): string {
 }
 
 export function harStrengInnhold(streng?: string | null): boolean {
-  // htmlEditor har defaultverdi <p></p> når feltet er tomt.
-  return !!streng && streng.replace("<p></p>", "").replace("<p><br></p>", "").trim() !== "";
+  if (!streng) return false;
+  // Tomme avsnitt og lister fra htmlEditor er tagger uten tekst.
+  const { textContent } = new DOMParser().parseFromString(streng, "text/html").body;
+  return (textContent ?? "").trim() !== "";
 }
 
 const textEncoder = new TextEncoder();

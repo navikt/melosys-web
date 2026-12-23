@@ -255,6 +255,18 @@ describe("streng.js", () => {
     test("<p><br></p> gir false", () => {
       expect(harStrengInnhold("<p><br></p>")).toBeFalsy();
     });
+    test.each([
+      '<div class="ql-fritekst"><p><br></p><p><br></p></div>',
+      '<div class="ql-fritekst"><p> </p></div>',
+      '<div class="ql-fritekst"><p>&nbsp;</p></div>',
+      '<div class="ql-fritekst"><h2><br></h2></div>',
+      '<div class="ql-fritekst"><ol><li data-list="bullet"><span class="ql-ui"></span><br></li></ol></div>',
+    ])("%s gir false", (html) => {
+      expect(harStrengInnhold(html)).toBeFalsy();
+    });
+    test("html med tekst gir true", () => {
+      expect(harStrengInnhold('<div class="ql-fritekst"><p><br></p><p>Tekst</p></div>')).toBeTruthy();
+    });
   });
 
   describe("tryParseBool", () => {

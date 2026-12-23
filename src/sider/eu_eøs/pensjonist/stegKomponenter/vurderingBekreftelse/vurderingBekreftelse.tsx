@@ -10,12 +10,14 @@ import { useSelector } from "react-redux";
 import { redigerbartSelectors } from "../../../../../ducks/redigerbart";
 import Dokumentliste from "../../../../../felleskomponenter/dokumentliste";
 import { behandlingerSelectors } from "../../../../../ducks/behandlinger";
-import { useForm } from "react-hook-form";
+import { FieldValues, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { behandlingsresultatSelectors } from "../../../../../ducks/behandlingsresultat";
-import vurdering_bekreftelse from "./vurderingBekreftelseSchema";
+import vurdering_bekreftelse, { FRITEKST_INNLEDNING, STANDARD_INNLEDNING } from "./vurderingBekreftelseSchema";
+import { vedtaksbrevFritekstSchema } from "../../../stegKomponenter/vedtaksbrevFritekstSchema";
+import { VedtaksbrevFritekstTeller } from "../../../stegKomponenter/vedtaksbrevFritekstTeller";
 import { Betalingsvalg } from "../../../../ftrl/saksbehandling/stegKomponenter/vurderingVedtak/betalingsvalg/betalingsvalg";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fagsakSelectors } from "../../../../../ducks/fagsaker";
 import { useDispatch } from "../../../../../hooks";
 import { tilForsiden } from "../../../../../ducks/navigering/operations";
@@ -41,14 +43,12 @@ const komponentDispatch = (dispatch: ThunkDispatch<RootState, unknown, Action>) 
   fattVedtak: (behandlingID: number, body: Api.Saksflyt.Vedtak.FattVedtakFTRLReqDto) =>
     dispatch(vedtakOperations.fatt(behandlingID, body)),
 });
-interface FormValuesProps {
-  begrunnelseFritekst?: string;
-}
 type PdfDokumentData = {
   dokumentData: {
     produserbardokument: any;
     mottaker: any;
-    begrunnelseFritekst?: string;
+    innledningFritekst?: string;
+    trygdeavgiftFritekst?: string;
   };
 };
 
@@ -59,18 +59,6 @@ interface Props {
 
 const { FØRSTEGANG } = MKV.Koder.behandlinger.behandlingstyper;
 const { PENSJONIST } = MKV.Koder.behandlinger.behandlingstema;
-
-function FritekstTeller({ verdi, maksLengde }: { verdi?: string; maksLengde: number }) {
-  const lengde = verdi?.length ?? 0;
-  const differanse = maksLengde - lengde;
-  const erOver = differanse < 0;
-
-  return (
-    <Nav.BodyLong size="small" className={`fritekst_teller${erOver ? " fritekst_teller--error" : ""}`}>
-      {erOver ? `${Math.abs(differanse)} tegn for mye` : `${differanse} tegn igjen`}
-    </Nav.BodyLong>
-  );
-}
 
 function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
   const redigerbart = useSelector(redigerbartSelectors.RedigerbartSelector);
@@ -117,6 +105,15 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
   const harHelseutgiftDekkesPeriodeFraTidligereÅr =
     new Date(helseutgiftDekkesPeriode.fom).getFullYear() < new Date().getFullYear();
 
+  const lagretInnledningFritekstFraStore = useSelector(behandlingsresultatSelectors.InnledningFritekstSelector);
+  const lagretTrygdeavgiftFritekst = useSelector(behandlingsresultatSelectors.TrygdeavgiftFritekstSelector);
+  const lagretBegrunnelseFritekst = useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector);
+  // Fritekst om trygdeavgift ble tidligere lagret som begrunnelse, og kan fortsatt ligge der.
+  const lagretTrygdeavgiftFritekstFraStore = lagretTrygdeavgiftFritekst ?? lagretBegrunnelseFritekst;
+  const [lagretInnledning, setLagretInnledning] = useState(lagretInnledningFritekstFraStore || "");
+  const [lagretTrygdeavgift, setLagretTrygdeavgift] = useState(lagretTrygdeavgiftFritekstFraStore || "");
+  const vedtakPendingRef = useRef(false);
+
   const stegErGyldig = Utils._isEmpty(feilmeldinger) && Utils._isEmpty(kontrollfeil);
   let oppdaterFørKontroll = true;
 
@@ -125,13 +122,18 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     control,
     formState: { isValid: formIsValid },
   } = useForm({
-    resolver: yupResolver(vurdering_bekreftelse),
+    resolver: yupResolver<FieldValues, unknown, FieldValues>(vurdering_bekreftelse),
+    mode: "all",
     defaultValues: {
-      begrunnelseFritekst: useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector) || "",
-    } as FormValuesProps,
+      innledningValg: lagretInnledningFritekstFraStore ? FRITEKST_INNLEDNING : STANDARD_INNLEDNING,
+      innledningFritekst: lagretInnledningFritekstFraStore || "",
+      trygdeavgiftFritekst: lagretTrygdeavgiftFritekstFraStore || "",
+    } as FieldValues,
   });
 
   const formValues = watch();
+  const erFritekstInnledning = formValues.innledningValg === FRITEKST_INNLEDNING;
+  const innledningFritekstTilBrev = erFritekstInnledning ? (formValues.innledningFritekst ?? "") : "";
   const hentBetalingsvalg = async () => {
     const fagsakDto = await Api.Fagsaker.fagsak.hent(saksnummer);
 
@@ -168,21 +170,48 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     });
   };
 
-  const oppdaterFritekster = (values: FormValuesProps) => {
-    if (values && redigerbart && !vedtakPending) {
-      Api.Behandlinger.resultat.oppdaterFritekster(behandlingID, {
-        innledningFritekst: "",
-        begrunnelseFritekst: values.begrunnelseFritekst,
-      });
-    }
-  };
+  const oppdaterFritekster = useCallback(
+    (innledningFritekst: string, trygdeavgiftFritekst: string) => {
+      const erInnenforMaksLengde = [innledningFritekst, trygdeavgiftFritekst].every((tekst) =>
+        vedtaksbrevFritekstSchema.isValidSync(tekst),
+      );
+      if (redigerbart && !vedtakPendingRef.current && erInnenforMaksLengde) {
+        Api.Behandlinger.resultat
+          .oppdaterFritekster(behandlingID, {
+            innledningFritekst,
+            trygdeavgiftFritekst,
+          })
+          .then(() => {
+            setLagretInnledning(innledningFritekst);
+            setLagretTrygdeavgift(trygdeavgiftFritekst);
+          })
+          .catch((error) => {
+            /* eslint-disable-next-line no-console */
+            console.error("Oppdatering av fritekster feilet: ", error);
+          });
+      }
+    },
+    [behandlingID, redigerbart],
+  );
 
-  const debouncedOppdaterFritekster = useCallback(Utils._debounce(oppdaterFritekster, 500), []);
+  const debouncedOppdaterFritekster = useMemo(() => Utils._debounce(oppdaterFritekster, 500), [oppdaterFritekster]);
 
   useEffect(() => {
-    debouncedOppdaterFritekster(formValues);
-    return () => debouncedOppdaterFritekster.cancel();
-  }, [formValues?.begrunnelseFritekst]);
+    const nyTrygdeavgiftFritekst = formValues.trygdeavgiftFritekst ?? "";
+    if (innledningFritekstTilBrev !== lagretInnledning || nyTrygdeavgiftFritekst !== lagretTrygdeavgift) {
+      debouncedOppdaterFritekster(innledningFritekstTilBrev, nyTrygdeavgiftFritekst);
+    } else {
+      debouncedOppdaterFritekster.cancel();
+    }
+  }, [
+    innledningFritekstTilBrev,
+    formValues?.trygdeavgiftFritekst,
+    lagretInnledning,
+    lagretTrygdeavgift,
+    debouncedOppdaterFritekster,
+  ]);
+
+  useEffect(() => () => debouncedOppdaterFritekster.cancel(), [debouncedOppdaterFritekster]);
 
   const hentTrygdeavgiftMottaker = () => {
     Api.Trygdeavgift.hentTrygdeavgiftMottaker(behandlingID).then((dto) => {
@@ -246,21 +275,32 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
     };
   }, [aktivtSteg, redigerbart, mottatteOpplysningerStatus]);
 
-  const onSubmit = () => {
+  const onSubmit = async () => {
+    debouncedOppdaterFritekster.cancel();
+    vedtakPendingRef.current = true;
     setVedtakPending(true);
     const { FASTSATT_TRYGDEAVGIFT } = MKV.Koder.behandlinger.behandlingsresultattyper;
 
-    Api.Saksflyt.Trygdeavgift.iverksettPensjonist(behandlingID, {
-      behandlingsresultatTypeKode: FASTSATT_TRYGDEAVGIFT,
-      vedtakstype,
-    })
-      .then(() => {
-        setVedtakPending(false);
-        dispatch(tilForsiden());
-      })
-      .catch((err) => {
-        if (err) setVedtakPending(false);
+    try {
+      // Brevet lages av det som er lagret. En autolagring kan være underveis, så vi lagrer alltid det som vises nå.
+      await Api.Behandlinger.resultat.oppdaterFritekster(behandlingID, {
+        innledningFritekst: innledningFritekstTilBrev,
+        trygdeavgiftFritekst: formValues.trygdeavgiftFritekst ?? "",
       });
+
+      await Api.Saksflyt.Trygdeavgift.iverksettPensjonist(behandlingID, {
+        behandlingsresultatTypeKode: FASTSATT_TRYGDEAVGIFT,
+        vedtakstype,
+      });
+      vedtakPendingRef.current = false;
+      setVedtakPending(false);
+      dispatch(tilForsiden());
+    } catch (err) {
+      if (err) {
+        vedtakPendingRef.current = false;
+        setVedtakPending(false);
+      }
+    }
   };
 
   return (
@@ -297,21 +337,48 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
           onChange={setHarBekreftetFullmaktForTrygdeavgift}
         />
       ) : null}
+      <Nav.Row className="innledning_valg">
+        <Nav.Column xs="6">
+          <Forms.Select
+            label="Innledning"
+            name="innledningValg"
+            control={control}
+            readOnly={!redigerbart}
+            emptyFieldDisabled
+          >
+            <option value={STANDARD_INNLEDNING} label="Standardtekst" />
+            <option value={FRITEKST_INNLEDNING} label="Fritekst (erstatter standardtekst)" />
+          </Forms.Select>
+        </Nav.Column>
+      </Nav.Row>
+      {erFritekstInnledning && (
+        <>
+          <Forms.HtmlEditor
+            name="innledningFritekst"
+            control={control}
+            className="fritekst_editor"
+            disabled={!redigerbart}
+            label="Fritekst til innledning"
+          />
+          <VedtaksbrevFritekstTeller verdi={formValues.innledningFritekst} />
+        </>
+      )}
       <Forms.HtmlEditor
-        name="begrunnelseFritekst"
+        name="trygdeavgiftFritekst"
         control={control}
         className="fritekst_editor"
         disabled={!redigerbart}
-        label="Fritekst"
+        label="Fritekst for trygdeavgift"
       />
-      <FritekstTeller verdi={formValues.begrunnelseFritekst} maksLengde={4000} />
+      <VedtaksbrevFritekstTeller verdi={formValues.trygdeavgiftFritekst} />
       <Dokumentliste
         behandlingID={behandlingID}
         dokumenter={pdfDokumenter.map((dok) => ({
           ...dok,
           dokumentData: {
             ...dok.dokumentData,
-            begrunnelseFritekst: formValues.begrunnelseFritekst,
+            innledningFritekst: innledningFritekstTilBrev,
+            trygdeavgiftFritekst: formValues.trygdeavgiftFritekst,
           },
         }))}
       />
@@ -324,6 +391,7 @@ function VurderingBekreftelse({ tilbake, aktivtSteg }: Props) {
             !formIsValid ||
             (visFakturaMottaker && fullmektigErFakturamottaker && !harBekreftetFullmaktForTrygdeavgift),
           onClick: () => onSubmit(),
+          loading: vedtakPending,
         }}
         tilbakeKnappProps={{ onClick: tilbake, disabled: !redigerbart }}
       />
