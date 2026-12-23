@@ -183,6 +183,55 @@ describe("VurderingVedtak11_3_og_13_3a uten periode", () => {
     );
   });
 
+  it("viser ikke fritekst om trygdeavgift når saken ikke har trygdeavgiftssteg", () => {
+    renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, { preloadedState: lagState() });
+
+    expect(screen.queryByText("Fritekst til avsnitt om trygdeavgift")).not.toBeInTheDocument();
+  });
+
+  it("sender fritekst om trygdeavgift til forhåndsvisning og vedtak", async () => {
+    const lagret = "<p>Om trygdeavgift</p>";
+    props.visTrygdeavgiftFritekst = true;
+    props.pdfDokumenter = [
+      {
+        dokumentData: {
+          produserbardokument: MKV.Koder.brev.produserbaredokumenter.INNVILGELSE_EFTA_STORBRITANNIA,
+          mottaker: MKV.Koder.mottakerroller.BRUKER,
+        },
+      },
+    ];
+
+    renderWithProviders(<VurderingVedtak11_3_og_13_3a {...props} />, {
+      preloadedState: lagState({ trygdeavgiftFritekst: lagret }),
+    });
+
+    expect(screen.getByText("Fritekst til avsnitt om trygdeavgift")).toBeInTheDocument();
+    const editor = screen.getByTestId("html-editor-trygdeavgiftFritekst");
+    expect(editor).toHaveValue(lagret);
+    fireEvent.change(editor, { target: { value: "<p>Endret</p>" } });
+
+    const fattKnapp = screen.getByRole("button", { name: "Fatt vedtak" });
+    await waitFor(() => expect(fattKnapp).toBeEnabled());
+    expect(dokumentlisteSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        dokumenter: [
+          expect.objectContaining({
+            dokumentData: expect.objectContaining({ trygdeavgiftFritekst: "<p>Endret</p>" }),
+          }),
+        ],
+      }),
+    );
+
+    await userEvent.click(fattKnapp);
+
+    await waitFor(() =>
+      expect(vedtakOperations.fatt).toHaveBeenCalledWith(
+        42,
+        expect.objectContaining({ trygdeavgiftFritekst: "<p>Endret</p>" }),
+      ),
+    );
+  });
+
   describe("autolagring av fritekst", () => {
     const skrivInnledning = (tekst: string) =>
       userEvent.type(screen.getByTestId("html-editor-innledningFritekst"), tekst);
@@ -203,6 +252,7 @@ describe("VurderingVedtak11_3_og_13_3a uten periode", () => {
       expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalledWith(42, {
         innledningFritekst: "Hei",
         begrunnelseFritekst: "",
+        trygdeavgiftFritekst: "",
       });
       expect(kontrollOperations.kontrollerFerdigbehandling).toHaveBeenCalledTimes(1);
     });
@@ -219,6 +269,7 @@ describe("VurderingVedtak11_3_og_13_3a uten periode", () => {
           expect(Api.Behandlinger.resultat.oppdaterFritekster).toHaveBeenCalledWith(42, {
             innledningFritekst: "",
             begrunnelseFritekst: "",
+            trygdeavgiftFritekst: "",
           }),
         { timeout: 2500 },
       );

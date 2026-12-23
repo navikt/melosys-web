@@ -22,6 +22,7 @@ const STEG = {
   VEDTAK: "Omfattet av norsk trygdelovgivning",
 };
 const BEGRUNNELSE = "Begrunnelse for vedtak";
+const FRITEKST_OM_TRYGDEAVGIFT = "Fritekst om trygdeavgift.";
 
 test.describe("EU/EØS Arbeid kun i Norge - med forskuddsfakturering", () => {
   let mock: EosArbeidKunNorgeMock;
@@ -60,6 +61,7 @@ test.describe("EU/EØS Arbeid kun i Norge - med forskuddsfakturering", () => {
     ]);
     await arbeidKunNorgePage.verifiserBrev(["Vedtak om medlemskap", "Attest A1"]);
     await arbeidKunNorgePage.skrivBegrunnelse(BEGRUNNELSE);
+    await arbeidKunNorgePage.skrivFritekstOmTrygdeavgift(FRITEKST_OM_TRYGDEAVGIFT);
     await arbeidKunNorgePage.fattVedtak();
 
     expect(mock.postKall.find((kall) => kall.path === "/api/lovvalgsperioder/9002")?.body).toEqual([
@@ -89,6 +91,7 @@ test.describe("EU/EØS Arbeid kun i Norge - med forskuddsfakturering", () => {
       vedtakstype: "FØRSTEGANGSVEDTAK",
       innledningFritekst: null,
       begrunnelseFritekst: `<div class="ql-fritekst"><p>${BEGRUNNELSE}</p></div>`,
+      trygdeavgiftFritekst: `<div class="ql-fritekst"><p>${FRITEKST_OM_TRYGDEAVGIFT}</p></div>`,
     });
     expect(mock.ikkeMockedeKall).toEqual([]);
   });

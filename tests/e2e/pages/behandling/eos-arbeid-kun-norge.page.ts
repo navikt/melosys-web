@@ -46,10 +46,18 @@ export class EosArbeidKunNorgePage {
     await expect(this.aktivtSteg.getByText(periode, { exact: true }), "Fant ikke lovvalgsperioden").toBeVisible();
   }
 
-  // Editoren har ikke label-kobling, så vi finner første editor etter feltets label.
   async skrivBegrunnelse(tekst: string): Promise<void> {
+    await this.skrivFritekst("Fritekst til begrunnelse", tekst);
+  }
+
+  async skrivFritekstOmTrygdeavgift(tekst: string): Promise<void> {
+    await this.skrivFritekst("Fritekst til avsnitt om trygdeavgift", tekst);
+  }
+
+  // Editoren har ikke label-kobling, så vi finner første editor etter feltets label.
+  private async skrivFritekst(label: string, tekst: string): Promise<void> {
     await this.aktivtSteg
-      .getByText("Fritekst til begrunnelse", { exact: true })
+      .getByText(label, { exact: true })
       .locator("xpath=following::div[contains(@class,'ql-editor')][1]")
       .fill(tekst);
   }

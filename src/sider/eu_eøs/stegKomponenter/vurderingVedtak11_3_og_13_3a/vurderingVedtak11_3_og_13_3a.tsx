@@ -27,6 +27,7 @@ import {
   BEGRUNNELSE_FRITEKST_HJELPETEKST,
   INNLEDNING_FRITEKST_HJELPETEKST,
   NY_VURDERING_BAKGRUNN_HJELPETEKST,
+  TRYGDEAVGIFT_FRITEKST_HJELPETEKST,
 } from "../../../ikkeYrkesaktiv/stegKomponenter/vurderingVedtak/tekster";
 import { KTObject } from "@navikt/melosys-kodeverk";
 import * as Forms from "../../../../felleskomponenter/forms";
@@ -41,6 +42,7 @@ interface VurderingVedtakProps {
   harFeilmeldinger: boolean;
   validerMottatteOpplysninger: () => Promise<void>;
   visPeriode?: boolean;
+  visTrygdeavgiftFritekst?: boolean;
 }
 
 export function VurderingVedtak11_3_og_13_3a({
@@ -51,6 +53,7 @@ export function VurderingVedtak11_3_og_13_3a({
   harFeilmeldinger,
   validerMottatteOpplysninger,
   visPeriode = true,
+  visTrygdeavgiftFritekst = false,
 }: VurderingVedtakProps) {
   const endretLovvalgsperiode = (): boolean => {
     if (Utils._isEmpty(lovvalgsperiode)) return false;
@@ -69,6 +72,7 @@ export function VurderingVedtak11_3_og_13_3a({
   const vedtakstype = useSelector(behandlingsresultatSelectors.VedtakstypeSelector);
   const lagretInnledningFritekst = useSelector(behandlingsresultatSelectors.InnledningFritekstSelector);
   const lagretBegrunnelseFritekst = useSelector(behandlingsresultatSelectors.BegrunnelseFritekstSelector);
+  const lagretTrygdeavgiftFritekst = useSelector(behandlingsresultatSelectors.TrygdeavgiftFritekstSelector);
   const [kontrollerPending, setKontrollerPending] = useState(false);
   const [vedtakPending, setVedtakPending] = useState(false);
   const vedtakPendingRef = useRef(false);
@@ -94,6 +98,7 @@ export function VurderingVedtak11_3_og_13_3a({
       vedtakstypebegrunnelse: useSelector(behandlingsresultatSelectors.BegrunnelseKoderSelector)[0],
       innledningFritekst: lagretInnledningFritekst || "",
       begrunnelseFritekst: lagretBegrunnelseFritekst || "",
+      trygdeavgiftFritekst: lagretTrygdeavgiftFritekst || "",
       ...(visPeriode && {
         lovvalgsbestemmelse: lovvalgsperiode?.lovvalgsbestemmelse ?? "",
         fom: initiellLovvalgsperiode.formattedFom,
@@ -108,6 +113,7 @@ export function VurderingVedtak11_3_og_13_3a({
     const fritekster = {
       innledningFritekst: getValues("innledningFritekst"),
       begrunnelseFritekst: getValues("begrunnelseFritekst"),
+      trygdeavgiftFritekst: getValues("trygdeavgiftFritekst"),
     };
     const erInnenforMaksLengde = Object.values(fritekster).every((tekst) =>
       vedtaksbrevFritekstSchema.isValidSync(tekst),
@@ -151,6 +157,7 @@ export function VurderingVedtak11_3_og_13_3a({
     return dokumenter.map((dokument: BrevDokumentMetadataType) => {
       dokument.dokumentData.innledningFritekst = formValues.innledningFritekst ?? "";
       dokument.dokumentData.begrunnelseFritekst = formValues.begrunnelseFritekst ?? "";
+      dokument.dokumentData.trygdeavgiftFritekst = formValues.trygdeavgiftFritekst ?? "";
       dokument.dokumentData.nyVurderingBakgrunn = formValues.vedtakstypebegrunnelse;
       return dokument;
     });
@@ -189,6 +196,7 @@ export function VurderingVedtak11_3_og_13_3a({
       vedtakstype: vedtakstype || MKV.Koder.vedtakstyper.FØRSTEGANGSVEDTAK,
       innledningFritekst: formValues.innledningFritekst || null,
       begrunnelseFritekst: formValues.begrunnelseFritekst || null,
+      trygdeavgiftFritekst: formValues.trygdeavgiftFritekst || null,
       nyVurderingBakgrunn: formValues.vedtakstypebegrunnelse,
     };
   };
@@ -376,6 +384,27 @@ export function VurderingVedtak11_3_og_13_3a({
           <VedtaksbrevFritekstTeller verdi={formValues.begrunnelseFritekst} />
         </Nav.Column>
       </Nav.Row>
+
+      {visTrygdeavgiftFritekst && (
+        <Nav.Row className="fritekst">
+          <Nav.Column xs="7">
+            <Nav.BodyLong as="div" weight="semibold" size="small" className="fritekst_overskrift">
+              <LabelMedHjelpetekst
+                label="Fritekst til avsnitt om trygdeavgift"
+                hjelpetekst={TRYGDEAVGIFT_FRITEKST_HJELPETEKST}
+              />
+            </Nav.BodyLong>
+            <Forms.HtmlEditor
+              name="trygdeavgiftFritekst"
+              control={control}
+              className="fritekst_editor"
+              disabled={!redigerbart}
+              onChange={autolagreFritekster}
+            />
+            <VedtaksbrevFritekstTeller verdi={formValues.trygdeavgiftFritekst} />
+          </Nav.Column>
+        </Nav.Row>
+      )}
       {stegErGyldig && !behandlingstemaUtenOrienteringsbrev.includes(behandling.oppsummering.behandlingstema?.kode) && (
         <Nav.Checkbox
           key="kopiTilArbeidsgiver"
