@@ -16,7 +16,9 @@ export interface FattVedtakÅrsavregningReqDto {
 export interface FattVedtakEOSReqDto {
   behandlingsresultatTypeKode: string;
   vedtakstype: string | null;
+  innledningFritekst?: string | null;
   begrunnelseFritekst?: string | null;
+  trygdeavgiftFritekst?: string | null;
   fritekst?: string | null;
   fritekstSed?: string | null;
   mottakerinstitusjoner: string[];

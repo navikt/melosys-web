@@ -81,6 +81,12 @@ export async function mockEosArbeidKunNorge(
         return route.fallback();
       }
 
+      // Autolagring av fritekst i vedtakssteget
+      if (pathname === `/api/behandlinger/${behandlingID}/resultat/fritekst`) {
+        postKall.push({ path: pathname, body });
+        return svarJson(route, {});
+      }
+
       if (pathname === "/api/kontroll/ferdigbehandling") {
         postKall.push({ path: pathname, body });
         return svarJson(route, { kontrollfeilList: [] });

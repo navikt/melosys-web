@@ -175,6 +175,7 @@ class Vedtak extends Steg {
         harFeilmeldinger: _propsLight.harFeilmeldinger,
         visPeriode:
           !harPeriodeOgTrygdeavgiftSteg(_propsLight) && !skalVisePeriodeOgTrygdeavgiftForArtikkel12(_propsLight),
+        visTrygdeavgiftFritekst: harPeriodeOgTrygdeavgiftSteg(_propsLight),
       };
     };
     this.beregnRelevantUI = () => ({});

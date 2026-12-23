@@ -47,7 +47,19 @@ export class EosArbeidKunNorgePage {
   }
 
   async skrivBegrunnelse(tekst: string): Promise<void> {
-    await this.aktivtSteg.getByRole("textbox", { name: "Fritekstfelt til begrunnelse" }).fill(tekst);
+    await this.skrivFritekst("Fritekst til begrunnelse", tekst);
+  }
+
+  async skrivFritekstOmTrygdeavgift(tekst: string): Promise<void> {
+    await this.skrivFritekst("Fritekst til avsnitt om trygdeavgift", tekst);
+  }
+
+  // Editoren har ikke label-kobling, så vi finner første editor etter feltets label.
+  private async skrivFritekst(label: string, tekst: string): Promise<void> {
+    await this.aktivtSteg
+      .getByText(label, { exact: true })
+      .locator("xpath=following::div[contains(@class,'ql-editor')][1]")
+      .fill(tekst);
   }
 
   async fattVedtak(): Promise<void> {

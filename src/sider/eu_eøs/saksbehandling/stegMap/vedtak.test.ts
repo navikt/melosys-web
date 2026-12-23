@@ -23,19 +23,24 @@ const lagArbeidKunNorgePropsLight = (toggle: boolean) => ({
   },
 });
 
-const visPeriode = (toggle: boolean) => {
+const hentRelevanteData = (toggle: boolean) => {
   const propsLight = lagArbeidKunNorgePropsLight(toggle);
   const steg = new Vedtak(propsLight, 4);
   expect(steg.komponent).toBe(VurderingVedtak11_3_og_13_3a);
-  return steg.samleRelevanteData(propsLight).visPeriode;
+  return steg.samleRelevanteData(propsLight);
 };
 
 describe("Vedtak steg-klasse for arbeid kun Norge", () => {
   it("skjuler periode i vedtakssteget når toggle er på", () => {
-    expect(visPeriode(true)).toBe(false);
+    expect(hentRelevanteData(true).visPeriode).toBe(false);
   });
 
   it("viser periode i vedtakssteget når toggle er av", () => {
-    expect(visPeriode(false)).toBe(true);
+    expect(hentRelevanteData(false).visPeriode).toBe(true);
+  });
+
+  it("viser fritekst om trygdeavgift bare når saken har trygdeavgiftssteg", () => {
+    expect(hentRelevanteData(true).visTrygdeavgiftFritekst).toBe(true);
+    expect(hentRelevanteData(false).visTrygdeavgiftFritekst).toBe(false);
   });
 });

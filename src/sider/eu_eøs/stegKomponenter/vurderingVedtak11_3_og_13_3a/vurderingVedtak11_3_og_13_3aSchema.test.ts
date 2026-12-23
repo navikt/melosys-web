@@ -49,4 +49,39 @@ describe("vurderingVedtak11_3_og_13_3aSchema", () => {
     });
     expect(errors.some((e) => e.includes("4000 tegn"))).toBe(true);
   });
+
+  it("should accept innledningFritekst up to 4000 chars and null", async () => {
+    expect(
+      await getErrors(schema, {
+        lovvalgsbestemmelse: "ART_11_3_A",
+        innledningFritekst: "a".repeat(4000),
+        korterePeriodeChecked: false,
+      }),
+    ).toEqual([]);
+    expect(
+      await getErrors(schema, {
+        lovvalgsbestemmelse: "ART_11_3_A",
+        innledningFritekst: null,
+        korterePeriodeChecked: false,
+      }),
+    ).toEqual([]);
+  });
+
+  it("should reject innledningFritekst over 4000 chars", async () => {
+    const errors = await getErrors(schema, {
+      lovvalgsbestemmelse: "ART_11_3_A",
+      innledningFritekst: "a".repeat(4001),
+      korterePeriodeChecked: false,
+    });
+    expect(errors.some((e) => e.includes("4000 tegn"))).toBe(true);
+  });
+
+  it("should count bytes, so æ, ø and å count twice", async () => {
+    const errors = await getErrors(schema, {
+      lovvalgsbestemmelse: "ART_11_3_A",
+      innledningFritekst: "å".repeat(2001),
+      korterePeriodeChecked: false,
+    });
+    expect(errors.some((e) => e.includes("4000 tegn"))).toBe(true);
+  });
 });
