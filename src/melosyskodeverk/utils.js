@@ -33,9 +33,16 @@ export const erUtsendt = (behandlingstema) =>
 export const kanHaFlereSoknadsland = (behandlingstema) =>
   [
     MKV.Koder.behandlinger.behandlingstema.ARBEID_FLERE_LAND,
+    MKV.Koder.behandlinger.behandlingstema.ARBEID_TJENESTEPERSON_ELLER_FLY,
     MKV.Koder.behandlinger.behandlingstema.BESLUTNING_LOVVALG_NORGE,
     MKV.Koder.behandlinger.behandlingstema.BESLUTNING_LOVVALG_ANNET_LAND,
   ].includes(behandlingstema);
+
+// Tjenesteperson-temaet tillater flere land, men bare vedtak etter art. 11.3b kan ha flere arbeidsland.
+export const harFlereArbeidslandEnnTillattIVedtak = (antallArbeidsland, behandlingstema, lovvalgsbestemmelse) =>
+  antallArbeidsland > 1 &&
+  (!kanHaFlereSoknadsland(behandlingstema) ||
+    lovvalgsbestemmelse === MKV.Koder.lovvalgsbestemmelser.tilleggsbestemmelser_883_2004.FO_883_2004_ART11_5);
 
 export const erAvsluttetEllerMidlertidigBeslutning = (behandlingsstatus) =>
   [

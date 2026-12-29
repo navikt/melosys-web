@@ -97,6 +97,20 @@ describe("VurderingInngang", () => {
     ).toBeInTheDocument();
   });
 
+  it("Viser ikke feilmelding ved flere valgte land og tema ARBEID_TJENESTEPERSON_ELLER_FLY", () => {
+    renderWithProviders(<VurderingInngang {...props} />, {
+      preloadedState: initialStore(
+        MKV.Koder.behandlinger.behandlingstema.ARBEID_TJENESTEPERSON_ELLER_FLY,
+        ["SE", "DK", "FI"],
+        false,
+      ),
+    });
+
+    expect(
+      screen.queryByText("Du har valgt et behandlingstema som kun tillater ett arbeidsland"),
+    ).not.toBeInTheDocument();
+  });
+
   it("Viser feilmelding ved flereLandUkjentHvilke og ikke tema ARBEID_FLERE_LAND", async () => {
     renderWithProviders(<VurderingInngang {...props} />, {
       preloadedState: initialStore(MKV.Koder.behandlinger.behandlingstema.UTSENDT_ARBEIDSTAKER, [], true),

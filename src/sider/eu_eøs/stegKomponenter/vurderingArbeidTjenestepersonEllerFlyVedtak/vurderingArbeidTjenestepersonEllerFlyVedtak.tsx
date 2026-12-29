@@ -145,7 +145,11 @@ function VurderingArbeidTjenestepersonEllerFlyVedtak({
   const erArt11_3B =
     lovvalgsbestemmelseSomSkalVises ===
     MKV.Koder.lovvalgsbestemmelser.lovvalgbestemmelser_883_2004.FO_883_2004_ART11_3B;
-  const harFlereSoknadslandEnnTillatt = arbeidsland.length > 1 && !MKVUtils.kanHaFlereSoknadsland(behandlingstema);
+  const harFlereSoknadslandEnnTillatt = MKVUtils.harFlereArbeidslandEnnTillattIVedtak(
+    arbeidsland.length,
+    behandlingstema,
+    lovvalgsbestemmelseSomSkalVises,
+  );
   const landMedMottakerinstitusjon = ikkeMarginaleArbeidsland.filter(({ kode }) => kode !== MKV.Koder.landkoder.NO);
 
   const { control, watch, getValues, handleSubmit, trigger, formState } = useForm({
