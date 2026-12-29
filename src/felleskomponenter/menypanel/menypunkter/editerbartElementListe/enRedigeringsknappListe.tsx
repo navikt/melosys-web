@@ -1,5 +1,6 @@
 import { ElementType, MouseEvent } from "react";
-import { FieldArrayFieldsProps } from "redux-form";
+import type { Listefelt } from "./editerbartElementListe";
+import type * as rhfFelt from "./rhfFelt";
 import classNames from "classnames";
 import { PlusCircleIcon } from "@navikt/aksel-icons";
 import EditerbartElement, { SymbolsynlighetConfig } from "../editerbartElement";
@@ -8,6 +9,7 @@ import * as Nav from "../../../../navFrontend";
 import "./enRedigeringsknappListe.less";
 
 export interface Redigerer<T> {
+  felt?: typeof rhfFelt | typeof import("../../../skjema");
   redigerbart: boolean;
   overordnetFeltNavn: string;
   verdier: T;
@@ -20,6 +22,7 @@ export interface RedigeringUtfort<T> {
 }
 
 export interface RedigererPreElementer {
+  felt?: Redigerer<unknown>["felt"];
   redigerbart: boolean;
   className?: string;
 }
@@ -37,7 +40,7 @@ interface EnRedigeringsKnappListeProps<T> {
   redigerbart: boolean;
   tittelIkon?: ElementType;
   harData: () => boolean;
-  fields: FieldArrayFieldsProps<T>;
+  fields: Listefelt<T>;
   settFeltVerdi: (felt: string, verdi: any) => void;
   tittelUnderstrek: boolean;
   elementUnderstrek?: boolean;
@@ -126,10 +129,14 @@ function EnRedigeringsKnappListe<T>({
       redigererRender={() => (
         <div>
           {RedigererPreElementerKomponent && (
-            <RedigererPreElementerKomponent className="redigerer-pre-elementer-komponent" redigerbart={redigerbart} />
+            <RedigererPreElementerKomponent
+              felt={fields.rhf?.felt}
+              className="redigerer-pre-elementer-komponent"
+              redigerbart={redigerbart}
+            />
           )}
           {elementer.map((element, index) => {
-            const overordnetFeltNavn = `${fields.name}[${index}]`;
+            const overordnetFeltNavn = fields.rhf ? `${fields.name}.${index}` : `${fields.name}[${index}]`;
             const settVerdi = (feltNavn: string, verdi: any) =>
               settFeltVerdi(`${overordnetFeltNavn}.${feltNavn}`, verdi);
             const slett = () => fields.remove(index);
@@ -137,8 +144,9 @@ function EnRedigeringsKnappListe<T>({
             const elementContainerCls = classNames({ element__container__understrek: elementUnderstrek });
 
             return (
-              <div className={elementContainerCls} key={index}>
+              <div className={elementContainerCls} key={fields.rhf?.rader[index]?.id ?? index}>
                 <RedigererKomponent
+                  felt={fields.rhf?.felt}
                   redigerbart={redigerbart}
                   overordnetFeltNavn={overordnetFeltNavn}
                   verdier={element}

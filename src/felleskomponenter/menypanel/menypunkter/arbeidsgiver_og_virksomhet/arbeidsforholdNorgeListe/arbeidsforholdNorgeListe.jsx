@@ -1,5 +1,6 @@
 import PT from "prop-types";
 import { FieldArray } from "redux-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import classnames from "classnames";
 
 import * as Utils from "../../../../../utils";
@@ -242,6 +243,27 @@ InnerArbeidsforholdNorgeListe.propTypes = {
   tittelIkon: PT.elementType.isRequired,
   className: PT.string,
 };
+
+export function ArbeidsforholdNorgeListeRHF({ feltNavn, ...rest }) {
+  const { setValue, getValues } = useFormContext();
+  const elementer = useWatch({ name: feltNavn }) ?? [];
+  const endre = (indeks, antall, ...nye) => {
+    const oppdatert = [...(getValues(feltNavn) ?? [])];
+    oppdatert.splice(indeks, antall, ...nye);
+    setValue(feltNavn, oppdatert, { shouldDirty: true, shouldValidate: true });
+  };
+  return (
+    <InnerArbeidsforholdNorgeListe
+      {...rest}
+      fields={{
+        getAll: () => elementer,
+        push: (verdi) => endre(elementer.length, 0, verdi),
+        remove: (indeks) => endre(indeks, 1),
+        splice: endre,
+      }}
+    />
+  );
+}
 
 function ArbeidsforholdNorgeListe({ feltNavn, ...rest }) {
   return (

@@ -43,7 +43,7 @@ function RadioGroup<TFieldValues extends FieldValues = FieldValues>({
         <Nav.RadioGroup
           {...rest}
           legend={legend}
-          defaultValue={field.value ?? defaultValue}
+          defaultValue={rest.value === undefined ? (field.value ?? defaultValue) : undefined}
           size={size}
           onChange={(value: any) => {
             field.onChange(value);

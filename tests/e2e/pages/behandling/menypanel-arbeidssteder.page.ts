@@ -2,6 +2,7 @@ import { expect, Locator, Page } from "@playwright/test";
 import { SingleSelectComponent } from "../komponenter/singleselect.component";
 
 export const MENYPUNKT = {
+  FAMILIE: "Familieforhold",
   ARBEIDSSTEDER: "Arbeidssted(er)",
   ARBEIDSGIVER_OG_VIRKSOMHET: "Arbeidsgiver/virksomhet",
 } as const;
@@ -62,6 +63,18 @@ export class MenypanelArbeidsstederPage {
 
   async fyllInnAdresselinje(linje: number, verdi: string): Promise<void> {
     await this.panel.getByPlaceholder(`Adresselinje ${linje}`, { exact: true }).fill(verdi);
+  }
+
+  async slett(seksjon: string, navn = "Slett", nr = 0) {
+    await this.seksjon(seksjon).getByRole("button", { name: navn, exact: true }).nth(nr).click();
+  }
+
+  async verifiserPostnummerfeil() {
+    await expect(this.panel.getByText(/Postnummer kan ikke være lenger enn 25 tegn/)).toBeVisible();
+  }
+
+  async verifiserTomAdresselinje(linje: number) {
+    await expect(this.panel.getByPlaceholder(`Adresselinje ${linje}`, { exact: true })).toHaveValue("");
   }
 
   async velgRadio(spørsmål: string, svar: string, nr = 0): Promise<void> {
